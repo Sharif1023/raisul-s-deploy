@@ -76,3 +76,167 @@
 .rml-about-ai button { min-height: 36px; text-decoration: underline; }
 .rml-about-ai-status { display: block; margin-top: 5px; color: rgb(var(--muted-rgb)); font-size: 12px; }
 .rml-about-ai-status:empty { margin: 0; }
+
+/* BEGIN MOBILE ACTION ROWS */
+
+@media (max-width: 767px) {
+
+  /* Home hero buttons */
+  [data-site-layout="original"] #home .hero-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 8px;
+    width: min(100%, 420px);
+  }
+
+  [data-site-layout="original"] #home .hero-actions > .ui-action {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 8px 10px;
+    gap: 5px;
+    font-size: clamp(11px, 3.2vw, 13px);
+    line-height: 1.3;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+
+  /* Shared public action groups */
+  [data-site-layout="original"] :is(
+    .srv-actions,
+    .srv-contact-links,
+    .rml-contact-actions,
+    .rml-contact-channels,
+    .rml-contact-channels-inline,
+    .rml-home-work-actions,
+    .rml-booking-actions,
+    .contact-options
+  ):has(> :is(a, button) ~ :is(a, button)) {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: stretch;
+    width: 100%;
+    gap: 8px;
+  }
+
+  [data-site-layout="original"] :is(
+    .srv-actions,
+    .srv-contact-links,
+    .rml-contact-actions,
+    .rml-contact-channels,
+    .rml-contact-channels-inline,
+    .rml-home-work-actions,
+    .rml-booking-actions,
+    .contact-options
+  ):has(> :is(a, button) ~ :is(a, button)) > :is(a, button) {
+    flex: 1 1 calc(50% - 4px);
+    width: auto;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    margin: 0;
+    padding: 8px 10px;
+    justify-content: center;
+    gap: 5px;
+    font-size: clamp(11px, 3.2vw, 13px);
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+
+  /* Home about section buttons */
+  [data-site-layout="original"] .about-content > :is(
+    .about-btn,
+    .rml-home-about-link
+  ) {
+    display: inline-flex;
+    width: calc(50% - 8px);
+    min-width: 0;
+    min-height: 46px;
+    margin: 20px 0 0;
+    padding: 8px 10px;
+    gap: 5px;
+    justify-content: center;
+    vertical-align: top;
+    font-size: clamp(11px, 3.2vw, 13px);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+
+  [data-site-layout="original"] .about-content > .rml-home-about-link {
+    margin-left: 8px;
+  }
+
+  /* Compact button arrows */
+  [data-site-layout="original"] :is(
+    .srv-actions,
+    .srv-contact-links,
+    .rml-contact-actions,
+    .rml-contact-channels,
+    .rml-contact-channels-inline,
+    .rml-home-work-actions,
+    .rml-booking-actions,
+    .about-content
+  ) .rml-action-arrow {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  [data-site-layout="original"] :is(
+    .srv-actions,
+    .srv-contact-links,
+    .rml-contact-actions,
+    .rml-contact-channels,
+    .rml-contact-channels-inline,
+    .rml-home-work-actions,
+    .rml-booking-actions,
+    .about-content
+  ) .rml-action-arrow svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* Inline WhatsApp button */
+  [data-site-layout="original"] :is(
+    .rml-contact-actions,
+    .rml-contact-channels,
+    .rml-contact-channels-inline
+  ) > .rml-booking-whatsapp {
+    gap: 6px;
+    text-align: left;
+  }
+
+  [data-site-layout="original"] :is(
+    .rml-contact-actions,
+    .rml-contact-channels,
+    .rml-contact-channels-inline
+  ) .rml-wa-avatar {
+    width: 28px;
+    height: 28px;
+  }
+
+  [data-site-layout="original"] :is(
+    .rml-contact-actions,
+    .rml-contact-channels,
+    .rml-contact-channels-inline
+  ) .rml-wa-card strong {
+    font-size: 11px;
+  }
+
+  [data-site-layout="original"] :is(
+    .rml-contact-actions,
+    .rml-contact-channels,
+    .rml-contact-channels-inline
+  ) .rml-wa-status {
+    font-size: 10px;
+  }
+
+}
+
+/* END MOBILE ACTION ROWS */

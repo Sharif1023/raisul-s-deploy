@@ -264,3 +264,10 @@
   gap:6px 16px;
 }
 .rml-home-work-actions > .text-link { margin-block:0; }
+
+/* Remove mobile Advantage image and WhatsApp gap */
+@media (max-width: 767px) {
+    #why-me .rml-why-portrait + .rml-why-contact {
+        margin-top: 0;
+    }
+}
