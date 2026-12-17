@@ -135,7 +135,7 @@
 #why-me .why-card h3 { margin: 0; font-size: 15px; line-height: 1.35; }
 #why-me .why-card p { grid-column: 2; margin: 0; max-width: none; font-size: 13px; line-height: 1.45; }
 .rml-why-portrait { align-self: end; margin: 0 calc(-1 * clamp(8px,2vw,22px)) calc(-1 * clamp(26px,4vw,58px)) 0; }
-.rml-why-portrait img { display: block; width: 100%; height: auto; filter: grayscale(1); }
+.rml-why-portrait img { display: block; width: 100%; height: auto; filter: none; }
 .rml-why-contact { position: absolute; z-index: 1; top: clamp(8px,2vw,22px); right: clamp(16px,3vw,34px); }
 .rml-why-contact a { display: inline-flex; gap: 8px; align-items: center; padding: 8px 11px; border: 1px solid rgb(var(--line-rgb)); border-radius: 999px; background: rgb(var(--surface-rgb)); }
 .rml-why-contact .rml-contact-whatsapp-copy { display: grid; gap: 2px; font-size: 12px; }
