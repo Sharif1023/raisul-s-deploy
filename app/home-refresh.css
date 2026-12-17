@@ -34,14 +34,44 @@
 .rml-home-video-note { padding:10px 14px; font-size:.875rem; }
 .rml-home-video-note a { color:rgb(var(--brand-rgb)); text-decoration:underline; }
 #home .hero-visual { height: auto; width: 100%; margin: 0; padding: 0; align-self: end; translate: none; isolation: isolate; }
+/* BEGIN HERO UPWARD GLOW */
+
+#home .hero-visual,
+#home .portrait-frame,
+#home .portrait-frame img {
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
+  translate: none !important;
+  opacity: 1 !important;
+}
+
 #home .hero-visual:has(.portrait-frame img[src])::before {
   content: "";
   position: absolute;
-  inset: 8% 3% 5%;
+  inset: -15% -18%;
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(ellipse at 54% 55%, rgb(var(--portrait-rgb)/.9), transparent 69%);
+  border: none;
+  box-shadow: none;
+  background: radial-gradient(
+    ellipse 46% 46% at 50% 50%,
+    rgb(var(--portrait-rgb)/1) 0%,
+    rgb(var(--portrait-rgb)/.95) 20%,
+    rgb(var(--portrait-rgb)/.75) 40%,
+    rgb(var(--portrait-rgb)/.40) 60%,
+    rgb(var(--portrait-rgb)/.12) 80%,
+    transparent 100%
+  );
+  animation: none !important;
 }
+
+#home .hero-visual:has(.portrait-frame img[src])::after {
+  content: none;
+  animation: none !important;
+}
+
+/* END HERO UPWARD GLOW */
 #home .portrait-frame {
   display: grid; width: 100%; height: auto; max-height: none;
   aspect-ratio: 1; margin-inline: auto; border: 0; border-radius: 0;
