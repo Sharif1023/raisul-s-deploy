@@ -52,6 +52,8 @@ class Element {
   get id() { return this.getAttribute('id')||''; }
   set id(value:string) { this.setAttribute('id',value); }
   get action() { return this.getAttribute('action')||''; }
+  get href() { return this.getAttribute('href')||''; }
+  set href(value:string) { this.setAttribute('href',value); }
   setAttribute(key:string,value:string) { this.attrs.set(key,String(value)); }
   getAttribute(key:string) { return this.attrs.get(key)??null; }
   removeAttribute(key:string) { this.attrs.delete(key); }
@@ -69,7 +71,7 @@ class Element {
     event.target??=this;
     this.dispatched.push(event);
     for(const listener of this.listeners.get(event.type)||[])listener(event);
-    return true;
+    return !event.defaultPrevented;
   }
   querySelector(selector:string) { return this.querySelectorAll(selector)[0]??null; }
   querySelectorAll(selector:string):Element[] { return this.selectors.get(selector)||[]; }
@@ -146,8 +148,9 @@ function interactions({form=false}={}) {
   const enquiry=new Element();
   const controls=new Map<string,Element>();
   if(form){
-    ids.set('consultationForm',enquiry);enquiry.setAttribute('action','mailto:owner@example.com');enquiry.dataset.online='true';
+    ids.set('consultationForm',enquiry);enquiry.setAttribute('action','/api/enquiries');enquiry.dataset.online='true';
     for(const id of ['formSummary','formFeedback','formStatus','emailDraftLink','copyEnquiry','enquiryPreview','enquiryText','goalCount'])ids.set(id,new Element());
+    ids.get('emailDraftLink')!.href='mailto:owner@example.com';
     for(const [name,value] of Object.entries({name:'Test Visitor',email:'visitor@example.com',website:'example.com',service:'Google Ads',goal:''})){
       const control=new Element();control.name=name;control.value=value;control.required=['name','email','service'].includes(name);
       control.maxLength=name==='goal'?300:120;control.onFocus=(element)=>{document.activeElement=element;};
@@ -160,7 +163,12 @@ function interactions({form=false}={}) {
     document,window,navigator:{},IntersectionObserver:Observer,matchMedia:window.matchMedia,
     requestAnimationFrame:(callback:()=>void)=>{callback();return 1;},cancelAnimationFrame(){},
     queueMicrotask:(callback:()=>void)=>callback(),location:{},console,URL,
-    CustomEvent:class {constructor(public type:string,public options:{detail:unknown}){} get detail(){return this.options.detail;}},
+    CustomEvent:class {
+      defaultPrevented=false;
+      constructor(public type:string,public options:{detail:unknown;cancelable?:boolean}){}
+      get detail(){return this.options.detail;}
+      preventDefault(){if(this.options.cancelable)this.defaultPrevented=true;}
+    },
     performance:{now:()=>1000},
   };
   runInNewContext(readFileSync(new URL('../public/interactions.js',import.meta.url),'utf8'),context);
@@ -215,6 +223,24 @@ test('homepage validates trimmed names before sending an online enquiry',()=>{
   const sent=browser.enquiry.dispatched.find((event)=>event.type==='rml:enquiry');
   assert.ok(sent);assert.equal(sent.detail.name,'Ab');
   assert.equal(name.validationMessage,'');
+});
+
+test('the enquiry keeps native HTTPS submission available and only offers an explicit email draft when paused',()=>{
+  const browser=interactions({form:true});
+  const send=()=>browser.enquiry.dispatchEvent({type:'submit',defaultPrevented:false,preventDefault(){this.defaultPrevented=true;}});
+  assert.equal(send(),true,'native submit continues if the JSON handler is not mounted');
+  assert.equal(browser.enquiry.action,'/api/enquiries');
+  browser.enquiry.addEventListener('rml:enquiry',(event)=>event.preventDefault());
+  assert.equal(send(),false,'the mounted JSON handler takes over');
+  browser.enquiry.dataset.online='false';
+  assert.equal(send(),false);
+  const link=browser.ids.get('emailDraftLink')!;
+  assert.match(link.href,/^mailto:owner@example\.com\?subject=/);
+  assert.equal(link.hidden,false);
+  assert.equal(link.dispatched.length,0,'the email app is never opened by submit');
+  browser.enquiry.dataset.online='preview';
+  assert.equal(send(),false);
+  assert.equal(link.hidden,true);
 });
 
 test('theme defaults use registered local heading fonts in both server data and browser rendering',()=>{

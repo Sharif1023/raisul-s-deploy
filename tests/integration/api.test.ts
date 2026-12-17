@@ -5,6 +5,7 @@ import { createServer as smtpServer } from 'node:net';
 import { once } from 'node:events';
 import sharp from 'sharp';
 import type { Site } from '../../lib/site';
+import { enquiryEndpoint } from '../../lib/enquiry-form';
 import { newBlogPost } from '../../lib/blog';
 import { testAccount, seedTestAdmin, testDatabase } from './database';
 
@@ -380,6 +381,50 @@ test('database-backed API regressions in a disposable schema', { timeout: 90000 
     assert.equal((await request('/api/admin/login', 'POST', testAccount)).status, 401);
     admin = await login(testAccount.email, next);
     assert.equal((await request('/api/admin/me', 'GET', undefined, admin)).status, 200);
+  });
+
+  await t.test('browser form posts share the validated, idempotent and rate limited enquiry API',async()=>{
+    const form=lead();
+    const send=({id,...input}:Record<string,string>,ip='198.51.100.31',origin=process.env.SITE_ORIGIN!)=>fetch(base+enquiryEndpoint,{
+      method:'POST',headers:{origin,'x-forwarded-for':ip},body:new URLSearchParams({...input,enquiry_id:id}),
+    });
+    assert.equal((await send(form,'198.51.100.31','https://outside.example')).status,403);
+    assert.equal((await send({...form,name:'A'})).status,400);
+    assert.equal((await send({...form,goal:'x'.repeat(13*1024)})).status,413);
+    const preview=await send({...form,enquiry_preview:'true'});
+    assert.equal(preview.status,200);
+    assert.match(await preview.text(),/Preview mode/);
+    const trap=await send({...form,company_url:'filled'});
+    assert.equal(trap.status,202);
+    assert.equal((await rows('SELECT id FROM enquiries WHERE id=?',[form.id])).length,0);
+    for (let attempt=0;attempt<2;attempt++) {
+      const accepted=await send(form);
+      assert.equal(accepted.status,202);
+      assert.match(accepted.headers.get('content-type')||'',/text\/html/);
+      assert.equal(accepted.headers.get('cache-control'),'no-store');
+      assert.match(await accepted.text(),/Your enquiry has been received/);
+    }
+    assert.equal((await rows('SELECT id FROM enquiries WHERE id=?',[form.id])).length,1);
+    assert.equal((await rows('SELECT enquiry_id FROM enquiry_email_jobs WHERE enquiry_id=?',[form.id])).length,1);
+
+    const paused:Draft=await (await request('/api/admin/content','GET',undefined,admin)).json();
+    const site={...paused.site,consultation:{...paused.site.consultation,online:false}};
+    assert.equal((await request('/api/admin/publish','POST',{version:paused.version,site},admin)).status,200);
+    try {
+      const blocked=lead();
+      assert.equal((await send(blocked)).status,403);
+      assert.equal((await rows('SELECT id FROM enquiries WHERE id=?',[blocked.id])).length,0);
+    } finally {
+      const current:Draft=await (await request('/api/admin/content','GET',undefined,admin)).json();
+      assert.equal((await request('/api/admin/publish','POST',{version:current.version,site:paused.site},admin)).status,200);
+    }
+    const limitedIp='198.51.100.32';
+    for (let attempt=0;attempt<45;attempt++) assert.equal((await send({...form,company_url:'filled'},limitedIp)).status,202);
+    const limited=await send(form,limitedIp);
+    assert.equal(limited.status,429);
+    assert.ok(Number(limited.headers.get('retry-after'))>0);
+    assert.match(await limited.text(),/Too many enquiries/);
+    assert.equal((await request(enquiryEndpoint,'POST',form,'',{'x-forwarded-for':limitedIp})).status,429);
   });
 
   await t.test('real ALTER migrations run once and partial DDL cannot retry silently', async () => {

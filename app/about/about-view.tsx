@@ -82,7 +82,7 @@ export function AboutView({site,preview=false,editing=false}:{site:Site;preview?
         <div className="rml-page-container rml-about-story">
           <div className="rml-about-story-heading">
             <h2 id="about-story-title" className="reveal" data-editor-fields={field('storyTitle')}>{page.storyTitle}</h2>
-            <AboutAiLinks page={{name:page.name,role:page.role,ai:page.ai}} editing={editing}/>
+            <AboutAiLinks page={page} editing={editing} editorFields={field('ai.title ai.prompt ai.website')}/>
           </div>
           <div className="rml-about-story-copy reveal" data-editor-fields={field('storyBody')}>
             {paragraphs.map((paragraph,index)=><p key={index}>{paragraph}</p>)}

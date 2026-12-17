@@ -57,14 +57,7 @@ theme = theme.replace("Object.entries(palette.style || {}).forEach(([key, value]
 theme = theme.replace("window.addEventListener('storage'", "if (preferences.switcher) window.addEventListener('storage'")
 theme = theme.replace("const bind = () => {", "const bind = () => {\n    if (!preferences.switcher) return;")
 (project/'public/appearance.js').write_text(theme)
-behavior = scripts[-1].text.replace("        draftLink.click();", """        const data = Object.fromEntries(labels.map(([key]) => [key, consultationForm.elements.namedItem(key).value.trim()]));
-        if (consultationForm.dataset.online === 'true') {
-          consultationForm.dispatchEvent(new CustomEvent('rml:enquiry', { bubbles: true, detail: data }));
-        } else if (consultationForm.dataset.online !== 'preview') {
-          draftLink.click();
-        } else {
-          status.textContent = 'Preview mode. This enquiry will not be sent.';
-        }""")
+behavior = scripts[-1].text
 behavior = behavior.replace("        mobileMenu.classList.remove('open');", "        mobileMenu.classList.remove('open');\n        mobileMenu.querySelectorAll('details[open]').forEach((menu) => { menu.open = false; });")
 navigation = '''
     const serviceMenus = [...document.querySelectorAll('details.rml-service-nav')];
@@ -94,6 +87,7 @@ navigation = '''
     }
 '''
 marker = "    const consultationForm = document.getElementById('consultationForm');"
+form_end = '    // Service inclusions collapse'
 start = behavior.index(marker)
 year = behavior.index("    const year")
 tail = behavior.rindex("  };")
@@ -119,8 +113,13 @@ lazy = '''
     }
 '''
 behavior = behavior.replace(marker, navigation + lazy + '\n' + marker)
-behavior = behavior.replace('    if (consultationForm) {','    if (consultationForm) whenNear(consultationForm, () => {',1)
-behavior = behavior.replace("    }\n    // Service inclusions collapse","    });\n    // Service inclusions collapse",1)
+# Use the maintained API form behavior when re-importing the original design.
+maintained = (Path(__file__).resolve().parents[1]/'public/interactions.js').read_text(encoding='utf-8')
+enquiry_behavior = maintained[maintained.index(marker):maintained.index(form_end)]
+if not re.search(r'\b(?:const|let|function) listen\b', behavior):
+    enquiry_behavior = '    const listen = (target, type, handler, options) => target.addEventListener(type, handler, options);\n' + enquiry_behavior
+form_start = behavior.index(marker)
+behavior = behavior[:form_start] + enquiry_behavior + behavior[behavior.index(form_end, form_start):]
 behavior = behavior.replace(".forEach((accordion) => {",".forEach((accordion) => whenNear(accordion, () => {",1)
 behavior = behavior.replace('      render({ instant: true });\n    });','      render({ instant: true });\n    }));',1)
 behavior = behavior.replace(".forEach((carousel, carouselNumber) => {",".forEach((carousel, carouselNumber) => whenNear(carousel.closest('section') || carousel, () => {",1)
@@ -142,12 +141,6 @@ behavior = re.sub(
     r'(if \(canAutoplay\(\)\) timer = window\.setInterval\(\(\) => \{[\s\S]*?\}, )\d+(\);)',
     r'\g<1>3000\2', behavior, count=1,
 )
-name_validation = "        if (field.name === 'email' && value && field.validity.typeMismatch) {"
-if 'Please use at least 2 characters for your name.' not in behavior:
-    behavior = behavior.replace(name_validation, """        if (field.name === 'name' && value.length < 2) {
-          return 'Please use at least 2 characters for your name.';
-        }
-""" + name_validation)
 (project/'public/interactions.js').write_text(behavior)
 (project/'public/service-interactions.js').write_text(service_behavior)
 for parent in document.xpath('//script'):
@@ -180,10 +173,17 @@ def extract(element, path, group, parent_label='', svg=False):
         sections[group] = ' '.join(heading[0].text_content().split()) if heading else group.replace('-', ' ').title()
     if tag in ('header','footer'):
         group = tag
+    enquiry_form = tag == 'form' and attrs.get('id') == 'consultationForm'
+    if enquiry_form:
+        email_links = [attrs.get('action', ''), *element.xpath('.//a[@id="emailDraftLink"]/@href')]
+        recipient = next(link for link in email_links if link.lower().startswith('mailto:'))
+        assign(path+'.action', group, 'link', recipient, 'Enquiry email address (mailto link)')
+        attrs.update(action='/api/enquiries', method='post')
+        attrs.pop('enctype', None)
     attr_keys = {}
     if not svg:
         for k in ('src','href','alt','title','aria-label','placeholder','action'):
-            if k not in attrs or (k=='href' and attrs[k]=='#'):
+            if k not in attrs or (k=='href' and attrs[k]=='#') or (enquiry_form and k=='action'):
                 continue
             value = attrs[k]
             if k == 'href' and group == 'my-services':

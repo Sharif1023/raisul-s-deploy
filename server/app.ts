@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import cookieParser from 'cookie-parser';
-import express, { type ErrorRequestHandler, type Request } from 'express';
+import express, { type ErrorRequestHandler, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { z, ZodError } from 'zod';
 import { eventSchema, leadSchema, leadStates, roles, siteSchema, withSiteDefaults, type Site, type User } from '../lib/site';
@@ -28,7 +28,8 @@ import {
 import { gmailTransport } from './gmail-smtp';
 import { confirmationConfigured, confirmationRequestSchema, confirmationStatusSql, confirmationTokenSchema,
   enqueueBookingConfirmation, enqueueContactConfirmation, enquiryConfirmation, recordConfirmationDelivery, resendContactConfirmation, verifyContactConfirmation } from './contact-confirmation';
-import type { ContactConfirmation, ContactConfirmationStatus } from '../lib/contact-confirmation';
+import { enquiryConfirmationNotice, type ContactConfirmation, type ContactConfirmationStatus } from '../lib/contact-confirmation';
+import { enquiryEndpoint, enquiryFormEncoding, enquirySubmissionError } from '../lib/enquiry-form';
 import { resendEventSchema,resendEventTypes,resendWebhookKey,verifyResendSignature } from './resend';
 import { gpsLocationSchema } from '../lib/location';
 import { customerLocationListing, saveCustomerLocation, submissionLocation, visitCountry } from './customer-location';
@@ -141,6 +142,13 @@ async function verifyGmailConnection(mailbox:GmailMailbox) {
   await gmailTransport(mailbox).verify();
 }
 
+function sendEnquiryFormResult(res:Response,status:number,message:string) {
+  const safeMessage=message.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+  res.status(status).type('html').send(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Project enquiry</title></head>
+<body><main><h1>Project enquiry</h1><p>${safeMessage}</p><a href="/#contact">Return to the enquiry form</a></main></body></html>`);
+}
+
 export function createApp({verifyGmail=verifyGmailConnection,bookingSmtp}:{
   verifyGmail?: (mailbox:GmailMailbox)=>Promise<void>;
   bookingSmtp?: BookingSmtp;
@@ -180,18 +188,16 @@ export function createApp({verifyGmail=verifyGmailConnection,bookingSmtp}:{
   });
 
   app.use(cookieParser(), sameOrigin, enforceBlockedIp);
-  app.use(['/api/admin/content','/api/admin/publish'],express.json({limit:'4mb'}));
-  app.use(express.json({limit:'1400kb'}));
-  app.use('/api/admin', (_req, res, next) => { res.set('Cache-Control','private, no-store'); next(); });
-
-  app.get('/api/health', async (_req, res) => { await rows('SELECT 1'); res.json({ ok: true }); });
-  app.get('/api/site', async (_req, res) => { res.json({ site: await published() }); });
-  app.get('/internal/admin-entry/:entry', async (req,res)=>{
-    res.set('Cache-Control','private, no-store').status(req.params.entry===await loginEntry()?204:404).end();
-  });
-
-  app.post('/api/enquiries', limit(45, 600000), async (req, res) => {
-    const input = locatedLeadSchema.parse(req.body);
+  app.post(enquiryEndpoint, (_req,res,next)=>{res.set('Cache-Control','no-store');next();}, limit(45,600000,(req,res,_next,options)=>{
+    if (req.is(enquiryFormEncoding)) sendEnquiryFormResult(res,options.statusCode,enquirySubmissionError(options.statusCode));
+    else res.status(options.statusCode).json(options.message);
+  }), express.json({limit:'12kb'}), express.urlencoded({extended:false,limit:'12kb',parameterLimit:12}), async (req,res) => {
+    const formPost=req.is(enquiryFormEncoding);
+    if (formPost&&req.body?.enquiry_preview==='true') {
+      sendEnquiryFormResult(res,200,'Preview mode. This enquiry will not be sent.');
+      return;
+    }
+    const input=locatedLeadSchema.parse(formPost?{...req.body,id:req.body?.enquiry_id,honey:req.body?.company_url}:req.body);
     const site=await published();
     if (!site.consultation.online) throw new HttpError(403, 'Online enquiries are currently paused.');
     let confirmation:ContactConfirmation|undefined;
@@ -211,8 +217,24 @@ export function createApp({verifyGmail=verifyGmailConnection,bookingSmtp}:{
         confirmation=await enquiryConfirmation(input.id,input.email);
       }
     }
-    res.set('Cache-Control','no-store').status(202).json({ ok: true, confirmation });
+    if (formPost) {
+      const notice=enquiryConfirmationNotice(confirmation);
+      sendEnquiryFormResult(res,202,notice?site.consultation.success+' '+notice.message:site.consultation.success);
+      return;
+    }
+    res.status(202).json({ ok: true, confirmation });
   });
+
+  app.use(['/api/admin/content','/api/admin/publish'],express.json({limit:'4mb'}));
+  app.use(express.json({limit:'1400kb'}));
+  app.use('/api/admin', (_req, res, next) => { res.set('Cache-Control','private, no-store'); next(); });
+
+  app.get('/api/health', async (_req, res) => { await rows('SELECT 1'); res.json({ ok: true }); });
+  app.get('/api/site', async (_req, res) => { res.json({ site: await published() }); });
+  app.get('/internal/admin-entry/:entry', async (req,res)=>{
+    res.set('Cache-Control','private, no-store').status(req.params.entry===await loginEntry()?204:404).end();
+  });
+
   app.get('/api/consultations',limit(120,60000),async (_req,res)=>{
     const site=await published();
     const offered=site.consultation.online?consultationSlots(site.contactPage.schedule):[];
@@ -594,16 +616,23 @@ export function createApp({verifyGmail=verifyGmailConnection,bookingSmtp}:{
   });
 
   app.use((_req,res) => { res.status(404).json({ error: 'Endpoint not found.' }); });
-  const failure: ErrorRequestHandler = (error,_req,res,_next) => {
-    if (error instanceof HttpError) { res.status(error.status).json({ error:error.message }); return; }
+  const failure: ErrorRequestHandler = (error,req,res,_next) => {
+    const enquiryForm=req.path===enquiryEndpoint&&req.is(enquiryFormEncoding);
+    const respond=(status:number,message:string)=>{
+      if (enquiryForm) sendEnquiryFormResult(res,status,enquirySubmissionError(status));
+      else res.status(status).json({error:message});
+    };
+    if (error instanceof HttpError) { respond(error.status,error.message); return; }
     if (error instanceof ZodError) {
-      res.status(400).json({ error: error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ').slice(0,600) }); return;
+      respond(400,error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ').slice(0,600)); return;
     }
-    if (error?.code === 'ER_DUP_ENTRY') { res.status(409).json({ error: 'That record already exists.' }); return; }
-    if (error?.status === 413 || error?.status === 400) { res.status(error.status).json({ error: 'Invalid request body or file size.' }); return; }
+    if (error?.code === 'ER_DUP_ENTRY') { respond(409,'That record already exists.'); return; }
+    if ([400,413].includes(error?.status)||(req.path===enquiryEndpoint&&error?.status===415)) {
+      respond(error.status,'Invalid request body or file size.'); return;
+    }
     res.locals.securityDatabaseFailure=recordDatabaseFailure(error);
     console.error('API request failed.');
-    res.status(500).json({ error:'Something went wrong. Please try again.' });
+    respond(500,'Something went wrong. Please try again.');
   };
   app.use(failure);
   return app;

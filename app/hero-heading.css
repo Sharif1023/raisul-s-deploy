@@ -18,7 +18,6 @@
     gap:24px; align-items:start;
   }
   #home .hero-copy { display:block; grid-area:auto; padding-block:10px 0; }
-  #home .hero-copy .eyebrow { margin-bottom:20px; }
   #home h1.rml-hero-heading { font-size:clamp(20px,9.5vw,58px); }
   #home .hero-actions { margin-top:24px; }
   #home .hero-visual {

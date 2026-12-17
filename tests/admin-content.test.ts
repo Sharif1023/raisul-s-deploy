@@ -13,7 +13,7 @@ import { FooterEditor } from '../app/admin/footer-editor';
 import { WebsiteEditor } from '../app/admin/editor';
 import { ReviewsEditor } from '../app/admin/reviews-editor';
 import { VisualEditor } from '../app/admin/visual-editor';
-import { visibleContentField } from '../lib/site-content-fields';
+import { homeHeroCaseStudiesLinkField, homeHeroEyebrowField, visibleContentField } from '../lib/site-content-fields';
 
 const member=(permissions:Permission[]):User=>({id:2,name:'Test member',email:'member@example.test',role:'editor',permissions});
 
@@ -79,6 +79,7 @@ test('Case Studies has page fields, visual controls and scoped SEO access',()=>{
 test('Home field list and visual inspector omit retired controls and keep the live hero fields',()=>{
   const site=structuredClone(initialSite);
   site.fields['n3.1.3.1.3.1.0.t0']='Saved legacy note';
+  site.fields[homeHeroEyebrowField]='Saved legacy hero eyebrow';
   const change=()=>{};
   const fieldsEditor=renderToStaticMarkup(createElement(WebsiteEditor,{site,change}));
   const visualEditor=renderToStaticMarkup(createElement(VisualEditor,{
@@ -86,9 +87,13 @@ test('Home field list and visual inspector omit retired controls and keep the li
   }));
   for(const markup of [fieldsEditor,visualEditor]) {
     assert.match(markup,/id="n3\.1\.3\.1\.2\.0\.src"/);
-    assert.doesNotMatch(markup,/Saved legacy note|Business-focused growth|Decisions backed by data/);
+    assert.match(markup,/id="home\.hero\.video"/);
+    assert.match(markup,/id="home\.hero\.videoLabel"/);
+    assert.doesNotMatch(markup,/Saved legacy note|Saved legacy hero eyebrow|Business-focused growth|Decisions backed by data/);
   }
   assert.equal(visibleContentField('n2.0.1.1.href'),false);
+  assert.equal(visibleContentField(homeHeroCaseStudiesLinkField),false);
+  assert.equal(visibleContentField('n3.1.3.0.3.1.0.t0'),false);
   assert.equal(visibleContentField('n3.17.0.1.0.3.t0'),false);
   assert.equal(visibleContentField('n3.17.0.1.0.1.t0'),true);
 });

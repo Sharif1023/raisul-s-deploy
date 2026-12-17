@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { aboutAiPrompt, aboutAiProviderIds, aboutAiUrl, aboutPageSchema } from '../lib/about';
 import { caseStudyHomeProjects, caseStudiesPath, initialCaseStudiesPage, newCaseStudy, newCaseStudyImage } from '../lib/case-studies';
 import { fields, initialSite, siteSchema, withSiteDefaults, type Site } from '../lib/site';
+import { enquiryEmailField, homeHeroCaseStudiesLinkField, homeHeroEyebrowField, homeIntroVideoField, homeIntroVideoLabelField } from '../lib/site-content-fields';
 import { SiteView } from '../app/site-view';
 import { SocialLinks } from '../app/social-links';
 import { adminEntrySchema } from '../lib/admin-entry';
@@ -13,6 +14,21 @@ import { adminEntrySchema } from '../lib/admin-entry';
 register('./ignore-css.mjs',import.meta.url);
 const { AboutView }=await import('../app/about/about-view');
 const { CaseStudiesView }=await import('../app/case-studies/case-studies-view');
+
+test('Home uses the enquiry API in live and preview markup and retains the saved email link',()=>{
+  const site=structuredClone(initialSite);
+  site.fields[enquiryEmailField]='mailto:owner@example.test';
+  for (const preview of [false,true]) {
+    const html=renderToStaticMarkup(createElement(SiteView,{site,preview}));
+    const form=html.match(/<form\b[^>]*id="consultationForm"[^>]*>/)?.[0]??'';
+    assert.match(form,/action="\/api\/enquiries"/);
+    assert.match(form,/method="post"/);
+    assert.doesNotMatch(form,/mailto:|text\/plain/);
+    assert.match(html,/<a\b[^>]*id="emailDraftLink"[^>]*href="mailto:owner@example\.test"/);
+    if (preview) assert.match(html,/name="enquiry_preview"/);
+    else assert.match(html,/<input type="hidden" name="enquiry_id" value="[a-f0-9-]{36}"/);
+  }
+});
 
 test('legacy saved content receives About and social defaults while retaining existing edits', () => {
   const { aboutPage, ...legacy } = structuredClone(initialSite);
@@ -39,24 +55,55 @@ test('About content and social destinations validate safe URLs and bounded lists
   assert.equal(adminEntrySchema.safeParse('about').success, false);
 });
 
-test('About AI links pass the configured prompt and website and drop legacy Gemini settings',()=>{
+test('Home and About share the configured AI links and ignore legacy Gemini settings',()=>{
   const site=structuredClone(initialSite);
   site.aboutPage.ai.website='https://marketing.example.test/';
   site.aboutPage.ai.prompt='Summarize this marketing practice.';
   const prompt=aboutAiPrompt(site.aboutPage);
   assert.match(prompt,/Website: https:\/\/marketing\.example\.test\//);
+  assert.deepEqual(aboutAiProviderIds,['chatgpt','claude','google']);
   for(const id of aboutAiProviderIds)assert.equal(new URL(aboutAiUrl(id,prompt)).searchParams.get('q'),prompt);
   assert.equal(new URL(aboutAiUrl('google',prompt)).searchParams.get('udm'),'50');
   site.aboutPage.ai.providers.claude.enabled=false;
-  const html=renderToStaticMarkup(createElement(AboutView,{site}));
-  assert.match(html,/https:\/\/chatgpt\.com\/\?q=/);
-  assert.doesNotMatch(html,/https:\/\/claude\.ai\/new/);
-  assert.doesNotMatch(html,/Gemini|gemini\.google/);
-  const legacy={...site.aboutPage,ai:{...site.aboutPage.ai,providers:{
-    ...site.aboutPage.ai.providers,gemini:{enabled:true,label:'Gemini',icon:'/assets/ai/gemini-color.svg'},
-  }}};
-  assert.deepEqual(aboutPageSchema.parse(legacy).ai.providers,site.aboutPage.ai.providers);
-  assert.match(html,/Copy prompt/);
+  site.aboutPage.ai.providers.chatgpt.label='Ask ChatGPT';
+  const {google,...providers}=site.aboutPage.ai.providers;
+  const gemini={enabled:true,label:'Gemini',icon:'/assets/ai/gemini-color.svg'};
+  const legacy={...site.aboutPage,ai:{...site.aboutPage.ai,providers:{...providers,gemini}}};
+  assert.deepEqual(aboutPageSchema.parse(legacy).ai.providers,{...providers,google});
+  const normalized=withSiteDefaults({...site,aboutPage:legacy} as unknown as Site);
+  assert.deepEqual(normalized.aboutPage.ai.providers,site.aboutPage.ai.providers);
+  for(const View of [AboutView,SiteView]) {
+    const html=renderToStaticMarkup(createElement(View,{site:normalized}));
+    assert.match(html,/https:\/\/chatgpt\.com\/\?q=/);
+    assert.match(html,/>Ask ChatGPT</);
+    assert.doesNotMatch(html,/https:\/\/claude\.ai\/new/);
+    assert.match(html,/https:\/\/www\.google\.com\/search\?udm=50/);
+    assert.doesNotMatch(html,/gemini/i);
+    assert.match(html,/Copy prompt/);
+  }
+});
+
+test('the Home hero uses a video button before and after an introduction is published',()=>{
+  const site=structuredClone(initialSite);
+  site.fields[homeHeroEyebrowField]='Saved legacy hero eyebrow';
+  site.fields[homeHeroCaseStudiesLinkField]='https://portfolio.example.test/old-hero-action';
+  site.fields['n3.1.3.0.3.1.0.t0']='Saved legacy hero action';
+  const unconfigured=renderToStaticMarkup(createElement(SiteView,{site}));
+  assert.doesNotMatch(unconfigured,/Saved legacy hero eyebrow|PERFORMANCE MARKETING &amp; GROWTH STRATEGIST/);
+  assert.doesNotMatch(unconfigured,/old-hero-action|Saved legacy hero action|>View Case Studies<|<iframe|<video/);
+  assert.match(unconfigured,/rml-hero-video-trigger[^>]*aria-haspopup="dialog"[^>]*>.*<span>Watch my introduction<\/span><\/button>/);
+  assert.match(unconfigured,/<dialog[^>]*class="rml-gallery-dialog rml-home-video-dialog"/);
+
+  site.fields[homeIntroVideoField]='https://youtu.be/kJQP7kiw5Fk';
+  site.fields[homeIntroVideoLabelField]='Meet me in this video';
+  const published=siteSchema.parse(site);
+  const markup=renderToStaticMarkup(createElement(SiteView,{site:published}));
+  assert.match(markup,/rml-hero-video-trigger[^>]*aria-haspopup="dialog"[^>]*>.*<span>Meet me in this video<\/span><\/button>/);
+  assert.match(markup,/<dialog[^>]*class="rml-gallery-dialog rml-home-video-dialog"/);
+  assert.doesNotMatch(markup,/<iframe|<video/);
+  assert.match(markup,/View all case studies/);
+  site.fields[homeIntroVideoField]='javascript:alert(1)';
+  assert.equal(siteSchema.safeParse(site).success,false);
 });
 
 test('social links render only configured profiles with accessible labels and safe external behavior', () => {
@@ -104,7 +151,6 @@ test('Home project links match the case-study anchors and retain custom destinat
   const home=renderToStaticMarkup(createElement(SiteView,{site}));
   const page=renderToStaticMarkup(createElement(CaseStudiesView,{site}));
   assert.ok(home.includes('href="/case-studies"')&&home.includes('View all case studies'));
-  assert.match(home,/<a [^>]*href="\/case-studies"[^>]*data-case-studies-link=""[^>]*><span[^>]*>View Case Studies<\/span>/);
   assert.ok(home.includes('href="https://portfolio.example.test/custom-project"'));
   assert.ok(!home.includes(caseStudyHomeProjects[0].legacyHref));
   assert.equal(adminEntrySchema.safeParse(caseStudiesPath.slice(1)).success,false);

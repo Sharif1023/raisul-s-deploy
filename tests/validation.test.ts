@@ -6,6 +6,7 @@ import { passwordHash, verifyPassword } from '../server/password';
 import { adminEntrySchema, defaultAdminEntry, resolveAdminEntry } from '../lib/admin-entry';
 import { effectivePermissions } from '../lib/permissions';
 import { consultationSlots } from '../server/booking';
+import { enquiryEmailField } from '../lib/site-content-fields';
 
 test('the migrated site has valid editable defaults', () => {
   assert.ok(siteSchema.safeParse(initialSite).success);
@@ -21,9 +22,8 @@ test('invalid links, unknown fields and tracking IDs are rejected', () => {
   assert.equal(trackingSchema.safeParse({...initialSite.tracking,pixel:'<script>'}).success,false);
   assert.equal(eventSchema.safeParse({event:'lead_submit',campaign:'example@example.com'}).success,false);
 });
-test('the connected mailbox updates public form, Contact and footer email links without editing saved content',()=>{
-  const action=Object.keys(fields).find((key)=>fields[key].group==='contact'&&key.endsWith('.action'))!;
-  const saved={...initialSite,fields:{[action]:'mailto:old@example.test','shared.whatsapp':'https://wa.me/123'}};
+test('the connected mailbox updates public email hyperlinks without editing saved content',()=>{
+  const saved={...initialSite,fields:{[enquiryEmailField]:'mailto:old@example.test','shared.whatsapp':'https://wa.me/123'}};
   const emailFields=Object.keys(fields).filter((key)=>fields[key].value.startsWith('mailto:'));
   assert.equal(emailFields.length,4);
   assert.equal(withPublicContactEmail(saved,null),saved);
@@ -31,7 +31,7 @@ test('the connected mailbox updates public form, Contact and footer email links 
   const publicSite=withPublicContactEmail(saved,'admin@gmail.com');
   for (const field of emailFields) assert.equal(publicSite.fields[field],'mailto:admin@gmail.com');
   assert.equal(publicSite.fields['shared.whatsapp'],saved.fields['shared.whatsapp']);
-  assert.equal(saved.fields[action],'mailto:old@example.test');
+  assert.equal(saved.fields[enquiryEmailField],'mailto:old@example.test');
 });
 test('palette edits affect only the requested theme and mode', () => {
   const updated=palettesFor({...initialSite.appearance,colors:{'cobalt.light.brand':'#112233'}});

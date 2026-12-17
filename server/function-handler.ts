@@ -1,5 +1,6 @@
 import type { NextApiRequest,NextApiResponse } from 'next';
 import { waitUntil } from '@vercel/functions';
+import { enquiryEndpoint } from '../lib/enquiry-form';
 import { drainFunctionEmail } from './function-tasks';
 import { createApp } from './app';
 
@@ -10,7 +11,7 @@ export function handleFunctionRequest(req:NextApiRequest,res:NextApiResponse) {
   // to preserve MIME types, status handling and streaming behavior.
   for (const method of ['status','send','json','redirect']) Reflect.deleteProperty(res,method);
   const path=req.url?.split('?')[0];
-  if (req.method==='POST'&&['/api/enquiries','/api/consultations','/api/contact-confirmation/resend'].includes(path||'')) {
+  if (req.method==='POST'&&[enquiryEndpoint,'/api/consultations','/api/contact-confirmation/resend'].includes(path||'')) {
     const background=new Promise<boolean>((resolve)=>{
       res.once('finish',()=>resolve(res.statusCode===202));
       res.once('close',()=>resolve(false));

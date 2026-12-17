@@ -48,7 +48,7 @@ export function AboutEditor({site,change,section,canEditContent,canEditSeo}:{
     </section>}
     {show('story')&&<section className="rml-panel rml-stack">
       <h2>Ask AI links</h2>
-      <label className="rml-inline"><input type="checkbox" checked={page.ai.enabled} onChange={(event)=>ai({enabled:event.target.checked})}/> Show AI links on the About page</label>
+      <label className="rml-inline"><input type="checkbox" checked={page.ai.enabled} onChange={(event)=>ai({enabled:event.target.checked})}/> Show AI links on Home and About</label>
       <label>AI links heading<input value={page.ai.title} maxLength={180} onChange={(event)=>ai({title:event.target.value})}/></label>
       <label>Website included in the prompt<input value={page.ai.website} maxLength={500} onChange={(event)=>ai({website:event.target.value.trim()})}/></label>
       <label>AI prompt instructions<textarea value={page.ai.prompt} maxLength={600} rows={3} onChange={(event)=>ai({prompt:event.target.value})}/></label>

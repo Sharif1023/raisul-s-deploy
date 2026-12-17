@@ -4,7 +4,7 @@ import { newClientReview, newReviewPlaceholder, reviewKinds, reviewMediaUrl, rev
 import type { Site } from '../../lib/site';
 import { ReviewVideo } from '../review-video';
 import { ImageInput } from './image-input';
-import { ReviewVideoInput } from './review-video-input';
+import { VideoInput } from './video-input';
 
 export function ReviewsEditor({site,change,selected=[]}:{site:Site;change:(site:Site)=>void;selected?:string[]}) {
   const reviews=site.reviews;
@@ -69,7 +69,7 @@ export function ReviewsEditor({site,change,selected=[]}:{site:Site;change:(site:
         <label>Image description {index+1}<input value={item.mediaAlt??''} maxLength={240} onChange={(event)=>edit({mediaAlt:event.target.value})}/></label>
       </>}
       {item.kind==='video'&&<>
-        <ReviewVideoInput label={'Video URL '+(index+1)} value={item.mediaUrl??media} change={(mediaUrl)=>edit({mediaUrl})}/>
+        <VideoInput label={'Video URL '+(index+1)} value={item.mediaUrl??media} change={(mediaUrl)=>edit({mediaUrl})}/>
         <ImageInput label={'Video cover image '+(index+1)} value={item.posterUrl??''} onChange={(posterUrl)=>edit({posterUrl})}/>
         {media&&<div className="rml-review-editor-preview"><ReviewVideo key={media} source={media} embed={reviewVideoEmbed(media)} name={item.name} poster={item.posterUrl} editing={false}/></div>}
       </>}

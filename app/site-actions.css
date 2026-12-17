@@ -56,3 +56,23 @@
   .rml-page-button:not(:disabled):is(:hover,:focus-visible) { translate:0 -2px; }
   .rml-page-button:not(:disabled):hover .rml-action-arrow svg { translate:2px 0; }
 }
+
+.rml-about-ai { margin-top: clamp(18px,3.1vw,32px); }
+.rml-about-ai h3 { font-size: 16px; margin: 0 0 11px; }
+.rml-about-ai ul { display: flex; flex-wrap: wrap; gap: 6px; }
+.rml-about-ai li { min-width: 0; max-width: 100%; }
+.rml-about-ai a {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 6px 8px;
+  max-width: 100%; overflow-wrap: anywhere;
+  color: rgb(var(--ink-rgb)); background: rgb(var(--surface-rgb));
+  border: 1px solid rgb(var(--line-rgb)); border-radius: 10px;
+  font-weight: 700; font-size: 13px; transition: border-color .2s,background-color .2s;
+}
+.rml-about-ai a img { flex: none; padding: 2px; border-radius: 4px; background: #fff; }
+.rml-about-ai a:is(:hover,:focus-visible) { border-color: rgb(var(--brand-rgb)/.6); background: rgb(var(--tint-rgb)); }
+.rml-about-ai details { margin-top: 11px; font-size: 13px; }
+.rml-about-ai summary { cursor: pointer; color: rgb(var(--brand-rgb)); width: fit-content; }
+.rml-about-ai textarea { display: block; width: 100%; resize: vertical; margin: 8px 0; padding: 8px; border: 1px solid rgb(var(--line-rgb)); border-radius: 8px; background: rgb(var(--surface-rgb)); }
+.rml-about-ai button { min-height: 36px; text-decoration: underline; }
+.rml-about-ai-status { display: block; margin-top: 5px; color: rgb(var(--muted-rgb)); font-size: 12px; }
+.rml-about-ai-status:empty { margin: 0; }

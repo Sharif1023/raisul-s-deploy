@@ -6,6 +6,7 @@ import { request } from 'node:http';
 import { createServer } from 'node:net';
 import sharp from 'sharp';
 import { mediaPartSize } from '../../lib/media-upload';
+import { enquiryEndpoint,enquiryFormEncoding } from '../../lib/enquiry-form';
 import { testAccount,testDatabase,seedTestAdmin } from './database';
 
 const listener=createServer().listen(0,'127.0.0.1');
@@ -46,10 +47,11 @@ let cookie='';
 const bookingKey=randomBytes(32).toString('base64');
 function call(path:string,method='GET',input?:unknown,extra:Record<string,string>={}) {
   const raw=Buffer.isBuffer(input);
+  const form=input instanceof URLSearchParams;
   const headers={
-    origin,cookie,...(input===undefined?{}:{'Content-Type':raw?'application/octet-stream':'application/json'}),...extra,
+    origin,cookie,...(input===undefined?{}:{'Content-Type':raw?'application/octet-stream':form?enquiryFormEncoding:'application/json'}),...extra,
   };
-  const body=raw?input:JSON.stringify(input);
+  const body=raw?input:form?input.toString():JSON.stringify(input);
   // Use the HTTP client directly so the Vercel fixture can supply the original public Host.
   return new Promise<Response>((resolve,reject)=>{
     const req=request(origin+path,{method,headers},res=>{
@@ -174,6 +176,13 @@ try {
     VERCEL:'1',VERCEL_PROJECT_PRODUCTION_URL:vercelHost,VERCEL_URL:deployHost,
     SITE_ORIGIN:'http://localhost:3000',SECURITY_TOTP_KEY:randomBytes(32).toString('base64'),
   });
+  const home=await (await expected('/',200,'GET',undefined,cloud)).text();
+  assert.match(home,/<form\b[^>]*id="consultationForm"[^>]*action="\/api\/enquiries"/);
+  assert.doesNotMatch(home,/<form\b[^>]*action="mailto:/i);
+  await expected(enquiryEndpoint,403,'POST',data,{...cloud,origin:'https://outside.example'});
+  await expected(enquiryEndpoint,202,'POST',{...data,id:randomUUID()},cloud);
+  const cloudForm=await expected(enquiryEndpoint,202,'POST',new URLSearchParams({...data,enquiry_id:randomUUID()}),cloud);
+  assert.match(await cloudForm.text(),/Your enquiry has been received/);
   await expected('/api/admin/login',403,'POST',testAccount,{...cloud,origin:'https://'+vercelHost});
   await expected('/api/admin/login',403,'POST',testAccount,{host:'unrelated.example',origin:'https://unrelated.example'});
   const cloudLogin=await expected('/api/admin/login',200,'POST',testAccount,cloud);

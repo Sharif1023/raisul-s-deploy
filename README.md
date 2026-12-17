@@ -37,8 +37,8 @@ The Blog includes the six sample articles and sample testimonial from the design
 | --- | --- |
 | Overview | See publication status, seven days of site activity and the latest enquiries your account can access. |
 | Pages & content | Select Home, About, a service page, Blog or Contact. Use Visual editor for a Desktop or Mobile preview and Page fields for the full settings. Each page has section order and visibility controls. |
-| Home fields | Manage copy, links, shared logo, imagery, navigation, section order, visibility and custom sections. |
-| About fields | Edit the introduction, portrait, biography, experience highlights, expertise, working process, contact invitation and SEO. Add, reorder or remove up to six items in each list. The home About section, header and footer link to `/about`. In About page fields, Ask AI links controls the prompt, website, labels, icons and provider visibility. |
+| Home fields | Manage copy, links, shared logo, imagery, navigation, section order, visibility and custom sections. Under Home → Page fields → Hero, set the Introduction video URL and button text. Upload an MP4 or WebM up to 12 MB or paste a YouTube, Vimeo or direct HTTPS video link. Once published, the hero’s introduction button opens the video on Home. |
+| About fields | Edit the introduction, portrait, biography, experience highlights, expertise, working process, contact invitation and SEO. Add, reorder or remove up to six items in each list. The home About section, header and footer link to `/about`. Ask AI links controls the shared Home and About prompt, website, labels, icons and provider visibility. |
 | Client reviews | Select Home → Edit client reviews. Choose text, image or video for each review. Add an optional destination link. Images can be uploaded or linked. Upload MP4 or WebM clips up to 12 MB or use an HTTPS video file, YouTube or Vimeo link. The editorial gallery opens photos and videos in a centered modal and loads video only after selection. Add client details, show or hide each review, and reorder up to 20 entries. Example reviews stay labelled until replaced with genuine feedback. |
 | Footer fields | Under Home → Page fields → Footer, edit the shared logo, description, column headings, links, contact details and copyright text. Configured Contact social profiles also appear as footer icons. |
 | Service fields | In Content sections → Service offerings, upload, preview, replace or remove images and set alt text for each offering. Drag-free reorder buttons and visibility settings apply per service. The public grid uses three columns on desktop and two on phones. Edit the hero, details, tools, FAQ and SEO. Related work displays up to 24 projects in an animated image stack. With two or more projects, it advances every five seconds and provides previous, next, project selection and pause controls. |
@@ -61,6 +61,8 @@ The Contact form reserves 30-minute consultations. It detects the browser’s ti
 The Enquiries inbox provides status totals, search, UTC date filters, paginated results and a detail panel. The CSV export uses the same filters. Existing workflow states remain available alongside Read, Pending and Resolved. Team access controls status changes, exports and deletion.
 
 ## Email and booking
+
+Home’s Project enquiry posts to the same-origin `/api/enquiries` endpoint. Accepted enquiries use the existing inbox and configured email delivery. Visitors can open an email draft or copy their details if online submission fails or is paused.
 
 1. Copy `.env.example` to `.env` and set your database settings and `SITE_ORIGIN`. Use the public HTTPS origin in production.
 2. Run `npm run db:migrate`. Migration 015 adds independent notification recipients and the new enquiry statuses. It preserves existing records and previously applied migration files.

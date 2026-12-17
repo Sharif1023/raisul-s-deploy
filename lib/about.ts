@@ -8,18 +8,26 @@ const heading=z.string().trim().min(1).max(180);
 const card=z.object({title:z.string().trim().min(1).max(160),body:z.string().trim().min(1).max(1400)});
 
 export const aboutAiProviders={
-  chatgpt:{label:'ChatGPT',icon:'/assets/ai/openai.svg',url:'https://chatgpt.com/',query:'q'},
-  claude:{label:'Claude',icon:'/assets/ai/claude-color.svg',url:'https://claude.ai/new',query:'q'},
-  google:{label:'Google AI Mode',icon:'/assets/ai/google-color.svg',url:'https://www.google.com/search?udm=50',query:'q'},
+  chatgpt:{label:'ChatGPT',icon:'/assets/ai/openai.svg',url:'https://chatgpt.com/'},
+  claude:{label:'Claude',icon:'/assets/ai/claude-color.svg',url:'https://claude.ai/new'},
+  google:{label:'Google AI Mode',icon:'/assets/ai/google-color.svg',url:'https://www.google.com/search?udm=50'},
 } as const;
 export const aboutAiProviderIds=['chatgpt','claude','google'] as const;
+type AboutAiProviderId=(typeof aboutAiProviderIds)[number];
+function defaultProvider(id:AboutAiProviderId) {
+  const {label,icon}=aboutAiProviders[id];
+  return {enabled:true,label,icon};
+}
 const aiProvider=z.object({enabled:z.boolean(),label,icon:editableImage});
 const aboutAiSchema=z.object({
   enabled:z.boolean(),
   title:heading,
   prompt:z.string().trim().min(1).max(600),
   website:originUrl,
-  providers:z.object({chatgpt:aiProvider,claude:aiProvider,google:aiProvider}),
+  providers:z.object({
+    chatgpt:aiProvider,claude:aiProvider,
+    google:aiProvider.default(()=>defaultProvider('google')),
+  }),
 });
 type AboutAi=z.infer<typeof aboutAiSchema>;
 export const initialAboutAi:AboutAi={
@@ -28,20 +36,29 @@ export const initialAboutAi:AboutAi={
   prompt:'Explain who this person is, what services they offer, and how they help businesses grow. Use the website as your primary source and cite the relevant pages.',
   website:'https://raisulsmarketinglab.com/',
   providers:{
-    chatgpt:{enabled:true,label:aboutAiProviders.chatgpt.label,icon:aboutAiProviders.chatgpt.icon},
-    claude:{enabled:true,label:aboutAiProviders.claude.label,icon:aboutAiProviders.claude.icon},
-    google:{enabled:true,label:aboutAiProviders.google.label,icon:aboutAiProviders.google.icon},
+    chatgpt:defaultProvider('chatgpt'),
+    claude:defaultProvider('claude'),
+    google:defaultProvider('google'),
   },
 };
+
+export function withAboutAiDefaults(ai:AboutAi|undefined):AboutAi {
+  if (!ai) return structuredClone(initialAboutAi);
+  const {chatgpt,claude,google}=ai.providers;
+  return {...ai,providers:{
+    chatgpt:chatgpt??defaultProvider('chatgpt'),
+    claude:claude??defaultProvider('claude'),
+    google:google??defaultProvider('google'),
+  }};
+}
 
 export function aboutAiPrompt(page:Pick<AboutPage,'name'|'role'|'ai'>) {
   return page.ai.prompt+'\n\nSubject: '+page.name+' — '+page.role+'\nWebsite: '+page.ai.website;
 }
 
-export function aboutAiUrl(provider:(typeof aboutAiProviderIds)[number],prompt:string) {
-  const {url,query}=aboutAiProviders[provider];
-  const destination=new URL(url);
-  destination.searchParams.set(query,prompt);
+export function aboutAiUrl(provider:AboutAiProviderId,prompt:string) {
+  const destination=new URL(aboutAiProviders[provider].url);
+  destination.searchParams.set('q',prompt);
   return destination.href;
 }
 

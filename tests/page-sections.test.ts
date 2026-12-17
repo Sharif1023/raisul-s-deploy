@@ -75,6 +75,27 @@ test('About, Contact and every service honor independent section settings withou
   }
 });
 
+test('Contact booking shares the floating WhatsApp card without requiring the floating control',()=>{
+  const site=structuredClone(initialSite);
+  site.contactPage.sectionOrder=site.contactPage.sectionOrder.map((item)=>item.id==='channels'?{...item,enabled:false}:item);
+  site.fields['shared.whatsapp']='https://wa.me/12025550123';
+  const render=()=>renderToStaticMarkup(createElement(ContactView,{site}));
+  const html=render();
+  assert.doesNotMatch(html,/data-page-section="channels"/);
+  const inlineCard=html.match(/<div class="rml-booking-summary">.*?<a class="rml-wa-card rml-booking-whatsapp" href="https:\/\/wa\.me\/12025550123"[^>]*>(.*?)<\/a>/)?.[1];
+  const floatingCard=html.match(/id="whatsappButton" class="rml-wa-card rml-wa-float"[^>]*>(.*?)<\/a>/)?.[1];
+  assert.match(inlineCard??'',/rml-wa-avatar.*rml-wa-status/);
+  assert.equal(inlineCard,floatingCard);
+  assert.equal((html.match(/id="whatsappButton"/g)||[]).length,1);
+  site.contactPage.whatsapp.visible=false;
+  assert.doesNotMatch(render(),/id="whatsappButton"/);
+  assert.match(render(),/rml-booking-whatsapp/);
+  site.consultation.online=false;
+  assert.match(render(),/rml-booking-paused[^<]*>[^<]*<\/p><a class="rml-wa-card rml-booking-whatsapp"/);
+  site.fields['shared.whatsapp']='';
+  assert.doesNotMatch(render(),/rml-booking-whatsapp/);
+});
+
 test('Offering cards keep the bundled background for older content and honor saved overrides',()=>{
   const site=structuredClone(initialSite);
   const slug='facebook-ads-2';

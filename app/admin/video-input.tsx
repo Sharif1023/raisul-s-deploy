@@ -4,7 +4,7 @@ import { useContext, useState } from 'react';
 import { uploadMedia } from './media-upload';
 import { ImageUploadContext } from './image-input';
 
-export function ReviewVideoInput({label,value,change}:{label:string;value:string;change:(value:string)=>void}) {
+export function VideoInput({id,label,value,change}:{id?:string;label:string;value:string;change:(value:string)=>void}) {
   const {canUpload,uploading}=useContext(ImageUploadContext);
   const [pending,setPending]=useState(false);
   const [error,setError]=useState('');
@@ -26,7 +26,7 @@ export function ReviewVideoInput({label,value,change}:{label:string;value:string
     }
   }
   return <div className="rml-image-input">
-    <label>{label}<input value={value} maxLength={1800} disabled={pending} placeholder="HTTPS video, YouTube or Vimeo URL"
+    <label>{label}<input id={id} value={value} maxLength={1800} disabled={pending} placeholder="HTTPS video, YouTube or Vimeo URL"
       onChange={(event)=>change(event.target.value.trim())}/></label>
     {canUpload&&<label className="rml-image-picker">
       <span>Upload MP4 or WebM (up to 12 MB)</span>

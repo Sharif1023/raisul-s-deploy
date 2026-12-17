@@ -1,9 +1,10 @@
 'use client';
 import { useState } from 'react';
-import { enquiryOnlineLabel, enquirySubmitField, fields, fonts, palettes, paletteTokens, sections, themeChoices, type Site } from '../../lib/site';
+import { enquirySubmitField, enquirySubmitLabel, fields, fonts, palettes, paletteTokens, sections, themeChoices, type Site } from '../../lib/site';
 import { caseStudiesHomeDestination } from '../../lib/case-studies';
 import { visibleContentField } from '../../lib/site-content-fields';
 import { ImageInput } from './image-input';
+import { VideoInput } from './video-input';
 import { FooterEditor } from './footer-editor';
 import { ReviewsEditor } from './reviews-editor';
 
@@ -17,7 +18,7 @@ export function HomeField({site,change,fieldId}:Props&{fieldId:string}) {
   const spec=fields[fieldId];
   const isSubmit=fieldId===enquirySubmitField;
   const caseLink=spec.kind==='link'?caseStudiesHomeDestination(site.caseStudiesPage,spec.group,spec.value):undefined;
-  const fallback=caseLink?.href??(isSubmit&&site.consultation.online?enquiryOnlineLabel:spec.value);
+  const fallback=caseLink?.href??(isSubmit?enquirySubmitLabel(site.consultation.online):spec.value);
   const stored=site.fields[fieldId];
   const value=caseLink&&stored===spec.value?fallback:stored??fallback;
   function edit(next:string) {
@@ -29,6 +30,9 @@ export function HomeField({site,change,fieldId}:Props&{fieldId:string}) {
   return <div className="rml-field">
     {spec.kind==='image'
       ? <ImageInput id={fieldId} label={spec.label.replace(/ · src$/,'')} value={value} onChange={edit}/>
+      : spec.kind==='video'
+      ? <><VideoInput id={fieldId} label={spec.label} value={value} change={edit}/>
+        <small className="rml-muted">Publish the video to open it from the Home hero button.</small></>
       : <>
         <label htmlFor={fieldId}>{isSubmit?'Enquiry submit button':spec.label}</label>
         {spec.kind==='text' && spec.value.length>80

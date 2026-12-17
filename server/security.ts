@@ -2,7 +2,7 @@ import { allowsSiteOrigin, functionRuntime, secureSite } from '../lib/deployment
 import { adminSessionCookieName } from '../lib/admin-entry';
 import { createHash, randomBytes } from 'node:crypto';
 import type { Request, RequestHandler, Response } from 'express';
-import { ipKeyGenerator,rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator,rateLimit,type RateLimitExceededEventHandler } from 'express-rate-limit';
 import { functionLimitStore } from './function-limits';
 import type { Role, User } from '../lib/site';
 import { can, effectivePermissions, type Permission } from '../lib/permissions';
@@ -78,9 +78,10 @@ export const sameOrigin: RequestHandler = (request, response, next) => {
   }
   next();
 };
-export const limit = (count: number, windowMs: number) => rateLimit({
+export const limit = (count: number, windowMs: number, handler?:RateLimitExceededEventHandler) => rateLimit({
   windowMs, limit: count, standardHeaders: 'draft-8', legacyHeaders: false,
   message: { error: 'Too many requests. Please try again later.' },
+  ...(handler?{handler}:{}),
   ...(functionRuntime?{
     store:functionLimitStore(windowMs),
     keyGenerator:(request:Request)=>JSON.stringify([

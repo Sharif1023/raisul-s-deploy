@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   bookingWebsite, formatBookingDateTime, bookingTimeFormatter,
   groupBookingSlots, initialBookingDetails, initialBookingQuestions, snapshotBookingAnswers, validBookingPhone,
@@ -14,9 +14,9 @@ type Details={name:string;email:string;phone:string;website:string;service:strin
 const stages=['Pick a time','Your details'];
 const emptyDetails:Details={name:'',email:'',phone:'',website:'',service:'',channels:[],honey:''};
 
-export function BookingForm({channels,services,questions=initialBookingQuestions,settings=initialBookingDetails,avatar='',enabled,success,preview,previewSlots=[]}:{
+export function BookingForm({channels,services,questions=initialBookingQuestions,settings=initialBookingDetails,avatar='',enabled,success,preview,previewSlots=[],contactAction}:{
   channels:string[];services:string[];questions?:BookingQuestion[];settings?:ContactPage['bookingDetails'];avatar?:string;
-  enabled:boolean;success:string;preview:boolean;previewSlots?:string[];
+  enabled:boolean;success:string;preview:boolean;previewSlots?:string[];contactAction?:ReactNode;
 }) {
   const [step,setStep]=useState(0);
   const [details,setDetails]=useState<Details>(emptyDetails);
@@ -130,7 +130,10 @@ export function BookingForm({channels,services,questions=initialBookingQuestions
   }
 
   if (confirmed) return <div ref={panel} tabIndex={-1} className="rml-booking"><BookingReceiptView receipt={confirmed}/></div>;
-  if (!enabled) return <p className="rml-booking-paused">Online enquiries are paused. Use WhatsApp or email to get in touch.</p>;
+  if (!enabled) return <>
+    <p className="rml-booking-paused">Online enquiries are paused. Use WhatsApp or email to get in touch.</p>
+    {contactAction}
+  </>;
   return <div className="rml-booking" ref={panel} tabIndex={-1}>
     <div className="rml-booking-summary">
       {avatar&&<img src={avatar} width={58} height={58} alt="" decoding="async" referrerPolicy="no-referrer"/>}
@@ -139,6 +142,7 @@ export function BookingForm({channels,services,questions=initialBookingQuestions
         <h2>{settings.title}</h2>
         <p>{settings.description}</p>
         <ul className="rml-booking-meta"><li>30 minutes</li><li>{settings.meetingNote}</li></ul>
+        {contactAction}
       </div>
     </div>
     <ol className="rml-booking-steps" aria-label="Consultation progress">{stages.map((stage,index)=>

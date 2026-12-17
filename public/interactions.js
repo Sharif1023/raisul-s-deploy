@@ -1,7 +1,7 @@
 
 /*
  * Raisul's Marketing Lab — inline page behavior.
- * Core navigation, scroll, reveal, parallax and email-draft behavior is retained
+ * Core navigation, scroll, reveal, parallax and enquiry behavior is retained
  * from the recovered project. Carousel and previous-work handlers are added
  * for the newer markup; they do not require an external stylesheet or script.
  */
@@ -216,6 +216,7 @@
       const feedback = document.getElementById('formFeedback');
       const status = document.getElementById('formStatus');
       const draftLink = document.getElementById('emailDraftLink');
+      const emailHref = draftLink.getAttribute('href').split('?')[0];
       const copyButton = document.getElementById('copyEnquiry');
       const preview = document.getElementById('enquiryPreview');
       const previewText = document.getElementById('enquiryText');
@@ -297,7 +298,7 @@
         preview.hidden = true;
         previewText.value = '';
         status.textContent = '';
-        draftLink.href = consultationForm.action;
+        draftLink.href = emailHref;
       };
       fields.forEach((field) => {
         listen(field, 'blur', () => {
@@ -307,7 +308,7 @@
           updateSummary();
         });
         const onEdit = () => {
-          clearDraft();
+          if (consultationForm.dataset.submitting !== 'true') clearDraft();
           if (touched.has(field.name) || submitted) validate(field);
           updateSummary();
           if (field === goal) updateGoal();
@@ -340,17 +341,30 @@
         }
       });
       listen(consultationForm, 'submit', (event) => {
-        event.preventDefault();
+        if (consultationForm.dataset.submitting === 'true') {
+          event.preventDefault();
+          return;
+        }
         submitted = true;
         fields.forEach(normalize);
         const invalid = fields.filter((field) => !validate(field));
         updateSummary();
         if (invalid.length) {
+          event.preventDefault();
           feedback.hidden = true;
           invalid[0].focus({ preventScroll: true });
           invalid[0].scrollIntoView({ block: 'center', behavior: reducedMotion.matches ? 'instant' : 'smooth' });
           return;
         }
+        if (consultationForm.dataset.online === 'preview') {
+          event.preventDefault();
+          clearDraft();
+          feedback.hidden = false;
+          draftLink.hidden = copyButton.hidden = true;
+          status.textContent = 'Preview mode. This enquiry will not be sent.';
+          return;
+        }
+
         const labels = [['name', 'Name'], ['email', 'Email'], ['website', 'Website'], ['service', 'Service'], ['goal', 'Business goal']];
         const details = labels
           .map(([name, label]) => [label, consultationForm.elements.namedItem(name).value.trim()])
@@ -358,20 +372,21 @@
           .map(([label, value]) => label + ': ' + value);
         const body = ['Hi Raisul,', '', 'I’d like to discuss a free consultation.', '', ...details].join('\r\n');
         const subject = 'Business Growth Consultation';
-        const recipient = consultationForm.getAttribute('action').replace(/^mailto:/i, '');
+        const recipient = emailHref.replace(/^mailto:/i, '');
         preparedText = ['To: ' + recipient, 'Subject: ' + subject, '', body].join('\r\n');
-        draftLink.href = consultationForm.action + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+        draftLink.href = emailHref + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
         previewText.value = preparedText;
         preview.hidden = true;
-        feedback.hidden = false;
-        status.textContent = 'Your enquiry is ready. Continue in your email app, or copy the details below.';
         const data = Object.fromEntries(labels.map(([key]) => [key, consultationForm.elements.namedItem(key).value.trim()]));
         if (consultationForm.dataset.online === 'true') {
-          consultationForm.dispatchEvent(new CustomEvent('rml:enquiry', { bubbles: true, detail: data }));
-        } else if (consultationForm.dataset.online !== 'preview') {
-          draftLink.click();
+          // A mounted client handler can take over. Otherwise the browser posts the form to the same API.
+          const request = new CustomEvent('rml:enquiry', { bubbles: true, cancelable: true, detail: data });
+          if (!consultationForm.dispatchEvent(request)) event.preventDefault();
         } else {
-          status.textContent = 'Preview mode. This enquiry will not be sent.';
+          event.preventDefault();
+          feedback.hidden = false;
+          draftLink.hidden = copyButton.hidden = false;
+          status.textContent = 'Online enquiries are paused. You can open your email app or copy your enquiry below.';
         }
       });
       // Keep native browser validation as the fallback until these handlers are ready.

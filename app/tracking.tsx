@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Tracking } from '../lib/site';
 import { enquiryConfirmationNotice, type ContactConfirmation } from '../lib/contact-confirmation';
+import { enquiryEndpoint, enquirySubmissionError } from '../lib/enquiry-form';
 
 type Consent = { version:number; analytics:boolean; marketing:boolean };
 type Queue = { (...args: unknown[]): void; callMethod?: (...args: unknown[]) => void; queue?: unknown[][]; push?: Queue; loaded?: boolean; version?: string };
@@ -103,59 +104,85 @@ export function PublicRuntime({tracking,successMessage,pageContext='home'}: {tra
       else if (href === '#contact' || href === '/#contact' || href==='/contact' || href.startsWith('mailto:')) emit('contact_click',context);
       else if (element.closest('[data-pw-accordion], [data-cap-carousel], [data-service-example], [data-case-study], [data-case-studies-link]')) emit('portfolio_view',context);
     }
-    let inFlight = false;
+    document.addEventListener('click',click);
+    const lead=()=>emit('lead_submit','contact');
+    document.addEventListener('rml:enquiry-sent',lead);
+    document.addEventListener('rml:consultation-completed',lead);
+    return () => {
+      document.removeEventListener('click',click);
+      document.removeEventListener('rml:enquiry-sent',lead);
+      document.removeEventListener('rml:consultation-completed',lead);
+    };
+  }, [tracking,consent,pageContext]);
+
+  useEffect(() => {
+    if (pageContext!=='home') return;
     let savedSignature = '';
     let signature = '';
     let id = '';
     let savedConfirmation: ContactConfirmation|undefined;
-    function showEnquirySuccess(status: HTMLElement|null) {
-      if (!status) return;
-      status.textContent=successMessage;
-      const notice=enquiryConfirmationNotice(savedConfirmation);
-      if(notice)status.append(' '+notice.message);
-    }
     async function lead(event:Event) {
-      const form = event.target as HTMLFormElement;
-      const status = form.querySelector<HTMLElement>('#formStatus') || form.querySelector<HTMLElement>('[role="status"]');
-      const submit = form.querySelector<HTMLButtonElement>('button[type=submit]');
-      if (inFlight) return;
+      const form=event.target;
+      if (!(form instanceof HTMLFormElement)||!form.matches('#consultationForm')||form.dataset.online!=='true') return;
+      const feedback=form.querySelector<HTMLElement>('#formFeedback');
+      const status=form.querySelector<HTMLElement>('#formStatus');
+      const submit=form.querySelector<HTMLButtonElement>('button[type=submit]');
+      if (!feedback||!status||!submit) return;
+      event.preventDefault();
+      if (form.dataset.submitting==='true') return;
+
+      const show=(message:string,recover=false)=>{
+        feedback.hidden=false;
+        status.textContent=message;
+        form.querySelectorAll<HTMLElement>('#emailDraftLink, #copyEnquiry').forEach((control)=>{control.hidden=!recover;});
+      };
+      const showSuccess=()=>{
+        const notice=enquiryConfirmationNotice(savedConfirmation);
+        show(notice?successMessage+' '+notice.message:successMessage);
+      };
+
       const detail = (event as CustomEvent<Record<string,string>>).detail;
       const nextSignature = JSON.stringify(detail);
       if (savedSignature === nextSignature) {
-        showEnquirySuccess(status);
+        showSuccess();
         return;
       }
-      if (nextSignature !== signature) { signature = nextSignature; id = crypto.randomUUID(); }
-      inFlight = true;
-      if (submit) submit.disabled = true;
-      if (status) status.textContent = 'Sending your enquiry…';
+      const data=new FormData(form);
+      if (nextSignature!==signature) {
+        const initialId=data.get('enquiry_id');
+        id=!signature&&typeof initialId==='string'&&initialId?initialId:crypto.randomUUID();
+        signature=nextSignature;
+        const nativeId=form.elements.namedItem('enquiry_id');
+        if (nativeId instanceof HTMLInputElement) nativeId.value=id;
+      }
+      form.dataset.submitting='true';
+      submit.disabled=true;
+      submit.setAttribute('aria-busy','true');
+      show('Sending your enquiry…');
       try {
-        const res = await fetch('/api/enquiries',{ method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({...detail,id,honey:new FormData(form).get('company_url')||''}),signal:AbortSignal.timeout(12000) });
-        if (!res.ok) throw new Error('Unable to send.');
-        const result=await res.json() as {confirmation?:ContactConfirmation};
+        const response=await fetch(enquiryEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},redirect:'error',
+          body:JSON.stringify({...detail,id,honey:data.get('company_url')||''}),signal:AbortSignal.timeout(12000)});
+        if (!response.ok) {
+          show(enquirySubmissionError(response.status),true);
+          return;
+        }
+        const result=await response.json() as {ok?:boolean;confirmation?:ContactConfirmation};
+        if (result?.ok!==true) throw new Error('Enquiry was not accepted.');
         savedSignature=nextSignature;
         savedConfirmation=result.confirmation;
-        form.dispatchEvent(new Event('rml:enquiry-sent'));
-        showEnquirySuccess(status);
-        emit('lead_submit','contact');
+        showSuccess();
+        form.dispatchEvent(new Event('rml:enquiry-sent',{bubbles:true}));
       } catch {
-        if (status) status.textContent='We could not send your enquiry online. Open the email draft or copy the details below.';
+        show(enquirySubmissionError(0),true);
       } finally {
-        if (submit) submit.disabled=false;
-        inFlight=false;
+        submit.disabled=false;
+        submit.removeAttribute('aria-busy');
+        delete form.dataset.submitting;
       }
     }
-    document.addEventListener('click',click);
     document.addEventListener('rml:enquiry',lead);
-    const consultation=()=>emit('lead_submit','contact');
-    document.addEventListener('rml:consultation-completed',consultation);
-    return () => {
-      document.removeEventListener('click',click);
-      document.removeEventListener('rml:enquiry',lead);
-      document.removeEventListener('rml:consultation-completed',consultation);
-    };
-  }, [tracking,consent,successMessage,pageContext]);
+    return ()=>document.removeEventListener('rml:enquiry',lead);
+  }, [pageContext,successMessage]);
 
   function apply(preference:Consent) {
     let persisted = false;

@@ -18,7 +18,6 @@
 }
 .platform-consent button:first-of-type { color: rgb(var(--on-brand-rgb)); background: rgb(var(--brand-rgb)); }
 .platform-privacy { display: block; margin: 12px auto 72px; font-size: 13px; text-decoration: underline; }
-.rml-ip-location-note { color:rgb(var(--muted-rgb)); font-size:.86rem; }
 .platform-preview { padding: 6px; text-align: center; background: #fff4c8; color: #17223a; }
 .cms-block { max-width: 1200px; margin-inline: auto; padding: 44px 20px; }
 .cms-block h2 { font-size: clamp(26px, 4vw, 38px); font-weight: 800; }

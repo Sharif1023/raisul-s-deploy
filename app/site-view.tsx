@@ -5,16 +5,20 @@ import NextImage, { type ImageProps } from 'next/image';
 import { PublicBack, PublicPageRuntime } from './public-navigation';
 import design from '../generated/design.json';
 import { caseStudiesHomeDestination, caseStudiesKey, caseStudiesPath } from '../lib/case-studies';
-import { enquiryOnlineLabel, enquirySubmitField, fields, fonts, palettesFor, safeLink, type Site } from '../lib/site';
-import { visibleContentField } from '../lib/site-content-fields';
+import { enquiryEmailHref, enquirySubmitField, enquirySubmitLabel, fields, fonts, palettesFor, safeLink, type Site } from '../lib/site';
+import { enquiryEndpoint } from '../lib/enquiry-form';
+import { homeHeroCaseStudiesLinkField, homeHeroEyebrowField, homeIntroVideoField, homeIntroVideoLabelField, visibleContentField } from '../lib/site-content-fields';
+import { reviewMediaUrl, reviewVideoEmbed } from '../lib/reviews';
 import { PublicRuntime } from './tracking';
 import { isServiceSlug, serviceSlugs, type ServiceSlug } from '../lib/service-model';
 import { ServiceMenu } from './service-menu';
-import { FloatingWhatsApp, WhatsAppContactLink } from './whatsapp';
+import { WhatsAppCard, WhatsAppContactLink } from './whatsapp';
 import { PageArrow,PageBackdrop } from './detail-page';
 import { HeroHeading } from './hero-heading';
+import { HomeIntroVideo } from './home-intro-video';
 import { ReviewsView } from './reviews-view';
 import { FooterSocialLinks } from './social-links';
+import { AboutAiLinks } from './about/ai-links';
 
 type TextNode = [value: string, field: string | null];
 type Node = { tag: string; attrs: Record<string,string>; fields: Record<string,string>; children: (TextNode | Node)[]; section?: string };
@@ -53,6 +57,7 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
   const detailPage=service||contactPage||aboutPage||blogPage||caseStudiesPage;
   const classes=node.attrs.class?.split(' ')??[];
   if (classes.some((name)=>['theme-picker','floating-note','vertical-caption','portrait-blob','portrait-ring'].includes(name))) return null;
+  if (classes.includes('eyebrow')&&node.children.some((child)=>Array.isArray(child)&&child[1]===homeHeroEyebrowField)) return null;
   const props: Record<string,unknown> = { key };
   for (const [name, fallback] of Object.entries(node.attrs)) {
     const value = site.fields[node.fields[name]] ?? fallback;
@@ -115,11 +120,15 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
     props.className=props.className.split(' ').filter((part)=>part!=='active').join(' ')+(active?' active':'');
     if ((contactPage&&isContactNavigation)||(aboutPage&&isAboutNavigation)) props['aria-current']='page';
   }
-  if (props.id==='whatsappButton') return <FloatingWhatsApp key={key} settings={site.contactPage.whatsapp} href={String(props.href||'')}
+  if (props.id==='whatsappButton') return <WhatsAppCard key={key} settings={site.contactPage.whatsapp} href={String(props.href||'')} floating
     title={String(props.title||'')} label={site.fields[node.fields['aria-label']]||undefined} editing={!!editing}/>;
   if (!site.appearance.switcher && (props.id === 'appearanceToggle' || 'data-theme-option' in props)) props.style = { display:'none' };
   if (!site.appearance.tintLogo && node.fields.src === 'shared.logo') props.style = { filter:'none' };
-  if (props.id === 'consultationForm') props['data-online'] = preview ? 'preview' : String(site.consultation.online);
+  if (props.id==='consultationForm') {
+    props.action=enquiryEndpoint;
+    props['data-online']=preview||editing?'preview':String(site.consultation.online);
+  }
+  if (props.id==='emailDraftLink') props.href=enquiryEmailHref(site);
   if (node.section && !site.layout.find((item) => item.id === node.section)?.enabled) props.style = { display:'none' };
   if (editing) {
     const area=node.section || (node.tag==='header'||node.tag==='footer'?node.tag:undefined) ||
@@ -136,6 +145,12 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
       const channels=palette.modes.light.colors.brand.slice(1).match(/.{2}/g)!.map((value)=>parseInt(value,16));
       props.values=channels.flatMap((channel)=>[0,0,(255-channel)/80,0,(channel-175)/80]).concat([0,0,0,1,0]).join(' ');
     }
+  }
+  if (node.fields.href===homeHeroCaseStudiesLinkField) {
+    const source=reviewMediaUrl({mediaUrl:site.fields[homeIntroVideoField]});
+    const editorFields=editing?`${homeIntroVideoField} ${homeIntroVideoLabelField}`:undefined;
+    return <HomeIntroVideo key={key} source={source} embed={reviewVideoEmbed(source)} className={String(props.className||'')}
+      label={site.fields[homeIntroVideoLabelField]?.trim()||fields[homeIntroVideoLabelField].value} editorFields={editorFields}/>;
   }
   const heroFieldIds=['n3.1.3.0.1.t0','n3.1.3.0.1.0.t0','n3.1.3.0.1.1.t0'] as const;
   if (node.tag==='h1'&&node.children.some((child)=>Array.isArray(child)&&child[1]===heroFieldIds[0])) {
@@ -167,7 +182,7 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
     const [original, field] = child;
     if (editing && 'data-mode-label' in props) return site.appearance.mode==='dark'?'Night':'Light';
     if (!field) return original;
-    const value=site.fields[field]??(field===enquirySubmitField&&site.consultation.online?enquiryOnlineLabel:undefined);
+    const value=site.fields[field]??(field===enquirySubmitField?enquirySubmitLabel(site.consultation.online):undefined);
     if (value===undefined) return original;
     const leading = original.match(/^\s*/)?.[0] || '';
     const trailing = original.match(/\s*$/)?.[0] || '';
@@ -222,10 +237,10 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
     children.splice(blogIndex,0,blogLink);
   }
   if (props.id === 'consultationForm') {
-    if(site.consultation.online&&!preview&&!editing)children.push(
-      <p key="location-notice" className="rml-ip-location-note">Your enquiry may include an approximate location based on your internet connection.</p>,
-    );
     children.push(<label key="spam-check" hidden>Leave this empty <input name="company_url" autoComplete="off" tabIndex={-1}/></label>);
+    children.push(preview||editing
+      ? <input key="preview-check" type="hidden" name="enquiry_preview" value="true"/>
+      : <input key="enquiry-id" type="hidden" name="enquiry_id" value={crypto.randomUUID()}/>);
   }
   if (node.attrs.class?.startsWith('contact-intro ')) {
     children.push(<a key="contact-page" className="rml-contact-link rml-page-button rml-page-button-soft" href="/contact"
@@ -235,6 +250,7 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
     children.push(<a key="about-page" className="rml-home-about-link rml-page-button rml-page-button-soft" href="/about">
       {site.aboutPage.homeLinkLabel}<span className="rml-action-arrow"><PageArrow/></span>
     </a>);
+    children.push(<AboutAiLinks key="about-ai" page={site.aboutPage} editing={!!editing}/>);
   }
   const {homeLinkLabel,homeLinkHref}=site.caseStudiesPage;
   if (classes.includes('section-heading')&&homeLinkLabel&&homeLinkHref&&safeLink(homeLinkHref)) {

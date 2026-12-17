@@ -4,19 +4,22 @@ import { initialServiceHeadings, servicePagesSchema, serviceSectionIds, serviceS
 import { defaultServicePages } from './service-content';
 import type { Permission } from './permissions';
 import { contactPageSchema, upgradeContactPage, type ContactPage, contactSectionIds, initialContactPage } from './contact';
-import { aboutPageSchema, aboutSectionIds, initialAboutAi, initialAboutPage } from './about';
+import { aboutPageSchema, aboutSectionIds, initialAboutPage, withAboutAiDefaults } from './about';
 import { reviewsSchema, initialReviews } from './reviews';
 import { blogSchema, initialBlog, withBlogDefaults } from './blog';
 import { caseStudiesPageSchema, initialCaseStudiesPage, withCaseStudiesDefaults } from './case-studies';
 import { orderedPageSections } from './page-sections';
+import { enquiryEmailField, homeIntroVideoField, homeIntroVideoLabelField } from './site-content-fields';
 
 export { safeLink } from './urls';
 import rawFields from '../generated/fields.json';
 import rawSections from '../generated/sections.json';
 import rawPalettes from '../generated/palettes.json';
 
-type Field = { group: string; kind: 'text' | 'link' | 'image'; value: string; label: string };
+type Field = { group: string; kind: 'text' | 'link' | 'image' | 'video'; value: string; label: string };
 const additionalFields: Record<string, Field> = {
+  [homeIntroVideoField]: { group:'home',kind:'video',value:'',label:'Introduction video URL' },
+  [homeIntroVideoLabelField]: { group:'home',kind:'text',value:'Watch my introduction',label:'Introduction video button text' },
   'home.why-me.image': {
     group: 'why-me', kind: 'image',
     value: '/assets/images/portrait.png',
@@ -30,7 +33,8 @@ const additionalFields: Record<string, Field> = {
 };
 export const fields: Record<string, Field> = { ...(rawFields as Record<string, Field>), ...additionalFields };
 export const enquirySubmitField=Object.keys(fields).find((key)=>fields[key].group==='contact'&&fields[key].value==='Open Email Draft');
-export const enquiryOnlineLabel='Send enquiry';
+export const enquirySubmitLabel=(online:boolean)=>online?'Send enquiry':'Prepare enquiry';
+const enquiryEmailPattern=/^mailto:[^?&#\s]+@[^?&#\s]+$/i;
 const contactEmailLinks=Object.keys(fields).filter((key)=>
   ['contact','footer'].includes(fields[key].group)&&fields[key].kind==='link'&&fields[key].value.startsWith('mailto:'));
 export const sections: Record<string, string> = Object.fromEntries(Object.entries(rawSections).flatMap(([id,label])=>
@@ -113,8 +117,8 @@ export const siteSchema = z.object({
   }
   for (const [key, value] of Object.entries(site.fields)) {
     const spec = Object.hasOwn(fields, key) ? fields[key] : undefined;
-    const kindValid = spec?.kind === 'text' || (spec?.kind === 'image' ? image.safeParse(value).success : link.safeParse(value).success);
-    if (!spec || !kindValid || (key.endsWith('.action') && !/^mailto:[^?&#\s]+@[^?&#\s]+$/i.test(value))) {
+    const kindValid = spec?.kind === 'text' || (spec?.kind === 'link' ? link : image).safeParse(value).success;
+    if (!spec || !kindValid || (key===enquiryEmailField && !enquiryEmailPattern.test(value))) {
       ctx.addIssue({ code: 'custom', path: ['fields', key], message: 'This field has an invalid value.' });
     }
   }
@@ -135,6 +139,12 @@ export const siteSchema = z.object({
 
 export type Site = z.infer<typeof siteSchema>;
 const publicContactEmail=z.email();
+
+export function enquiryEmailHref(site:Site) {
+  const value=site.fields[enquiryEmailField];
+  return value&&enquiryEmailPattern.test(value)&&link.safeParse(value).success
+    ? value : fields[enquiryEmailField].value;
+}
 
 export function withPublicContactEmail(site:Site, address:string|null) {
   if (!address||!publicContactEmail.safeParse(address).success) return site;
@@ -172,7 +182,7 @@ export function withSiteDefaults(site: Site): Site {
   const aboutPage=site.aboutPage??initialAboutPage;
   const contactPage=upgradeContactPage(site.contactPage) as ContactPage|undefined;
   return {
-    ...site,servicePages,aboutPage:{...aboutPage,ai:aboutPage.ai??structuredClone(initialAboutAi),sectionOrder:orderedPageSections(aboutSectionIds,aboutPage.sectionOrder)},
+    ...site,servicePages,aboutPage:{...aboutPage,ai:withAboutAiDefaults(aboutPage.ai),sectionOrder:orderedPageSections(aboutSectionIds,aboutPage.sectionOrder)},
     caseStudiesPage:withCaseStudiesDefaults(site.caseStudiesPage),
     tracking:{...site.tracking,pageViews:site.tracking.pageViews??true},
     blog:withBlogDefaults(site.blog),

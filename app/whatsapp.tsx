@@ -20,9 +20,9 @@ function Availability({status,response}:Pick<ContactPage['whatsapp'],'status'|'r
   return <span className="rml-wa-status">{status}{status&&response&&<span aria-hidden="true"> • </span>}{response}</span>;
 }
 
-export function FloatingWhatsApp({settings,href,title,label,editing}:{settings:ContactPage['whatsapp'];href:string;title?:string;label?:string;editing:boolean}) {
-  if (!settings.visible||!href) return null;
-  return <a id="whatsappButton" className="rml-wa-float" href={href} target="_blank" rel="noopener noreferrer"
+export function WhatsAppCard({settings,href,title,label,editing,floating=false}:{settings:ContactPage['whatsapp'];href:string;title?:string;label?:string;editing:boolean;floating?:boolean}) {
+  if (!href||(floating&&!settings.visible)) return null;
+  return <a id={floating?'whatsappButton':undefined} className={'rml-wa-card '+(floating?'rml-wa-float':'rml-booking-whatsapp')} href={href} target="_blank" rel="noopener noreferrer"
     title={title} aria-label={label} data-editor-area={editing?'contact:whatsapp':undefined} data-whatsapp="">
     <WhatsAppAvatar avatar={settings.avatar} status={settings.status}/>
     <span><strong>{settings.title}</strong><Availability status={settings.status} response={settings.response}/></span>

@@ -199,8 +199,6 @@
   .rml-blog-reading :is(.rml-blog-author,.rml-blog-sidebar) { padding: 18px 0 0; border: 0; border-top: 1px solid rgb(var(--line-rgb)); }
   .rml-blog-author .rml-blog-profile { display: flex; align-items: flex-start; gap: 12px; }
   .rml-blog-author .rml-blog-profile img { flex: none; width: 70px; margin: 0; }
-  [data-site-layout]:has(.rml-blog) #whatsappButton { padding: 5px; min-width: 0; }
-  [data-site-layout]:has(.rml-blog) #whatsappButton > span:last-child { display: none; }
 }
 @media (max-width: 530px) { .rml-blog-grid { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 340px) { .rml-blog-related ul { grid-template-columns: minmax(0,1fr); } }

@@ -36,11 +36,11 @@ test('offline GeoIP record mapping distinguishes coordinates, accuracy radius, I
   assert.equal(mapsLocationUrl(91,54.5),null);
 });
 
-test('Home discloses approximate IP lookup without a browser location prompt',()=>{
+test('Home enquiries omit the location note and browser location prompt',()=>{
   const view=(options:Partial<Parameters<typeof SiteView>[0]>={})=>renderToStaticMarkup(createElement(SiteView,{site:initialSite,...options}));
   const live=view();
   assert.doesNotMatch(live,/Share precise device location/);
-  assert.match(live,/approximate location based on your internet connection/);
+  assert.doesNotMatch(live,/approximate location based on your internet connection/);
   assert.doesNotMatch(live,/name="rml_submission_location"/);
   assert.doesNotMatch(view({preview:true}),/Share precise device location/);
   assert.doesNotMatch(view({editing:true}),/Share precise device location/);
