@@ -118,13 +118,19 @@ test('Blog and Contact content editors show the live controls without the retire
 
 test('Footer editor keeps content and the shared logo available after removing theme controls',()=>{
   const markup=renderToStaticMarkup(createElement(FooterEditor,{site:initialSite,change:()=>{}}));
-  const expected=['shared.logo',...Object.keys(fields).filter((key)=>fields[key].group==='footer'&&!key.startsWith('n4.0.1.1.'))];
+  const expected=['shared.logo',...Object.keys(fields).filter((key)=>fields[key].group==='footer'&&!key.startsWith('n4.0.1.1.')&&key!=='n4.0.0.3.1.href')];
   assert.ok(expected.length>1);
   for(const fieldId of expected)assert.ok(markup.includes('id="'+fieldId+'"'),fieldId);
   const home=renderToStaticMarkup(createElement(WebsiteEditor,{site:initialSite,change:()=>{},initialTab:'footer'}));
   assert.ok(home.includes('Shared footer'));
   assert.ok(!home.includes('Website color theme'));
   for(const fieldId of expected)assert.ok(home.includes('id="'+fieldId+'"'),fieldId);
+
+  assert.ok(!markup.includes('id="n4.0.0.3.1.href"'),
+    'Footer email must use the active email account');
+
+  assert.ok(!home.includes('id="n4.0.0.3.1.href"'),
+    'Separate footer email editing must remain hidden');
 });
 
 test('Home owns review and footer tabs while page choices omit the former Footer page',()=>{

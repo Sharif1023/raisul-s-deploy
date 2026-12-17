@@ -634,7 +634,15 @@ export function createApp({verifyGmail=verifyGmailConnection,bookingSmtp}:{
       respond(error.status,'Invalid request body or file size.'); return;
     }
     res.locals.securityDatabaseFailure=recordDatabaseFailure(error);
-    console.error('API request failed.');
+    const detail=error as {name?:unknown;code?:unknown;sqlState?:unknown}|null;
+    const safe=(value:unknown)=>typeof value==='string'&&/^[A-Za-z0-9_]{1,64}$/.test(value)?value:undefined;
+    console.error('API request failed.',{
+      method:req.method,
+      route:typeof req.route?.path==='string'?req.route.path:'unmatched',
+      name:safe(detail?.name),
+      code:safe(detail?.code),
+      sqlState:safe(detail?.sqlState),
+    });
     respond(500,'Something went wrong. Please try again.');
   };
   app.use(failure);

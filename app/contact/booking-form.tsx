@@ -63,7 +63,7 @@ export function BookingForm({channels,services,questions=initialBookingQuestions
     if (step!==0||preview||!enabled) return;
     const controller=new AbortController();
     setLoading(true);setSlotError(false);
-    void fetch('/api/consultations',{cache:'no-store',signal:controller.signal}).then(async (response)=>{
+    void fetch('/api/consultations',{cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(30000)])}).then(async (response)=>{
       if (!response.ok) throw new Error('Could not load times.');
       const result=await response.json() as {slots:string[]};
       if (controller.signal.aborted) return;
@@ -108,12 +108,15 @@ export function BookingForm({channels,services,questions=initialBookingQuestions
         body:JSON.stringify({...details,id:requestId.current,name:details.name.trim(),email:details.email.trim(),website:address,
           service:details.service||details.channels[0],
           goal:(snapshot.find((answer)=>answer.id==='business-goal')?.value||snapshot[0]?.value||'').slice(0,300).replace(/[\uD800-\uDBFF]$/,''),
-          slot:slot||null,visitorTimeZone:timeZone||'UTC',answers}),signal:AbortSignal.timeout(12000),
+          slot:slot||null,visitorTimeZone:timeZone||'UTC',answers}),signal:AbortSignal.timeout(45000),
       });
-      const result=await response.json();
+      const result=await response.json().catch(()=>null);
       if (!response.ok) {
         if(response.status===409){setRefresh((value)=>value+1);setStep(0);}
-        throw new Error(result.error||'The enquiry could not be sent.');
+        throw new Error(result?.error||('Booking request failed ('+response.status+'). Please try again.'));
+      }
+      if (!result || typeof result!=='object' || !('slot' in result)) {
+        throw new Error('Booking response was incomplete. Please try again.');
       }
       const receipt={reference:requestId.current,slot:result.slot,timeZone:result.visitorTimeZone||timeZone,hour12,
         message:success,verifyEmail:['queued','pending'].includes(result.confirmation?.status)};

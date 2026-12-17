@@ -15,7 +15,13 @@ export const publicSite = cache(async (): Promise<Site> => {
       signal: AbortSignal.timeout(2500),
     });
     if (response.ok) return withSiteDefaults((await response.json()).site as Site);
-  } catch {
+  } catch (error) {
+    if (functionRuntime) {
+      const code=(error as {code?:unknown}|null)?.code;
+      console.error('Published site fallback.',{
+        code:typeof code==='string'&&/^[A-Za-z0-9_]{1,64}$/.test(code)?code:undefined,
+      });
+    }
     // Keep the portfolio readable while the management API is restarting.
   }
   return { ...initialSite, consultation: { ...initialSite.consultation, online: false } };
