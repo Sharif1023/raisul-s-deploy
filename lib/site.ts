@@ -18,6 +18,12 @@ import rawPalettes from '../generated/palettes.json';
 
 type Field = { group: string; kind: 'text' | 'link' | 'image' | 'video'; value: string; label: string };
 const additionalFields: Record<string, Field> = {
+  'shared.contactEmail': {
+    group:'branding',
+    kind:'text',
+    value:'',
+    label:'Public contact email (Gmail address)'
+  },
   [homeIntroVideoField]: { group:'home',kind:'video',value:'',label:'Introduction video URL' },
   [homeIntroVideoLabelField]: { group:'home',kind:'text',value:'Watch my introduction',label:'Introduction video button text' },
   'home.why-me.image': {
@@ -118,7 +124,8 @@ export const siteSchema = z.object({
   for (const [key, value] of Object.entries(site.fields)) {
     const spec = Object.hasOwn(fields, key) ? fields[key] : undefined;
     const kindValid = spec?.kind === 'text' || (spec?.kind === 'link' ? link : image).safeParse(value).success;
-    if (!spec || !kindValid || (key===enquiryEmailField && !enquiryEmailPattern.test(value))) {
+    if (!spec || !kindValid || (key===enquiryEmailField && !enquiryEmailPattern.test(value)) ||
+      (key==='shared.contactEmail' && value!=='' && !z.email().safeParse(value.trim()).success)) {
       ctx.addIssue({ code: 'custom', path: ['fields', key], message: 'This field has an invalid value.' });
     }
   }
@@ -144,6 +151,11 @@ export function enquiryEmailHref(site:Site) {
   const value=site.fields[enquiryEmailField];
   return value&&enquiryEmailPattern.test(value)&&link.safeParse(value).success
     ? value : fields[enquiryEmailField].value;
+}
+
+export function publicEmailComposeHref(site:Site) {
+  const recipient=enquiryEmailHref(site).replace(/^mailto:/i,'').trim();
+  return 'https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(recipient);
 }
 
 export function withPublicContactEmail(site:Site, address:string|null) {

@@ -5,7 +5,7 @@ import NextImage, { type ImageProps } from 'next/image';
 import { PublicBack, PublicPageRuntime } from './public-navigation';
 import design from '../generated/design.json';
 import { caseStudiesHomeDestination, caseStudiesKey, caseStudiesPath } from '../lib/case-studies';
-import { enquiryEmailHref, enquirySubmitField, enquirySubmitLabel, fields, fonts, palettesFor, safeLink, type Site } from '../lib/site';
+import { publicEmailComposeHref, enquirySubmitField, enquirySubmitLabel, fields, fonts, palettesFor, safeLink, type Site } from '../lib/site';
 import { enquiryEndpoint } from '../lib/enquiry-form';
 import { homeHeroCaseStudiesLinkField, homeHeroEyebrowField, homeIntroVideoField, homeIntroVideoLabelField, visibleContentField } from '../lib/site-content-fields';
 import { reviewMediaUrl, reviewVideoEmbed } from '../lib/reviews';
@@ -128,7 +128,12 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
     props.action=enquiryEndpoint;
     props['data-online']=preview||editing?'preview':String(site.consultation.online);
   }
-  if (props.id==='emailDraftLink') props.href=enquiryEmailHref(site);
+  if (node.tag==='a' && (props.id==='emailDraftLink' ||
+    (['contact','footer'].includes(linkGroup??'') && /^mailto:/i.test(node.attrs.href??'')))) {
+    props.href=publicEmailComposeHref(site);
+    props.target='_blank';
+    props.rel='noopener noreferrer';
+  }
   if (node.section && !site.layout.find((item) => item.id === node.section)?.enabled) props.style = { display:'none' };
   if (editing) {
     const area=node.section || (node.tag==='header'||node.tag==='footer'?node.tag:undefined) ||

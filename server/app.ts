@@ -133,6 +133,7 @@ async function emailSettingsStatus() {
     ? smtp.state==='active'&&confirmationConfigured('managed')
     : gmail.configured ? gmail.active&&confirmationConfigured('gmail') : confirmationConfigured();
   return {...legacy,
+    recipient:smtp.selected?(smtp.address??''):legacy.recipient,
     provider:smtp.selected?'managed':legacy.provider,
     configured:smtp.selected?smtp.state==='active':legacy.configured,
     smtp,gmail,visitorConfirmationConfigured};
@@ -338,10 +339,12 @@ export function createApp({verifyGmail=verifyGmailConnection,bookingSmtp}:{
   });
   app.put('/api/admin/enquiry-email/preferences', administrator, limit(20,600000), async (req,res)=>{
     const {recipient,enabled}=enquiryEmailSchema.parse(req.body);
-    if(enabled&&!recipient)throw new HttpError(400,'Enter a notification recipient.');
     await transaction(async (db)=>{
+      const [active]=await rows<{sender:string}>('SELECT a.sender FROM booking_email_settings b JOIN smtp_accounts a ON a.id=b.active_id WHERE b.id=1',[],db);
+      const effectiveRecipient=active?.sender??recipient;
+      if(enabled&&!effectiveRecipient)throw new HttpError(400,'Connect an email account first.');
       await execute(`INSERT INTO enquiry_email_settings (id,recipient,enabled,notification_recipient) VALUES (1,'',?,?)
-        ON DUPLICATE KEY UPDATE enabled=?,notification_recipient=?`,[enabled,recipient,enabled,recipient],db);
+        ON DUPLICATE KEY UPDATE enabled=?,notification_recipient=?`,[enabled,effectiveRecipient,enabled,effectiveRecipient],db);
       await audit(actor(req).id,'enquiry_email_settings',enabled?'enabled':'disabled',db);
     });
     res.json(await emailSettingsStatus());

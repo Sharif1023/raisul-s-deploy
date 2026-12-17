@@ -137,7 +137,7 @@ test('managed booking accounts, immutable routing, SMTP retries and Contact noti
   const preferences=await check(contactSettings+'/preferences','PUT',{enabled:true,recipient:'inbox@example.test'});
   assert.equal(preferences.smtp.state,'active');
   assert.equal(preferences.smtp.address,gmail);
-  assert.equal(preferences.recipient,'inbox@example.test');
+  assert.equal(preferences.recipient,gmail);
   assert.equal(preferences.visitorConfirmationConfigured,true);
 
   const firstBooking=await book('temporary@example.test');
@@ -168,9 +168,10 @@ test('managed booking accounts, immutable routing, SMTP retries and Contact noti
   await execute('UPDATE enquiry_email_confirmations SET next_attempt=UTC_TIMESTAMP() WHERE enquiry_id=?',[firstBooking.input.id]);
   await until(()=>!!deliveredTo('temporary@example.test')&&!!deliveredTo('second@example.test')&&
     received.has('booking-admin-'+firstBooking.input.id)&&received.has('booking-admin-'+secondBooking.input.id)&&ambiguousAttempts===1);
-  await until(()=>!!deliveredTo('inbox@example.test')&&!!deliveredTo(contactEnquiry.email));
-  assert.equal(deliveredTo('inbox@example.test')?.account.sender,hosting);
-  assert.equal(deliveredTo('inbox@example.test')?.message.replyTo,contactEnquiry.email);
+  await until(()=>received.has('booking-admin-'+contactEnquiry.id)&&!!deliveredTo(contactEnquiry.email));
+  assert.equal(received.get('booking-admin-'+contactEnquiry.id)?.account.sender,hosting);
+  assert.equal(received.get('booking-admin-'+contactEnquiry.id)?.message.to,hosting);
+  assert.equal(received.get('booking-admin-'+contactEnquiry.id)?.message.replyTo,contactEnquiry.email);
   const visitor=deliveredTo('temporary@example.test')!;
   assert.equal(visitor.account.sender,gmail);
   assert.equal(visitor.account.port,465);
@@ -178,7 +179,12 @@ test('managed booking accounts, immutable routing, SMTP retries and Contact noti
   assert.equal(received.get('booking-admin-'+firstBooking.input.id)?.message.to,gmail);
   assert.equal(deliveredTo('second@example.test')?.account.sender,hosting);
   assert.equal(received.get('booking-admin-'+secondBooking.input.id)?.message.to,hosting);
-  assert.match(visitor.message.html!,/&lt;Fixture &amp; Customer&gt;/);
+  assert.equal(visitor.message.html,undefined);
+  assert.match(visitor.message.text,/^Hi <Fixture & Customer>,/);
+  assert.match(visitor.message.text,/Status: Confirmed/);
+  assert.ok(visitor.message.text.includes('Email: '+gmail));
+  assert.equal(visitor.message.replyTo,gmail);
+  assert.match(visitor.message.text,/This verification link is valid for 24 hours\./);
   assert.match(visitor.message.text,/Europe\/London/);
   assert.match(visitor.message.text,/30 minutes/);
   assert.match(visitor.message.subject,/Consultation Booking Is Confirmed/);

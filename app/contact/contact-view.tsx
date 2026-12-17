@@ -1,4 +1,4 @@
-import { enquiryEmailHref, fields, type Site } from '../../lib/site';
+import { publicEmailComposeHref, fields, type Site } from '../../lib/site';
 import { serviceSlugs } from '../../lib/service-model';
 import { SiteView } from '../site-view';
 import { PageArrow, PageBackdrop } from '../detail-page';
@@ -12,7 +12,7 @@ import { PageSections } from '../page-sections';
 export function ContactView({site,preview=false,editing=false}:{site:Site;preview?:boolean;editing?:boolean}) {
   const page=site.contactPage;
   const whatsapp=site.fields['shared.whatsapp']??fields['shared.whatsapp'].value;
-  const email=enquiryEmailHref(site);
+  const email=publicEmailComposeHref(site);
   const sections=orderedPageSections(contactSectionIds,page.sectionOrder);
   const bookingEnabled=sections.some(section=>section.id==='booking'&&section.enabled);
   const channelsEnabled=sections.some(section=>section.id==='channels'&&section.enabled);
@@ -21,7 +21,7 @@ export function ContactView({site,preview=false,editing=false}:{site:Site;previe
 
   const links=<>
     {whatsappCard}
-    {email&&<a className="rml-page-button rml-page-button-soft" href={email}>Email me directly<span className="rml-action-arrow"><PageArrow/></span></a>}
+    {email&&<a className="rml-page-button rml-page-button-soft" href={email} target="_blank" rel="noopener noreferrer">Email me directly<span className="rml-action-arrow"><PageArrow/></span></a>}
   </>;
 
   const prompt=whatsapp&&site.consultation.online?<p className="rml-contact-prompt">{page.bookingPrompt}</p>:null;

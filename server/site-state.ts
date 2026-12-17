@@ -17,8 +17,13 @@ export async function published() {
   if(pendingPublication?.generation===generation)return pendingPublication.load;
   const load=(async()=>{
     const [state]=await rows<Pick<State,'published'>&{gmail_address:string|null}>(`SELECT s.published,
-      CASE WHEN e.gmail_app_password IS NOT NULL THEN e.recipient END AS gmail_address
-      FROM site_state s LEFT JOIN enquiry_email_settings e ON e.id=1 WHERE s.id=1`);
+      COALESCE(NULLIF(TRIM(a.sender),''),
+        CASE WHEN e.gmail_app_password IS NOT NULL THEN NULLIF(TRIM(e.recipient),'') END) AS gmail_address
+      FROM site_state s
+      LEFT JOIN booking_email_settings b ON b.id=1
+      LEFT JOIN smtp_accounts a ON a.id=b.active_id
+      LEFT JOIN enquiry_email_settings e ON e.id=1
+      WHERE s.id=1`);
     if (!state) throw new HttpError(503, 'Migrate the database before starting the site.');
     const site=withPublicContactEmail(withSiteDefaults(jsonFromDb<Site>(state.published)),state.gmail_address);
     if (generation===publicationGeneration) publishedCache={expiry:Date.now()+3000,site};

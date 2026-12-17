@@ -24,7 +24,7 @@ test('Home uses the enquiry API in live and preview markup and retains the saved
     assert.match(form,/action="\/api\/enquiries"/);
     assert.match(form,/method="post"/);
     assert.doesNotMatch(form,/mailto:|text\/plain/);
-    assert.match(html,/<a\b[^>]*id="emailDraftLink"[^>]*href="mailto:owner@example\.test"/);
+    assert.match(html,/<a\b[^>]*id="emailDraftLink"[^>]*href="https:\/\/mail\.google\.com\/mail\/\?view=cm&amp;fs=1&amp;to=owner%40example\.test"/);
     if (preview) assert.match(html,/name="enquiry_preview"/);
     else assert.match(html,/<input type="hidden" name="enquiry_id" value="[a-f0-9-]{36}"/);
   }

@@ -46,7 +46,7 @@ export function EnquiryEmailEditor({openEmailSettings}:{openEmailSettings?:()=>v
   }
   return <section className="rml-panel rml-stack">
     <div className="rml-head">
-      <div><h2>Email notifications</h2><p className="rml-muted">Choose who receives new website enquiry notifications.</p></div>
+      <div><h2>Email notifications</h2><p className="rml-muted">The active email account receives new website enquiry notifications.</p></div>
       {connection&&<span className="rml-status-pill" data-state={connection==='active'?'live':'draft'}>{connectionLabels[connection]}</span>}
     </div>
     {error&&<p className="rml-error" role="alert">{error} <button type="button" onClick={refresh}>Retry</button></p>}
@@ -60,7 +60,7 @@ export function EnquiryEmailEditor({openEmailSettings}:{openEmailSettings?:()=>v
       </div>
       <form className="rml-stack" onSubmit={save}>
         <label>Notification recipient email<input value={settings.recipient} onChange={(event)=>setEdits({...settings,recipient:event.target.value})}
-          disabled={busy} name="recipient" type="email" maxLength={254} placeholder="notifications@example.com" required={settings.enabled}/></label>
+          disabled={busy} readOnly={value.smtp.selected} name="recipient" type="email" maxLength={254} placeholder="notifications@example.com" required={settings.enabled}/></label>
         <label className="rml-inline"><input type="checkbox" checked={settings.enabled} disabled={busy}
           onChange={(event)=>setEdits({...settings,enabled:event.target.checked})}/> Email me when a visitor submits an enquiry</label>
         <div><button className="rml-primary" disabled={busy||pending||!changed}>{busy?'Saving…':'Save notification preferences'}</button></div>

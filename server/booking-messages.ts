@@ -42,6 +42,51 @@ export function bookingMessage(booking:BookingReceipt,sender:string,kind:'admin'
   const verificationLabel = 'Confirm my email address';
   const subject = admin ? `${title} · ${booking.id.slice(0,8).toUpperCase()}`
     : time ? `Your Consultation Booking Is Confirmed | ${businessName}` : `Consultation Request Received | ${businessName}`;
+  // BEGIN CUSTOMER PLAIN TEXT BOOKING EMAIL
+  if (!admin && time) {
+    return {
+      to: booking.email,
+      replyTo: sender,
+      subject,
+      text: [
+        'Hi ' + booking.name + ',',
+        '',
+        "Thank you for booking a free consultation with Raisul's Marketing Lab. I'm pleased to confirm your appointment and look forward to discussing your business goals.",
+        '',
+        'Your booking details:',
+        '',
+        'Date: ' + date,
+        'Time: ' + hour,
+        'Time Zone: ' + zone,
+        'Duration: 30 minutes',
+        'Consultation Topic: ' + (booking.service || 'General consultation'),
+        'Booking Reference: ' + booking.id,
+        'Status: Confirmed',
+        '',
+        "During our consultation, we'll discuss your business objectives, current challenges, and potential strategies to help grow your business.",
+        ...(verificationUrl ? [
+          '',
+          'Please confirm your email address using the link below:',
+          '',
+          verificationUrl,
+          '',
+          'This verification link is valid for 24 hours.'
+        ] : []),
+        '',
+        'If you have any questions or need to reschedule your consultation, simply reply to this email.',
+        '',
+        'Looking forward to speaking with you.',
+        '',
+        'Best regards,',
+        'Raisul Islam',
+        businessName,
+        'Digital Marketing & Growth Strategy',
+        'Email: ' + sender
+      ].join('\n'),
+    };
+  }
+  // END CUSTOMER PLAIN TEXT BOOKING EMAIL
+
   return {
     to:admin?sender:booking.email, replyTo:admin?booking.email:sender, subject,
     text:[businessName,title,'',greeting,introduction,'',...details.map(([label,value]) => `${label}: ${value}`),

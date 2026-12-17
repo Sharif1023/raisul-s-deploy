@@ -66,11 +66,11 @@ export async function enqueueEnquiryEmail(id:string,db:PoolConnection,account?:S
   if(account) {
     const [settings]=await rows<Settings>(`SELECT COALESCE(notification_recipient,recipient) AS recipient,enabled
       FROM enquiry_email_settings WHERE id=1`,[],db);
-    if(!settings?.enabled||!settings.recipient)return;
+    if(!settings?.enabled)return;
     const lead=await enquiryForDelivery(id,db);
     if(!lead)return;
-    const {subject,text,html}=composeMessage(lead,id,account.sender,settings.recipient);
-    await enqueueManagedNotification(id,{to:settings.recipient,replyTo:lead.email,subject,text,html},account,null,db);
+    const {subject,text,html}=composeMessage(lead,id,account.sender,account.sender);
+    await enqueueManagedNotification(id,{to:account.sender,replyTo:lead.email,subject,text,html},account,null,db);
     return;
   }
   const mailbox=await gmailMailboxStatus(db);

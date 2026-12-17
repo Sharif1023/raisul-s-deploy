@@ -216,7 +216,7 @@
       const feedback = document.getElementById('formFeedback');
       const status = document.getElementById('formStatus');
       const draftLink = document.getElementById('emailDraftLink');
-      const emailHref = draftLink.getAttribute('href').split('?')[0];
+      const emailHref = draftLink.getAttribute('href');
       const copyButton = document.getElementById('copyEnquiry');
       const preview = document.getElementById('enquiryPreview');
       const previewText = document.getElementById('enquiryText');
@@ -372,9 +372,12 @@
           .map(([label, value]) => label + ': ' + value);
         const body = ['Hi Raisul,', '', 'I’d like to discuss a free consultation.', '', ...details].join('\r\n');
         const subject = 'Business Growth Consultation';
-        const recipient = emailHref.replace(/^mailto:/i, '');
+        const draft = new URL(emailHref);
+        const recipient = draft.searchParams.get('to') ?? draft.pathname;
         preparedText = ['To: ' + recipient, 'Subject: ' + subject, '', body].join('\r\n');
-        draftLink.href = emailHref + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+        draft.searchParams.set(draft.protocol==='mailto:'?'subject':'su',subject);
+        draft.searchParams.set('body',body);
+        draftLink.href = draft.href;
         previewText.value = preparedText;
         preview.hidden = true;
         const data = Object.fromEntries(labels.map(([key]) => [key, consultationForm.elements.namedItem(key).value.trim()]));

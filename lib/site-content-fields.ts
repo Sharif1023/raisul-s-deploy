@@ -7,6 +7,7 @@ export const enquiryEmailField='n3.19.0.0.1.action';
 
 // These generated values belong to retired UI or are supplied by the live interface.
 const inactiveFields=new Set([
+  enquiryEmailField, 'shared.contactEmail', 'n3.19.0.0.0.2.1.href', 'n4.0.0.3.1.href',
   homeHeroEyebrowField,
   homeHeroCaseStudiesLinkField, 'n3.1.3.0.3.1.0.t0',
   'n2.0.1.1.href', 'n2.1.1.href', // The Services menus use the configured service pages.

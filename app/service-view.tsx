@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import NextImage from 'next/image';
-import { fields, type Site } from '../lib/site';
+import { publicEmailComposeHref, fields, type Site } from '../lib/site';
 import { offeringBookingHref,serviceOfferingDefaults,serviceSlugs,serviceSectionIds,type ServiceSlug } from '../lib/service-model';
 import { orderedPageSections } from '../lib/page-sections';
 import { PageSections } from './page-sections';
@@ -10,7 +10,6 @@ import { PageArrow, PageBackdrop } from './detail-page';
 import { GradientCard } from '../components/ui/gradient-card';
 
 const contact = '/contact';
-const emailAction = Object.entries(fields).find(([key,field])=>field.group==='contact'&&key.endsWith('.action'))?.[0];
 const titleLeads:Record<ServiceSlug,string>={
   'facebook-ads-2':'Facebook & Instagram Ads',
   'google-ads':'Google Ads',
@@ -83,7 +82,7 @@ export function ServiceView({site,slug,base,preview=false,editing=false}:{site:S
       ],
     },
   ];
-  const email=emailAction ? site.fields[emailAction]??fields[emailAction].value : '';
+  const email=publicEmailComposeHref(site);
   const whatsapp=site.fields['shared.whatsapp']??fields['shared.whatsapp'].value;
   const serviceHref=(next:ServiceSlug)=>preview?'/preview?service='+next:'/'+next;
   const area=(section:string)=>editing?'service:'+section:undefined;
@@ -201,7 +200,7 @@ export function ServiceView({site,slug,base,preview=false,editing=false}:{site:S
             <div><Heading id="srv-contact" edit={field('consultationTitle')}>{page.consultationTitle}</Heading><p data-editor-fields={field('consultationBody')}>{page.consultationBody}</p></div>
             <a href={contact} className="rml-page-button rml-page-button-primary" data-editor-fields={field('consultationLabel')}>{page.consultationLabel}<span className="rml-action-arrow"><PageArrow/></span></a>
             <div className="srv-contact-links">
-              {email&&<a className="rml-page-button rml-page-button-soft" href={email}>Email me<span className="rml-action-arrow"><PageArrow/></span></a>}
+              {email&&<a className="rml-page-button rml-page-button-soft" href={email} target="_blank" rel="noopener noreferrer">Email me<span className="rml-action-arrow"><PageArrow/></span></a>}
               {whatsapp&&<a className="rml-page-button rml-page-button-soft" href={whatsapp} target="_blank" rel="noreferrer">Chat on WhatsApp<span className="rml-action-arrow"><PageArrow/></span></a>}
             </div>
           </div>

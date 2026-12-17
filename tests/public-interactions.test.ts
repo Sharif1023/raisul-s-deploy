@@ -150,7 +150,7 @@ function interactions({form=false}={}) {
   if(form){
     ids.set('consultationForm',enquiry);enquiry.setAttribute('action','/api/enquiries');enquiry.dataset.online='true';
     for(const id of ['formSummary','formFeedback','formStatus','emailDraftLink','copyEnquiry','enquiryPreview','enquiryText','goalCount'])ids.set(id,new Element());
-    ids.get('emailDraftLink')!.href='mailto:owner@example.com';
+    ids.get('emailDraftLink')!.href='https://mail.google.com/mail/?view=cm&fs=1&to=owner%40example.com';
     for(const [name,value] of Object.entries({name:'Test Visitor',email:'visitor@example.com',website:'example.com',service:'Google Ads',goal:''})){
       const control=new Element();control.name=name;control.value=value;control.required=['name','email','service'].includes(name);
       control.maxLength=name==='goal'?300:120;control.onFocus=(element)=>{document.activeElement=element;};
@@ -235,7 +235,11 @@ test('the enquiry keeps native HTTPS submission available and only offers an exp
   browser.enquiry.dataset.online='false';
   assert.equal(send(),false);
   const link=browser.ids.get('emailDraftLink')!;
-  assert.match(link.href,/^mailto:owner@example\.com\?subject=/);
+  const draft=new URL(link.href);
+  assert.equal(draft.origin,'https://mail.google.com');
+  assert.equal(draft.searchParams.get('to'),'owner@example.com');
+  assert.equal(draft.searchParams.get('su'),'Business Growth Consultation');
+  assert.ok(draft.searchParams.get('body'));
   assert.equal(link.hidden,false);
   assert.equal(link.dispatched.length,0,'the email app is never opened by submit');
   browser.enquiry.dataset.online='preview';

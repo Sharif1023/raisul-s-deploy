@@ -6,6 +6,7 @@ import { googleSmtpDefaults, type BookingDelivery, type SmtpAccountSummary, type
 import { sharedRowLock,audit, execute, rows, transaction } from './db';
 import { GmailMailboxUnavailableError, gmailMailboxStatus, readGmailMailbox } from './gmail-mailbox';
 import { limit } from './security';
+import { invalidatePublished } from './site-state';
 import {
   bookingSmtp, businessName, describeSmtpFailure, emailAddress, openSmtpSecret,
   sealSmtpSecret, SmtpConfigurationError, smtpAccountInput, smtpEncryptionConfigured, type BookingSmtp, type SmtpAccount,
@@ -192,6 +193,7 @@ export function bookingEmailRouter(smtp:BookingSmtp = bookingSmtp) {
         password?sealSmtpSecret(password,accountScope(id,input)):null,verified?'connected':'untested',verified,id],db);
       await audit(req.adminUser!.id,'booking_email_updated',id,db);
     });
+    invalidatePublished();
     res.sendStatus(204);
   });
   router.post('/:id/:action',smtpCalls,async (req,res) => {
@@ -219,6 +221,7 @@ export function bookingEmailRouter(smtp:BookingSmtp = bookingSmtp) {
       });
     } else await recordResult(account,error);
     if (error) throw new SettingsError(422,error);
+    if (action==='activate') invalidatePublished();
     res.sendStatus(204);
   });
   router.delete('/:id',mutations,async (req,res) => {
@@ -230,6 +233,7 @@ export function bookingEmailRouter(smtp:BookingSmtp = bookingSmtp) {
       await execute('DELETE FROM smtp_accounts WHERE id=?',[id],db);
       await audit(req.adminUser!.id,'booking_email_removed',id,db);
     });
+    invalidatePublished();
     res.sendStatus(204);
   });
   router.use((error:unknown,_req:import('express').Request,res:import('express').Response,next:import('express').NextFunction) => {
