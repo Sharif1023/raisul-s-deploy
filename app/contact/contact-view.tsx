@@ -21,7 +21,7 @@ export function ContactView({site,preview=false,editing=false}:{site:Site;previe
 
   const links=<>
     {whatsappCard}
-    {email&&<a className="rml-page-button rml-page-button-soft" href={email} target="_blank" rel="noopener noreferrer">Email me directly<span className="rml-action-arrow"><PageArrow/></span></a>}
+    {email&&<a data-rml-contact-email="" className="rml-page-button rml-page-button-soft" href={email} target="_blank" rel="noopener noreferrer">Email me directly<span className="rml-action-arrow"><PageArrow/></span></a>}
   </>;
 
   const prompt=whatsapp&&site.consultation.online?<p className="rml-contact-prompt">{page.bookingPrompt}</p>:null;

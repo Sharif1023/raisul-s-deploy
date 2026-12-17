@@ -11,7 +11,7 @@ import { BookingTimeZonePicker } from './booking-time-zone-picker';
 import { BookingReceiptView, type PublicBookingReceipt } from './booking-receipt';
 
 type Details={name:string;email:string;phone:string;website:string;service:string;channels:string[];honey:string};
-const stages=['Pick a time','Your details'];
+const stages=['Pick a time','Your details','Review & confirm'];
 const emptyDetails:Details={name:'',email:'',phone:'',website:'',service:'',channels:[],honey:''};
 
 export function BookingForm({channels,services,questions=initialBookingQuestions,settings=initialBookingDetails,avatar='',enabled,success,preview,previewSlots=[],contactAction}:{
@@ -87,7 +87,7 @@ export function BookingForm({channels,services,questions=initialBookingQuestions
   }
   async function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if(busy||preview)return;
+    if(busy||(preview&&step===2))return;
     if ((settings.requirePhone||details.phone.trim())&&!validBookingPhone(details.phone.trim())) {
       setError('Enter a valid phone number, including the country code if applicable.');
       event.currentTarget.querySelector<HTMLInputElement>('[name=phone]')?.focus();
@@ -100,6 +100,8 @@ export function BookingForm({channels,services,questions=initialBookingQuestions
       snapshot=snapshotBookingAnswers(questions,answers);
       address=bookingWebsite(details.website);
     } catch (error) {setError((error as Error).message||'Check your answers and website address.');return;}
+    if(step===1){setError('');setStep(2);return;}
+    if(step!==2)return;
     setBusy(true);setError('');
     requestId.current ||= crypto.randomUUID();
     try {
@@ -126,7 +128,7 @@ export function BookingForm({channels,services,questions=initialBookingQuestions
         location.assign('/contact/booking-confirmed');
       } catch {
         setConfirmed(receipt);
-        setStep(2);
+        setStep(3);
       }
     } catch (error) {setError((error as Error).message||'Please try again.');}
     finally {setBusy(false);}
@@ -221,9 +223,91 @@ export function BookingForm({channels,services,questions=initialBookingQuestions
       <p className="rml-booking-wide rml-booking-location-note">We may record an approximate location from your internet connection with your booking.</p>
       <div className="rml-booking-wide rml-booking-actions">
         <button type="button" disabled={busy} className="rml-page-button" onClick={()=>{setStep(0);setError('');}}>Back to times</button>
-        <button type="submit" disabled={busy||preview} className="rml-page-button rml-page-button-primary">{busy?'Submitting…':slot?settings.confirmLabel:'Send enquiry'}<span className="rml-action-arrow"><PageArrow/></span></button>
+        <button type="submit" disabled={busy} className="rml-page-button rml-page-button-primary">Continue to review<span className="rml-action-arrow"><PageArrow/></span></button>
       </div>
       {preview&&<p className="rml-booking-wide">Draft preview · Submissions are disabled.</p>}
+    </form>}
+    {step===2&&<form onSubmit={submit} className="rml-booking-fields rml-booking-stage">
+
+      <div>
+        <h3>Review &amp; confirm</h3>
+        <p>Check your details before submitting your request.</p>
+      </div>
+
+      <dl className="rml-booking-review">
+
+        <div>
+          <dt>Selected time</dt>
+          <dd>
+            {slot?formatBookingDateTime(slot,timeZone,hour12):'Enquiry without a scheduled time'}
+            {slot&&<small>{timeZone.replaceAll('_',' ')} - 30 minutes</small>}
+          </dd>
+        </div>
+
+        <div>
+          <dt>Name</dt>
+          <dd>{details.name.trim()}</dd>
+        </div>
+
+        <div>
+          <dt>Email</dt>
+          <dd>{details.email.trim()}</dd>
+        </div>
+
+        {details.phone.trim()&&<div>
+          <dt>{settings.phoneLabel}</dt>
+          <dd>{details.phone.trim()}</dd>
+        </div>}
+
+        {details.website.trim()&&<div>
+          <dt>{settings.websiteLabel}</dt>
+          <dd>{details.website.trim()}</dd>
+        </div>}
+
+        <div>
+          <dt>{settings.platformLabel}</dt>
+          <dd>{details.channels.join(', ')}</dd>
+        </div>
+
+        {settings.showService&&details.service&&<div>
+          <dt>Service</dt>
+          <dd>{details.service}</dd>
+        </div>}
+
+        {questions.map((question)=>{
+          const entry=answers[question.id];
+          const value=Array.isArray(entry)?entry.join(', '):entry?.trim();
+
+          return value?<div key={question.id}>
+            <dt>{question.label}</dt>
+            <dd>{value}</dd>
+          </div>:null;
+        })}
+
+      </dl>
+
+      <div className="rml-booking-actions">
+
+        <button
+          type="button"
+          disabled={busy}
+          className="rml-page-button"
+          onClick={()=>{setStep(1);setError('');}}>
+          Back to details
+        </button>
+
+        <button
+          type="submit"
+          disabled={busy||preview}
+          className="rml-page-button rml-page-button-primary">
+          {busy?'Submitting…':slot?settings.confirmLabel:'Send enquiry'}
+          <span className="rml-action-arrow"><PageArrow/></span>
+        </button>
+
+      </div>
+
+      {preview&&<p>Draft preview - Submissions are disabled.</p>}
+
     </form>}
     {error&&<p className="rml-booking-error" role="alert">{error}</p>}
   </div>;

@@ -234,3 +234,57 @@
 }
 
 /* END MOBILE SERVICE DROPDOWN */
+
+/* BEGIN MOBILE SERVICES ALIGNMENT */
+
+@media (max-width: 767px) {
+
+  .rml-mobile-nav .rml-mobile-services {
+    position: relative;
+    min-width: 0;
+  }
+
+  .rml-mobile-nav .rml-mobile-services .rml-mobile-service-list {
+    position: absolute;
+    bottom: calc(100% + 9px);
+    left: 50%;
+    right: auto;
+    width: min(184px, 46vw);
+    translate: -50% 0;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 6px;
+    gap: 3px;
+    border-radius: 14px;
+  }
+
+  .rml-mobile-nav .rml-mobile-service-list a {
+    min-height: 44px;
+    padding: 8px;
+    gap: 5px;
+    font-size: clamp(11px, 3.3vw, 13px);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .rml-mobile-nav .rml-mobile-service-list a svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+
+  .rml-mobile-nav .rml-mobile-services[open]::after {
+    content: "";
+    position: absolute;
+    bottom: calc(100% + 3px);
+    left: 50%;
+    translate: -50% 0;
+    border: 6px solid transparent;
+    border-top-color: rgb(var(--surface-rgb));
+    border-bottom: 0;
+    pointer-events: none;
+  }
+
+}
+
+/* END MOBILE SERVICES ALIGNMENT */

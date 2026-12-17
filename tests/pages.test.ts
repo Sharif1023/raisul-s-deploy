@@ -261,6 +261,6 @@ test('Mobile Services menu uses the published service labels and routes',()=>{
   assert.match(nav,/Custom Meta Ads/);
   assert.match(nav,/href="\/google-ads"/);
   assert.match(nav,/href="\/web-analytics"/);
-  assert.match(nav,/href="\/#services"/);
+  assert.doesNotMatch(nav,/href="\/#services"|rml-mobile-service-overview/);
   assert.doesNotMatch(renderToStaticMarkup(createElement(SiteView,{site,preview:true})),/class="rml-mobile-nav"/);
 });

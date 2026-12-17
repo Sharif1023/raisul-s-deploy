@@ -371,3 +371,89 @@
 .rml-contact .rml-contact-prompt {
     display: none !important;
 }
+
+/* BEGIN MOBILE CONTACT WHATSAPP ONLY */
+
+@media (max-width: 767px) {
+
+  #contact-main [data-rml-contact-email],
+  #contact-main .rml-contact-channels a:not([data-whatsapp]):not([href*="wa.me" i]):not([href*="whatsapp.com" i]):not([href^="whatsapp:" i]) {
+    display: none !important;
+  }
+
+  #contact-main .rml-contact-channels-inline {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  #contact-main .rml-contact-channels-inline > a[data-whatsapp] {
+    grid-column: 1 / -1;
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+
+}
+
+/* END MOBILE CONTACT WHATSAPP ONLY */
+
+/* BEGIN BOOKING REVIEW STEP */
+
+.rml-booking-review {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 0 24px;
+    padding: clamp(14px,3vw,24px);
+    border: 1px solid rgb(var(--line-rgb));
+    background: rgb(var(--tint-rgb));
+    border-radius: 14px;
+}
+
+.rml-booking-review > div {
+    min-width: 0;
+    padding: 12px 0;
+}
+
+.rml-booking-review dt {
+    font-size: 12px;
+    font-weight: 650;
+    color: rgb(var(--muted-rgb));
+}
+
+.rml-booking-review dd {
+    margin: 4px 0 0;
+    font-weight: 600;
+    color: rgb(var(--ink-rgb));
+    overflow-wrap: anywhere;
+}
+
+.rml-booking-review dd small {
+    display: block;
+    margin-top: 4px;
+    font-weight: 500;
+    color: rgb(var(--muted-rgb));
+}
+
+.rml-booking .rml-booking-steps {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+}
+
+.rml-booking-steps li {
+    min-width: 0;
+}
+
+@media (max-width:680px) {
+
+    .rml-booking-review {
+        grid-template-columns: minmax(0,1fr);
+    }
+
+    .rml-booking .rml-booking-steps li {
+        flex-direction: column;
+        text-align: center;
+        gap: 5px;
+        font-size: 11px;
+    }
+
+}
+
+/* END BOOKING REVIEW STEP */

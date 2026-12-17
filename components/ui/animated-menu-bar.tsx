@@ -111,12 +111,7 @@ export function AnimatedMenuBar({caseStudiesLabel,serviceLabels}:{
             </a>
           </li>)}
 
-          <li className="rml-mobile-service-overview">
-            <a href="/#services" onClick={()=>closeServices(servicesMenu.current,true)}>
-              <span>View all services</span>
-              <ChevronRight size={16} aria-hidden="true"/>
-            </a>
-          </li>
+
         </ul>
 
       </details>:
