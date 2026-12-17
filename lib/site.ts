@@ -145,6 +145,13 @@ export const siteSchema = z.object({
 });
 
 export type Site = z.infer<typeof siteSchema>;
+
+export function homeHeroProfileImage(site: Site): string {
+  const src = site.fields['n3.1.3.1.2.0.src'] ?? fields['n3.1.3.1.2.0.src'].value;
+  return src === '/assets/images/portrait.png'
+    ? '/assets/optimized/portrait-320.webp'
+    : src;
+}
 const publicContactEmail=z.email();
 
 export function enquiryEmailHref(site:Site) {

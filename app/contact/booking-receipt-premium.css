@@ -1,0 +1,232 @@
+/* Booking confirmation - Existing website design system */
+
+.rml-booking-confirmation-page {
+  min-height:100dvh;
+  display:grid;
+  place-items:center;
+  padding:clamp(24px,6vw,80px) 18px;
+
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      rgb(var(--brand-rgb)/.09),
+      transparent 60%
+    ),
+    rgb(var(--paper-rgb));
+
+  color:rgb(var(--ink-rgb));
+  font-family:var(--body-font,system-ui,sans-serif);
+}
+
+.rml-booking-confirmation-content {
+  width:min(100%,660px);
+  min-width:0;
+}
+
+.rml-booking-confirmation-brand {
+  display:block;
+  width:fit-content;
+  margin:0 auto 34px;
+}
+
+.rml-booking-confirmation-brand img {
+  width:156px;
+  height:42px;
+  object-fit:contain;
+}
+
+.rml-booking-receipt {
+  width:min(100%,660px);
+  margin-inline:auto;
+  color:rgb(var(--ink-rgb));
+}
+
+.rml-booking-receipt .rml-receipt-heading {
+  text-align:center;
+}
+
+.rml-booking-receipt .rml-receipt-icon {
+  display:grid;
+  place-items:center;
+  width:76px;
+  height:76px;
+  margin:0 auto 24px;
+  border-radius:50%;
+  border:1px solid rgb(var(--line-rgb));
+  background:rgb(var(--tint-rgb));
+  color:rgb(var(--brand-rgb));
+}
+
+.rml-booking-receipt .rml-receipt-icon[data-success] {
+  border-color:rgb(var(--success-border-rgb));
+  background:rgb(var(--success-bg-rgb));
+  color:rgb(var(--success-text-rgb));
+}
+
+.rml-booking-receipt h1 {
+  margin:0 0 12px;
+  font-family:var(--heading-font,system-ui,sans-serif);
+  font-size:clamp(28px,5.2vw,46px);
+  font-weight:var(--heading-weight,800);
+  letter-spacing:var(--heading-tracking,-.045em);
+  line-height:1.12;
+  text-wrap:balance;
+}
+
+.rml-booking-receipt p {
+  font-size:15px;
+  line-height:1.7;
+  color:rgb(var(--body-rgb));
+}
+
+.rml-booking-receipt .rml-receipt-summary {
+  display:grid;
+  gap:0;
+  margin:30px 0 0;
+  padding:6px clamp(16px,4vw,28px);
+  border:1px solid rgb(var(--line-rgb));
+  border-radius:var(--card-radius,20px);
+  background:rgb(var(--surface-rgb));
+  box-shadow:0 14px 40px -24px rgb(var(--shadow-rgb)/.22);
+}
+
+.rml-booking-receipt .rml-receipt-summary > div {
+  display:grid;
+  grid-template-columns:150px minmax(0,1fr);
+  align-items:start;
+  gap:10px;
+  padding:18px 0;
+  min-width:0;
+}
+
+.rml-booking-receipt .rml-receipt-summary > div + div {
+  border-top:1px solid rgb(var(--line-rgb));
+}
+
+.rml-booking-receipt .rml-receipt-summary dt {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-size:13px;
+  font-weight:650;
+  color:rgb(var(--muted-rgb));
+}
+
+.rml-booking-receipt .rml-receipt-summary dt svg {
+  flex:none;
+  color:rgb(var(--brand-rgb));
+}
+
+.rml-booking-receipt .rml-receipt-summary dd {
+  margin:0;
+  font-size:14px;
+  font-weight:700;
+  line-height:1.55;
+  overflow-wrap:anywhere;
+}
+
+.rml-booking-receipt .rml-receipt-summary small {
+  display:block;
+  margin-top:4px;
+  font-size:12px;
+  font-weight:500;
+  color:rgb(var(--muted-rgb));
+}
+
+.rml-booking-receipt .rml-receipt-notice {
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  margin:20px 0 0;
+  font-size:13px;
+  padding:14px 16px;
+  border-radius:12px;
+  background:rgb(var(--tint-rgb));
+}
+
+.rml-booking-receipt .rml-receipt-notice svg {
+  flex:none;
+  margin-top:2px;
+  color:rgb(var(--brand-rgb));
+}
+
+.rml-booking-receipt .rml-receipt-actions {
+  display:flex;
+  justify-content:center;
+  margin-top:28px;
+}
+
+.rml-booking-receipt .rml-receipt-actions a {
+  min-height:48px;
+  padding-inline:24px;
+  text-decoration:none;
+}
+
+.rml-booking-confirmation-brand:focus-visible {
+  outline:2px solid rgb(var(--brand-rgb));
+  outline-offset:4px;
+}
+
+/* Mobile responsive */
+
+@media(max-width:540px) {
+
+  .rml-booking-confirmation-brand {
+    margin-bottom:26px;
+  }
+
+  .rml-booking-receipt .rml-receipt-summary > div {
+    grid-template-columns:minmax(0,1fr);
+    gap:6px;
+    padding:14px 0;
+  }
+
+  .rml-booking-receipt .rml-receipt-actions a {
+    width:100%;
+  }
+
+}
+
+/* Smooth entrance animation */
+
+@media(prefers-reduced-motion:no-preference) {
+
+  .rml-booking-receipt {
+    animation:rml-simple-receipt-enter
+      .45s var(--ease,ease-out) both;
+  }
+
+  .rml-booking-receipt .rml-receipt-icon[data-success] {
+    animation:rml-simple-receipt-check
+      .5s var(--ease,ease-out) both;
+  }
+
+}
+
+@keyframes rml-simple-receipt-enter {
+
+  from {
+    opacity:0;
+    transform:translateY(10px);
+  }
+
+  to {
+    opacity:1;
+    transform:none;
+  }
+
+}
+
+@keyframes rml-simple-receipt-check {
+
+  from {
+    opacity:0;
+    transform:scale(.9);
+  }
+
+  to {
+    opacity:1;
+    transform:none;
+  }
+
+}

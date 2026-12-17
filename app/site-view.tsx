@@ -1,3 +1,4 @@
+import { homeHeroProfileImage } from '../lib/site';
 import { AnimatedMenuBar } from '../components/ui/animated-menu-bar';
 import { AnimatedFeatureCard, type AnimatedFeatureCardProps } from '../components/ui/animated-feature-card';
 import { createElement, ViewTransition, type ReactNode } from 'react';
@@ -120,7 +121,7 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
     props.className=props.className.split(' ').filter((part)=>part!=='active').join(' ')+(active?' active':'');
     if ((contactPage&&isContactNavigation)||(aboutPage&&isAboutNavigation)) props['aria-current']='page';
   }
-  if (props.id==='whatsappButton') return <WhatsAppCard key={key} settings={site.contactPage.whatsapp} href={String(props.href||'')} floating
+  if (props.id==='whatsappButton') return <WhatsAppCard key={key} settings={{...site.contactPage.whatsapp,avatar:homeHeroProfileImage(site)}} href={String(props.href||'')} floating
     title={String(props.title||'')} label={site.fields[node.fields['aria-label']]||undefined} editing={!!editing}/>;
   if (!site.appearance.switcher && (props.id === 'appearanceToggle' || 'data-theme-option' in props)) props.style = { display:'none' };
   if (!site.appearance.tintLogo && node.fields.src === 'shared.logo') props.style = { filter:'none' };
@@ -207,7 +208,7 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
     const advantageImage=read('home.why-me.image');
     const advantageAlt=read('home.why-me.alt');
     const defaultAdvantagePortrait=advantageImage==='/assets/images/portrait.png';
-    const whatsapp=site.contactPage.whatsapp;
+    const whatsapp={...site.contactPage.whatsapp,avatar:homeHeroProfileImage(site)};
     const whatsappHref=read('shared.whatsapp');
     const imageFields='home.why-me.image home.why-me.alt';
     return <section {...props} key={key}>

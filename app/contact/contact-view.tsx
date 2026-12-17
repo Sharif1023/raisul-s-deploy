@@ -1,3 +1,4 @@
+import { homeHeroProfileImage } from '../../lib/site';
 import { publicEmailComposeHref, fields, type Site } from '../../lib/site';
 import { serviceSlugs } from '../../lib/service-model';
 import { SiteView } from '../site-view';
@@ -11,13 +12,15 @@ import { PageSections } from '../page-sections';
 
 export function ContactView({site,preview=false,editing=false}:{site:Site;preview?:boolean;editing?:boolean}) {
   const page=site.contactPage;
+  const profileImage=homeHeroProfileImage(site);
+  const whatsappSettings={...page.whatsapp,avatar:profileImage};
   const whatsapp=site.fields['shared.whatsapp']??fields['shared.whatsapp'].value;
   const email=publicEmailComposeHref(site);
   const sections=orderedPageSections(contactSectionIds,page.sectionOrder);
   const bookingEnabled=sections.some(section=>section.id==='booking'&&section.enabled);
   const channelsEnabled=sections.some(section=>section.id==='channels'&&section.enabled);
 
-  const whatsappCard=<WhatsAppCard settings={page.whatsapp} href={whatsapp} editing={editing}/>;
+  const whatsappCard=<WhatsAppCard settings={whatsappSettings} href={whatsapp} editing={editing}/>;
 
   const links=<>
     {whatsappCard}
@@ -51,7 +54,7 @@ export function ContactView({site,preview=false,editing=false}:{site:Site;previe
               channels={page.channels}
               questions={page.questions}
               settings={page.bookingDetails}
-              avatar={page.whatsapp.avatar}
+              avatar={profileImage}
               services={[...serviceSlugs.map(slug=>site.servicePages[slug].label),'Help me choose']}
               enabled={site.consultation.online}
               success={site.consultation.success}

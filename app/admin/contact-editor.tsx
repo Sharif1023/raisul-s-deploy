@@ -48,7 +48,7 @@ export function ContactEditor({site,change,section}:{site:Site;change:(site:Site
       <HomeField site={site} change={change} fieldId="shared.whatsapp"/>
       <label>Floating card heading<input value={whatsapp.title} maxLength={120} onChange={(event)=>editWhatsApp({title:event.target.value})}/></label>
       <label>Contact card heading<input value={whatsapp.bookingTitle} maxLength={120} onChange={(event)=>editWhatsApp({bookingTitle:event.target.value})}/></label>
-      <ImageInput label="WhatsApp avatar" value={whatsapp.avatar} onChange={(avatar)=>editWhatsApp({avatar})}/>
+      <p className="rml-muted">Profile image follows the Home Hero image automatically. Change the Hero image on Home and publish.</p>
       <div className="rml-grid">
         <label>Availability label<input value={whatsapp.status} maxLength={90} onChange={(event)=>editWhatsApp({status:event.target.value})}/></label>
         <label>Reply time label<input value={whatsapp.response} maxLength={90} onChange={(event)=>editWhatsApp({response:event.target.value})}/></label>
