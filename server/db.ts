@@ -1,3 +1,4 @@
+import { bindPagination } from './sql-pagination';
 import { attachDatabasePool } from '@vercel/functions';
 import { functionRuntime,vercelRuntime } from '../lib/deployment';
 import mysql, { type PoolConnection, type RowDataPacket, type ResultSetHeader } from 'mysql2/promise';
@@ -20,7 +21,8 @@ export const pool=rawPool;
 type Client = typeof pool | PoolConnection;
 
 export async function rows<T>(query: string, params: Array<string | number | boolean | Buffer | null> = [], db: Client = pool): Promise<T[]> {
-  const [values] = await db.execute<RowDataPacket[]>(query, params);
+  const prepared = bindPagination(query, params);
+  const [values] = await db.execute<RowDataPacket[]>(prepared.query, prepared.params);
   return values as T[];
 }
 export async function execute(query: string, params: Array<string | number | boolean | Buffer | null> = [], db: Client = pool) {

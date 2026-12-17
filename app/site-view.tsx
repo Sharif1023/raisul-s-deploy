@@ -339,7 +339,8 @@ export function SiteView({site, preview=false, service, contactPage, aboutPage, 
       return node.tag==='main'&&!editing&&!preview?<ViewTransition key={index} name="rml-public-content"
         default={{'rml-navigation':'rml-navigation',default:'none'}}>{content}</ViewTransition>:content;
     })}
-    {!editing&&!preview&&<AnimatedMenuBar caseStudiesLabel={site.caseStudiesPage.mobileNavLabel}/>}
+    {!editing&&!preview&&<AnimatedMenuBar caseStudiesLabel={site.caseStudiesPage.mobileNavLabel}
+      serviceLabels={Object.fromEntries(serviceSlugs.map(slug=>[slug,site.servicePages[slug].label])) as Record<ServiceSlug,string>}/>}
     </div>
     {!editing&&<PublicPageRuntime detail={!!detailPage} routeKey={[service,contactPage,aboutPage,blogPage,blogSlug,caseStudiesPage,routeVariant].join(':')}/>}
     {!preview && !editing && <PublicRuntime tracking={site.tracking} successMessage={site.consultation.success}

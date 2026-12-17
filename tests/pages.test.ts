@@ -247,3 +247,20 @@ test('Published case copy, media, section order and default Home destinations fo
   assert.doesNotMatch(renderToStaticMarkup(createElement(SiteView,{site})),/href="\/case-studies#/);
   assert.doesNotMatch(renderToStaticMarkup(createElement(CaseStudiesView,{site})),/Jump to a case study|id="search-results"/);
 });
+
+test('Mobile Services menu uses the published service labels and routes',()=>{
+  const site=structuredClone(initialSite);
+  site.servicePages['facebook-ads-2'].label='Custom Meta Ads';
+
+  const html=renderToStaticMarkup(createElement(SiteView,{site}));
+  const nav=html.match(/<nav class="rml-mobile-nav"[^>]*>[\s\S]*?<\/nav>/)?.[0]??'';
+
+  assert.match(nav,/<details class="rml-mobile-services">/);
+  assert.match(nav,/<summary class="rml-mobile-service-trigger"[^>]*>/);
+  assert.match(nav,/href="\/facebook-ads-2"/);
+  assert.match(nav,/Custom Meta Ads/);
+  assert.match(nav,/href="\/google-ads"/);
+  assert.match(nav,/href="\/web-analytics"/);
+  assert.match(nav,/href="\/#services"/);
+  assert.doesNotMatch(renderToStaticMarkup(createElement(SiteView,{site,preview:true})),/class="rml-mobile-nav"/);
+});
