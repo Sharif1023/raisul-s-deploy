@@ -1,5 +1,4 @@
 import type { CSSProperties } from 'react';
-import { Star } from 'lucide-react';
 import { reviewMediaUrl,reviewVideoEmbed,type ClientReview,type ClientReviews } from '../lib/reviews';
 import { ReviewGalleryMedia,ReviewMediaThumbnail } from './review-gallery-media';
 import { ReviewMarquee } from './review-marquee';
@@ -20,7 +19,7 @@ function ReviewCard({review,editing=false,copy=false,index=-1,desktop=false}:{re
     <figcaption className="rml-review-copy">
       <div className="rml-review-meta">
         <span className="rml-review-rating" role="img" aria-label={`${review.rating} out of 5 stars`}>
-          {Array.from({length:5},(_,i)=><Star key={i} size={15} fill={i<review.rating?'currentColor':'none'} aria-hidden="true"/>)}
+          {'★'.repeat(review.rating)+'☆'.repeat(5-review.rating)}
         </span>
         {review.sample&&<span className="rml-review-sample">Sample review</span>}
       </div>

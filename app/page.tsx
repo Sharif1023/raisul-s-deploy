@@ -10,10 +10,11 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata(): Promise<Metadata> {
   const { seo,fields } = await publicSite();
   const canonical = seo.canonical || siteOrigin();
+  const favicon = seo.favicon || fields['shared.logo'] || '/assets/images/logo.png';
   return {
     metadataBase: new URL(siteOrigin()), title: seo.title, description: seo.description,
     alternates: { canonical }, robots: { index:seo.index, follow:seo.index },
-    icons: { icon:seo.favicon||fields['shared.logo']||'/assets/images/logo.png' },
+    icons: { icon:favicon==='/assets/images/logo.png'?'/assets/optimized/logo-394.webp':favicon },
     openGraph: { type:'website', url:canonical, title:seo.title, description:seo.description, images:seo.shareImage ? [seo.shareImage] : [] },
     twitter: { card: seo.shareImage ? 'summary_large_image' : 'summary', title:seo.title, description:seo.description, images:seo.shareImage ? [seo.shareImage] : [] },
   };

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomBytes,randomUUID } from 'node:crypto';
 import { once } from 'node:events';
+import { request } from 'node:http';
 import { createServer } from 'node:net';
 import sharp from 'sharp';
 import { mediaPartSize } from '../../lib/media-upload';
@@ -19,10 +20,10 @@ let frontend:ReturnType<typeof spawn>|undefined;
 let closed:Promise<unknown>|undefined;
 const logs:string[]=[];
 const nodes=['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p',String(address.port)];
-async function launch() {
+async function launch(overrides:Partial<NodeJS.ProcessEnv>={}) {
   frontend=spawn(process.execPath,nodes,{
     env:{...process.env,SITE_ORIGIN:origin,RML_RUNTIME:'serverless',CRON_SECRET:secret,
-      BOOKING_SMTP_KEY:bookingKey,INTERNAL_API_URL:'http://127.0.0.1:1',NEXT_TELEMETRY_DISABLED:'1'},
+      BOOKING_SMTP_KEY:bookingKey,INTERNAL_API_URL:'http://127.0.0.1:1',NEXT_TELEMETRY_DISABLED:'1',...overrides},
     stdio:['ignore','pipe','pipe'],
   });
   closed=once(frontend,'close');
@@ -45,9 +46,27 @@ let cookie='';
 const bookingKey=randomBytes(32).toString('base64');
 function call(path:string,method='GET',input?:unknown,extra:Record<string,string>={}) {
   const raw=Buffer.isBuffer(input);
-  return fetch(origin+path,{method,redirect:'manual',headers:{
+  const headers={
     origin,cookie,...(input===undefined?{}:{'Content-Type':raw?'application/octet-stream':'application/json'}),...extra,
-  },...(input===undefined?{}:{body:raw?new Uint8Array(input):JSON.stringify(input)})});
+  };
+  const body=raw?input:JSON.stringify(input);
+  // Use the HTTP client directly so the Vercel fixture can supply the original public Host.
+  return new Promise<Response>((resolve,reject)=>{
+    const req=request(origin+path,{method,headers},res=>{
+      const chunks:Buffer[]=[];
+      res.on('data',(chunk:Buffer)=>chunks.push(chunk));
+      res.on('error',reject);
+      res.on('end',()=>{
+        const responseHeaders=new Headers();
+        for (let i=0;i<res.rawHeaders.length;i+=2) responseHeaders.append(res.rawHeaders[i],res.rawHeaders[i+1]);
+        const content=chunks.length?new Uint8Array(Buffer.concat(chunks)):null;
+        resolve(new Response(content,{status:res.statusCode,headers:responseHeaders}));
+      });
+    });
+    req.setTimeout(15000,()=>req.destroy(new Error(`${method} ${path} timed out.`)));
+    req.on('error',reject);
+    req.end(body);
+  });
 }
 async function expected(path:string,status:number,method='GET',input?:unknown,extra?:Record<string,string>) {
   const response=await call(path,method,input,extra);
@@ -145,8 +164,42 @@ try {
   await expected('/api/admin/logout',204,'POST');
   cookie='';
   await expected('/api/admin/me',401);
+
+  // Exercise the built app with the trusted domains supplied by Vercel.
+  await stop();
+  const vercelHost='portfolio-production.example';
+  const deployHost='portfolio-deployment.vercel.app';
+  const cloud={host:deployHost,origin:'https://'+deployHost};
+  await launch({
+    VERCEL:'1',VERCEL_PROJECT_PRODUCTION_URL:vercelHost,VERCEL_URL:deployHost,
+    SITE_ORIGIN:'http://localhost:3000',SECURITY_TOTP_KEY:randomBytes(32).toString('base64'),
+  });
+  await expected('/api/admin/login',403,'POST',testAccount,{...cloud,origin:'https://'+vercelHost});
+  await expected('/api/admin/login',403,'POST',testAccount,{host:'unrelated.example',origin:'https://unrelated.example'});
+  const cloudLogin=await expected('/api/admin/login',200,'POST',testAccount,cloud);
+  const cloudCookie=cloudLogin.headers.get('set-cookie')||'';
+  assert.match(cloudCookie,/^__Host-rml_session=/);
+  assert.match(cloudCookie,/; Secure\b/);
+  cookie=cloudCookie.split(';')[0];
+  const account=await expected('/api/admin/2fa',200,'GET',undefined,cloud);
+  assert.deepEqual(await account.json(),{enabled:false,configured:true});
+  const setup=await expected('/api/admin/2fa/setup',200,'POST',{password:testAccount.password},cloud);
+  assert.match((await setup.json()).qrCode,/^data:image\/png;base64,/);
+  const admin=await expected('/admin',200,'GET',undefined,cloud);
+  const nonce=/nonce-([^']+)/.exec(admin.headers.get('content-security-policy')||'')?.[1];
+  assert.ok(nonce);
+  assert.ok((await admin.text()).includes('nonce="'+nonce+'"'),'Next scripts use the nonce from the admin policy.');
+  await expected('/api/admin/entry',200,'PATCH',{entry:'smoke-admin'},cloud);
+  await expected('/admin',404,'GET',undefined,cloud);
+  await expected('/admin/access/admin',404,'GET',undefined,cloud);
+  await expected('/admin/access/unknown',404,'GET',undefined,cloud);
+  const customAdmin=await expected('/smoke-admin',200,'GET',undefined,cloud);
+  const customNonce=/nonce-([^']+)/.exec(customAdmin.headers.get('content-security-policy')||'')?.[1];
+  assert.ok(customNonce && (await customAdmin.text()).includes('nonce="'+customNonce+'"'));
+  await expected('/admin/canvas',200,'GET',undefined,cloud);
+  await expected('/api/admin/logout',204,'POST',undefined,cloud);
   assert.ok(!logs.some((line)=>/Error:|API request failed|ValidationError/.test(line)),logs.join(''));
-  console.log('Built serverless-mode smoke passed. Express routes, media, scheduling, authorization and persistence worked with the loopback API disabled.');
+  console.log('Built serverless smoke passed for media, scheduling, persistence, Admin routing, secure cookies and Vercel-domain 2FA setup.');
 } catch(error) {
   console.error(logs.join(''));
   throw error;

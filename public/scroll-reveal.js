@@ -30,6 +30,7 @@
   ].join(', ');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const smallScreen = matchMedia('(max-width: 767px)');
+  const observed = new Map();
   const animations = new Map();
   let seen = new WeakSet();
   let frame = 0;
@@ -37,30 +38,31 @@
 
   function release(element) {
     observer.unobserve(element);
+    observed.delete(element);
     animations.get(element)?.cancel();
     animations.delete(element);
   }
 
   function clear() {
     observer.disconnect();
+    observed.clear();
     for (const animation of animations.values()) animation.cancel();
     animations.clear();
   }
 
   function play(element, delay, distance) {
-    const animation = animations.get(element);
-    observer.unobserve(element);
-    seen.add(element);
     try {
-      animation.effect.setKeyframes([
+      const animation = element.animate([
         {opacity: 0, translate: '0 ' + distance + 'px'},
         {opacity: 1, translate: '0 0'},
-      ]);
-      animation.effect.updateTiming({delay});
+      ], {
+        id: 'rml-fade-up', delay, duration: 820, fill: 'backwards',
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      });
+      animations.set(element, animation);
       animation.onfinish = () => {
         if (animations.get(element) === animation) animations.delete(element);
       };
-      animation.play();
     } catch {
       release(element);
     }
@@ -70,7 +72,17 @@
     if (reduced.matches) return;
     const groups = new Map();
     for (const {target, isIntersecting} of entries) {
-      if (!isIntersecting || !target.isConnected || seen.has(target) || !animations.has(target)) continue;
+      const wasOutside = observed.get(target);
+      if (wasOutside === undefined || !target.isConnected) continue;
+      if (!isIntersecting) {
+        observed.set(target, true);
+        continue;
+      }
+      observer.unobserve(target);
+      observed.delete(target);
+      seen.add(target);
+      // Keep content already in view visible and animate only content reached by scrolling.
+      if (!wasOutside) continue;
       const group = target.closest('.pw-accordion') ?? target.parentElement;
       if (!groups.has(group)) groups.set(group, []);
       groups.get(group).push(target);
@@ -85,32 +97,21 @@
   });
 
   function prepare(element) {
-    if (!element.isConnected || seen.has(element) || animations.has(element)) return;
+    if (!element.isConnected || seen.has(element) || observed.has(element)) return;
     if (element.matches(':focus-within')) {
       seen.add(element);
       return;
     }
-    try {
-      // Observe the element in its original position. The upward movement begins at intersection.
-      const animation = element.animate([{opacity: 0}, {opacity: 0}], {
-        id: 'rml-fade-up',
-        duration: 820,
-        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-        fill: 'backwards',
-      });
-      animations.set(element, animation);
-      animation.pause();
-      animation.currentTime = 0;
-      observer.observe(element);
-    } catch {
-      release(element);
-      seen.add(element);
-    }
+    observed.set(element, false);
+    observer.observe(element);
   }
 
   function refresh() {
     frame = 0;
     if (reduced.matches) return;
+    for (const element of observed.keys()) {
+      if (!element.isConnected) release(element);
+    }
     for (const element of animations.keys()) {
       if (!element.isConnected) release(element);
     }
@@ -137,10 +138,8 @@
   changes.observe(document.documentElement, {childList: true, subtree: true});
 
   document.addEventListener('focusin', (event) => {
-    const keyboardFocus = event.target instanceof Element && event.target.matches(':focus-visible');
     for (let element = event.target; element instanceof Element; element = element.parentElement) {
-      const animation = animations.get(element);
-      if (animation && (keyboardFocus || animation.playState === 'paused')) {
+      if (observed.has(element) || animations.has(element)) {
         seen.add(element);
         release(element);
       }

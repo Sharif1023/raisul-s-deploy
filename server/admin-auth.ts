@@ -232,8 +232,23 @@ export function mountAdminProtection(app:Express) {
   // Key enrollment routes always re-check credentials and share a limit with account changes.
   const accountLimit=limit(20,900000);
   app.get('/api/admin/2fa',authHandler(async(request,response)=>{
-    const [factor]=await rows<Pick<Factor,'active_secret'>>('SELECT active_secret FROM admin_totp WHERE user_id=?',[request.adminUser!.id]);
-    response.json({enabled:Boolean(factor?.active_secret),configured:Boolean(totpKey())});
+    const id=request.adminUser!.id;
+    const [factor]=await rows<Pick<Factor,'active_secret'>>('SELECT active_secret FROM admin_totp WHERE user_id=?',[id]);
+    const key=totpKey();
+    const enabled=Boolean(factor?.active_secret);
+    if (!key) {
+      const configurationError=process.env.SECURITY_TOTP_KEY?.trim()?'invalid-key':'missing-key';
+      response.json({enabled,configured:false,configurationError});
+      return;
+    }
+    if (factor?.active_secret) {
+      try { openTotp(factor.active_secret,key,id,'active'); }
+      catch {
+        response.json({enabled,configured:false,configurationError:'key-mismatch'});
+        return;
+      }
+    }
+    response.json({enabled,configured:true});
   }));
   app.post('/api/admin/2fa/setup',accountLimit,authHandler(async(request,response)=>{
     const {password}=z.object({password:passwordSchema}).parse(request.body);

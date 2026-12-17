@@ -23,9 +23,10 @@ const portfolio={
   'work-google':'Google Ads Campaigns.png',
   'work-analytics':'Analytics & Tracking Solutions.jpg',
 };
-await Promise.all(Object.entries(portfolio).flatMap(([id,file])=>[400,760].map((width)=>
-  convert(join(assets,'images',file),join(optimized,id+'-'+width+'.webp'),width,80)
-)));
+await Promise.all(Object.entries(portfolio).flatMap(([id,file])=>{
+  const widths=id.startsWith('featured-')?[400,560,760]:[400,760];
+  return widths.map((width)=>convert(join(assets,'images',file),join(optimized,id+'-'+width+'.webp'),width,80));
+}));
 
 if (process.argv[2]) {
   const originals=resolve(process.argv[2]);

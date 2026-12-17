@@ -1,6 +1,6 @@
 'use client';
 import { useRef, type ReactNode } from 'react';
-import { serviceSlugs, type ServiceSlug } from '../lib/service-model';
+import { serviceSlugs, type ServiceSlug } from '../lib/public-routes';
 
 export function ServiceMenu({label,className,fieldKeys,labels,current}:{
   label:ReactNode;className:string;fieldKeys?:string;labels:Record<ServiceSlug,string>;current?:ServiceSlug;

@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { initialPageSections, orderedPageSections, pageSectionsSchema } from './page-sections';
 import { editableImage, editableLink, originUrl } from './urls';
+import { caseStudiesPath } from './public-routes';
 
-export const caseStudiesKey = 'case-studies';
-export const caseStudiesPath = '/' + caseStudiesKey;
+export { caseStudiesKey, caseStudiesPath } from './public-routes';
 export const caseStudySectionIds = ['hero', 'cases', 'contact'] as const;
 export const caseStudyLimit = 24;
 export const caseStudyMetricLimit = 6;

@@ -6,6 +6,65 @@ This project is configured as one Next.js Vercel project. The frontend uses the 
 
 The site advertises marketing services and accepts bookings. Vercel's Hobby plan is limited to personal, non-commercial use. Use an eligible Pro or Enterprise team for a public commercial production deployment. Do not deploy this commercial site to Hobby as a workaround. No paid plan is activated by this guide.
 
+## Update an existing Vercel deployment
+
+### Check the production database
+
+Use the database that the current production deployment already uses. Run this query in its SQL editor.
+
+```sql
+SELECT DATABASE() AS selected_database;
+SELECT version, name, applied_at
+FROM schema_migrations
+ORDER BY version;
+```
+
+If versions 1 through 15 all have a non-NULL `applied_at`, this update needs no database schema changes. Migration 005 creates the admin authenticator tables, and migration 014 adds the shared serverless rate limit and upload tables. A missing migration ledger or an unfinished row needs review before an upgrade. [Migration recovery instructions](server/migrations/README.md)
+
+For pending migrations, take a production backup and use a database account with migration permissions. From PowerShell at the project root, use the connection values for the existing production database. These commands use TiDB Cloud.
+
+```powershell
+$env:DB_HOST = "YOUR_PRODUCTION_TIDB_HOST"
+$env:DB_PORT = "4000"
+$env:DB_NAME = "YOUR_EXISTING_PRODUCTION_DATABASE"
+$env:DB_USER = "YOUR_MIGRATION_USER"
+$env:DB_DIALECT = "tidb"
+$env:DB_SSL = "true"
+$dbPassword = Read-Host "Enter the migration user's password" -AsSecureString
+$env:DB_PASSWORD = [System.Net.NetworkCredential]::new("", $dbPassword).Password
+try {
+  npm run db:migrate
+  if ($LASTEXITCODE -ne 0) { throw "Database migration failed. Inspect the error before retrying." }
+} finally {
+  Remove-Item Env:DB_PASSWORD
+}
+```
+
+For hosted MySQL, use the provider's port and TLS settings and set `DB_DIALECT` to `mysql`. After migration, verify the ledger again and close that PowerShell window. If you already have an admin account, use it for the next steps.
+
+### Enable authenticator 2FA
+
+In the project's **Environment Variables** settings, keep **Enable access to System Environment Variables** selected. The app uses these variables to run the embedded API on Vercel and recognize production and deployment domains. [Vercel system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables#enable-system-environment-variables)
+
+1. In the existing Vercel project, open **Settings → Environment Variables**. Select **Production** and add `SECURITY_TOTP_KEY` as a **Sensitive** variable. If the production database has enrolled accounts, keep the key that encrypted those accounts, including when those accounts were enrolled locally against the same database or migrated from another database. [Vercel sensitive variables](https://vercel.com/docs/environment-variables/sensitive-environment-variables)
+2. For the first enrollment in a separate production database, generate a new Base64 key locally and paste only the value into Vercel.
+
+   ```powershell
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
+   ```
+
+3. Set `SITE_ORIGIN` to the primary HTTPS origin shown under **Settings → Domains**, for example `https://your-project.vercel.app`. Open Admin on that domain. Keep the key in a secure backup and use the same value on future deployments.
+4. Deploy the updated code. If you only changed variables, choose **Deployments → Redeploy** on the production deployment. The running build picks up the new values after redeployment. [Vercel environment variable settings](https://vercel.com/docs/environment-variables/managing-environment-variables)
+5. Sign in to your admin URL and open **Account → Two-factor authentication → Set up authenticator**. Enter your password, scan the QR code, then enter your password and the current six-digit code to enable it. Save the recovery codes and verify a second sign-in with a fresh code.
+
+### Verify the updated deployment
+
+On the primary HTTPS domain, open `/api/health`, sign in to Admin, preview a draft, and open the site on mobile. If the TiDB cluster is in Singapore, use the Singapore function region (`sin1`) to reduce database round trips. Match the function region to the database's region for other providers. [Vercel function regions](https://vercel.com/docs/functions/configuring-functions/region)
+
+Run Lighthouse in a clean browser profile on the production URL. For a local comparison, run `npm run build` and `npm start`, then audit the same origin as the local `SITE_ORIGIN`.
+
+## Set up a new Vercel deployment
+
 ## A. Prepare TiDB first (on your Windows PC)
 
 1. Keep the earlier database `raisul_marketing_lab` untouched; it has an interrupted migration record.

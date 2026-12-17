@@ -7,7 +7,13 @@ export async function api<T = void>(path:string, method='GET', data?: unknown): 
   });
   if (response.status===204) return undefined as T;
   const result = await response.json().catch(()=>null);
-  if (!response.ok) throw new Error(result?.error || `Request failed (${response.status}).`);
+  if (!response.ok) {
+    if (typeof result?.error==='string') throw new Error(result.error);
+    if (response.status===413) throw new Error('This request exceeds the deployment size limit.');
+    if (response.status>=500) throw new Error(`The Admin API is temporarily unavailable (${response.status}).`);
+    throw new Error(`Request failed (${response.status}).`);
+  }
+  if (!result || typeof result!=='object') throw new Error('The Admin API returned an unexpected response. Reload this page to continue.');
   return result as T;
 }
 export function useResource<T>(path:string) {
@@ -24,6 +30,6 @@ export function useResource<T>(path:string) {
       .finally(()=>{if(active)setPending(false);});
     return ()=>{active=false;};
   },[path,key]);
-  return { value,error,pending,refresh };
+  return { value,setValue,error,pending,refresh };
 }
 export const date = (value:string | null | undefined) => value ? new Date(value).toLocaleString() : '—';

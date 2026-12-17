@@ -3,8 +3,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { BookOpen, BriefcaseBusiness, ClipboardList, House, Mail, UserRound } from 'lucide-react';
-import { caseStudiesPath } from '../../lib/case-studies';
-import { isServiceSlug } from '../../lib/service-model';
+import { caseStudiesPath, isServiceSlug } from '../../lib/public-routes';
 
 type MenuItem={label:string;ariaLabel?:string;href:string;icon:typeof House};
 const items:MenuItem[]=[

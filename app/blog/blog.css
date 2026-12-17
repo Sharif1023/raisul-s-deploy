@@ -95,6 +95,15 @@
 .rml-blog-read:hover { background: rgb(var(--tint-rgb)); border-color: rgb(var(--brand-rgb)/.55); }
 .rml-blog-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: rgb(var(--muted-rgb)); font-size: 12px; font-weight: 650; }
 .rml-blog-card-meta span:first-child { color: rgb(var(--brand-rgb)); }
+.rml-blog-card-excerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin: 8px 3px 0;
+  color: rgb(var(--muted-rgb));
+  font-size: 14px;
+}
 .rml-blog-empty { display: grid; justify-items: center; gap: 16px; max-width: 760px; margin: auto; padding: clamp(27px,4.4vw,50px); text-align: center; border: 1px solid rgb(var(--line-rgb)); border-radius: var(--card-radius,24px); background: rgb(var(--paper-rgb)); }
 .rml-blog-empty-icon { display: grid; place-items: center; width: 65px; aspect-ratio: 1; border-radius: 19px; color: rgb(var(--brand-rgb)); background: rgb(var(--tint-rgb)); }
 .rml-blog-empty h2,.rml-blog-testimonial h2 { font-size: clamp(26px,3vw,39px); line-height: 1.21; }

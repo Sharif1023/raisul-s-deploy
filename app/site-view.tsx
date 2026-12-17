@@ -47,7 +47,7 @@ function Block({ block, editing }: { block: Site['blocks'][number]; editing?:boo
     {block.link && block.linkLabel && <a href={block.link}>{block.linkLabel}</a>}
   </section>;
 }
-type RenderOptions = { preview: boolean; service?: ServiceSlug; contactPage?:boolean; aboutPage?:boolean; blogPage?:boolean; caseStudiesPage?:boolean; editing?:boolean; heroStats?:ReactNode; featureCardIndex?:number };
+type RenderOptions = { preview: boolean; service?: ServiceSlug; contactPage?:boolean; aboutPage?:boolean; blogPage?:boolean; caseStudiesPage?:boolean; editing?:boolean; heroStats?:ReactNode; featureCard?:boolean };
 function renderNode(node: Node, site: Site, key: string, options:RenderOptions): ReactNode {
   const {preview,service,contactPage,aboutPage,blogPage,caseStudiesPage,editing,heroStats}=options;
   const detailPage=service||contactPage||aboutPage||blogPage||caseStudiesPage;
@@ -75,9 +75,11 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
     if (group==='work' || group==='previous-work') props.loading='lazy';
     if (optimized) {
       const base='/assets/optimized/'+optimized;
+      const featured=optimized.startsWith('featured-');
       props.src=base+'-760.webp';
-      props.srcSet=base+'-400.webp 400w, '+base+'-760.webp '+(optimized==='work-analytics'?678:760)+'w';
-      props.sizes=optimized.startsWith('featured-')?'(max-width: 600px) 66vw, (max-width: 960px) 45vw, 400px':'(max-width: 600px) 88vw, (max-width: 960px) 45vw, 400px';
+      const widths = featured ? [400,560,760] : [400,760];
+      props.srcSet=widths.map((width)=>`${base}-${width}.webp ${optimized==='work-analytics'&&width===760?678:width}w`).join(', ');
+      props.sizes=featured?'(max-width: 600px) 66vw, (max-width: 960px) 45vw, 400px':'(max-width: 600px) 88vw, (max-width: 960px) 45vw, 400px';
     }
   }
   const linkGroup = node.tag==='a' ? fields[node.fields.href]?.group : undefined;
@@ -155,12 +157,10 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
   const tag = node.tag==='h4' && (contactPage||aboutPage||blogPage||caseStudiesPage) ? 'h2' : node.tag==='h4' && service ? 'h3' : tags[node.tag] ?? node.tag;
   if (voidTags.has(tag)) return createElement(tag, props);
   if (tag === 'textarea') return createElement(tag, { ...props, defaultValue: node.children.filter((part): part is TextNode => Array.isArray(part)).map((part) => part[0]).join('') });
-  let featureCardCursor = 0;
   let children = node.children.map((child, index) => {
     if (!Array.isArray(child)) {
       if (classes.includes('service-offerings-grid') && child.tag === 'article') {
-        const cardIndex = featureCardCursor++;
-        return renderNode(child, site, key + '.' + index, { ...options, featureCardIndex: cardIndex });
+        return renderNode(child, site, key + '.' + index, { ...options, featureCard: true });
       }
       return renderNode(child, site, key + '.' + index, options);
     }
@@ -269,16 +269,8 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
       ...site.blocks.filter((block) => block.enabled && block.after === id).map((block) => <Block block={block} key={block.id} editing={editing}/>),
     ])];
   }
-  if (tag === 'article' && options.featureCardIndex !== undefined) {
-    const cardProps = { ...props };
-    delete cardProps.key;
-    const featureColors = ['orange', 'purple', 'blue'] as const;
-
-    return createElement(AnimatedFeatureCard, {
-      ...cardProps,
-      key,
-      color: featureColors[options.featureCardIndex % featureColors.length],
-    } as AnimatedFeatureCardProps, ...children);
+  if (tag === 'article' && options.featureCard) {
+    return createElement(AnimatedFeatureCard, props as AnimatedFeatureCardProps, ...children);
   }
 
   const element=createElement(tag,props,...children);

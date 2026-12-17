@@ -1,4 +1,4 @@
-import { functionRuntime,siteOrigin,vercelRuntime } from '../lib/deployment';
+import { allowsSiteOrigin, functionRuntime, secureSite } from '../lib/deployment';
 import { adminSessionCookieName } from '../lib/admin-entry';
 import { createHash, randomBytes } from 'node:crypto';
 import type { Request, RequestHandler, Response } from 'express';
@@ -14,8 +14,7 @@ declare global {
     interface Request { adminUser?: User; }
   }
 }
-const origin = new URL(siteOrigin());
-const secure = origin.protocol === 'https:';
+const secure = secureSite();
 const cookie = adminSessionCookieName(secure);
 const cookieOptions = { httpOnly: true, secure, sameSite: 'strict', path: '/' } as const;
 const hash = (token: string) => createHash('sha256').update(token).digest();
@@ -73,11 +72,7 @@ export function requirePermission(...permissions: Permission[]): RequestHandler 
   };
 }
 export const sameOrigin: RequestHandler = (request, response, next) => {
-  const source=request.get('origin');
-  const deploymentOrigins=[process.env.VERCEL_URL,process.env.VERCEL_BRANCH_URL].filter(Boolean).map(host=>'https://'+host);
-  const allowed=source===origin.origin || (vercelRuntime && !!source && deploymentOrigins.includes(source)
-    && request.get('host')===new URL(source).host);
-  if (!['GET','HEAD','OPTIONS'].includes(request.method) && !allowed) {
+  if (!['GET','HEAD','OPTIONS'].includes(request.method) && !allowsSiteOrigin(request.get('origin'), request.get('host'))) {
     response.status(403).json({ error: 'This request must come from the site origin.' });
     return;
   }

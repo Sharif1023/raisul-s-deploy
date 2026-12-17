@@ -132,15 +132,29 @@
   .rml-why-contact .rml-wa-status { display: none; }
 }
 
+@media (max-width: 767px) {
+  [data-rml-public][data-rml-page="home"] main > :is(#my-services,#about,#work,#previous-work,#why-me,#reviews,#contact) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 650px;
+  }
+  [data-rml-public][data-rml-page="home"] main > :is(#my-services,#reviews,#contact) {
+    contain-intrinsic-block-size: auto 900px;
+  }
+}
+
 
 /* Animated My Services feature cards */
 
 #my-services .rml-animated-feature-card {
-  --feature-color: rgb(var(--brand-rgb)) !important;
-  --feature-color-light: rgb(var(--growth-rgb)) !important;
-  --feature-color-dark: rgb(var(--tint-rgb)) !important;
   border-color: rgb(var(--line-rgb));
   background-color: rgb(var(--surface-rgb));
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  #my-services .rml-animated-feature-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 20px 25px -5px rgba(0,0,0,.12), 0 10px 10px -5px rgba(0,0,0,.05);
+  }
 }
 
 #my-services .rml-feature-card-glow {
@@ -200,9 +214,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  #my-services .rml-animated-feature-card:is(:hover,:focus-within),
   #my-services .rml-feature-card-glow,
   #my-services .rml-animated-feature-card .service-brand-icon {
     transition: none;
+    transform: none;
   }
 }
 

@@ -1,12 +1,9 @@
 import { z } from 'zod';
 import { editableImage, editableLink, originUrl } from './urls';
 import { pageSectionsSchema } from './page-sections';
+import type { ServiceSlug } from './public-routes';
 
-export const serviceSlugs = ['facebook-ads-2','google-ads','web-analytics'] as const;
-export type ServiceSlug = typeof serviceSlugs[number];
-export function isServiceSlug(value: string): value is ServiceSlug {
-  return (serviceSlugs as readonly string[]).includes(value);
-}
+export { isServiceSlug, serviceSlugs, type ServiceSlug } from './public-routes';
 export const serviceNames = {
   'facebook-ads-2':'Facebook Ads', 'google-ads':'Google Ads', 'web-analytics':'Web Analytics',
 } as const;

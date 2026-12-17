@@ -1,11 +1,10 @@
 'use client';
 
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import Script from 'next/script';
 import { ArrowLeft } from 'lucide-react';
-import { caseStudiesPath } from '../lib/case-studies';
-import { isServiceSlug } from '../lib/service-model';
+import { caseStudiesPath, isServiceSlug } from '../lib/public-routes';
 
 const historyKey='rmlPreviousPage';
 const routeTransition={transitionTypes:['rml-navigation']};
@@ -68,20 +67,18 @@ export function PublicNavigationController(){
   const pending=useRef<{from:string;to:string}>(undefined);
   const previousRoute=useRef('');
   const historyNavigation=useRef(false);
+  const [revealRequested,setRevealRequested]=useState(false);
+  useEffect(()=>{
+    const requestReveal=()=>setRevealRequested(true);
+    if(window.scrollY>0)requestReveal();
+    else window.addEventListener('scroll',requestReveal,{once:true,passive:true});
+    return ()=>window.removeEventListener('scroll',requestReveal);
+  },[]);
   useLayoutEffect(()=>{
     const root=document.querySelector('[data-rml-public]');
     const browser=window as RuntimeWindow;
     const route=pathname+'?'+query;
-    if(browser.rmlMountScrollReveal)browser.rmlMountScrollReveal(route);
-    else if(typeof IntersectionObserver==='function'&&typeof Element.prototype.animate==='function'&&
-      CSS.supports('translate','0 40px')&&!document.getElementById('rml-scroll-reveal-fallback')){
-      // Next.js can insert the layout's head as inert markup on a streamed error page.
-      const script=document.createElement('script');
-      script.id='rml-scroll-reveal-fallback';
-      script.src='/scroll-reveal.js';
-      script.async=true;
-      document.head.appendChild(script);
-    }
+    browser.rmlMountScrollReveal?.(route);
     if(!root){
       previousRoute.current='';
       pending.current=undefined;
@@ -163,7 +160,10 @@ export function PublicNavigationController(){
       root.removeEventListener('focusin',prefetch);
     };
   },[pathname,query,router]);
-  return null;
+  if(!revealRequested)return null;
+  return <Script src="/scroll-reveal.js" strategy="afterInteractive" onReady={()=>{
+    (window as RuntimeWindow).rmlMountScrollReveal?.(location.pathname+'?'+new URLSearchParams(location.search).toString());
+  }}/>;
 }
 
 export function PublicPageRuntime({detail,routeKey}:{detail:boolean;routeKey:string}){

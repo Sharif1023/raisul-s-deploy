@@ -1,16 +1,18 @@
-import { functionRuntime } from './lib/deployment';
+import { randomBytes } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
-import { adminEntrySchema, defaultAdminEntry, reservedEntryPaths, resolveAdminEntry } from './lib/admin-entry';
+import { adminEntrySchema, defaultAdminEntry, reservedEntryPaths } from './lib/admin-entry';
+import { adminEntryStatus } from './lib/server-admin-entry';
 
 export async function proxy(request:NextRequest) {
+  if (request.nextUrl.pathname==='/admin/canvas' || request.nextUrl.pathname.startsWith('/admin/access/')) return administrationPage(request);
   const entry=request.nextUrl.pathname.slice(1).replace(/\/$/,'');
   if (reservedEntryPaths.has(entry)||!adminEntrySchema.safeParse(entry).success) return NextResponse.next();
   const match=await adminEntryStatus(entry);
   if (match===204) {
-    if (entry===defaultAdminEntry) return NextResponse.next();
+    if (entry===defaultAdminEntry) return administrationPage(request);
     const destination=request.nextUrl.clone();
-    destination.pathname='/'+defaultAdminEntry;
-    return NextResponse.rewrite(destination, { headers:{'Cache-Control':'private, no-store'} });
+    destination.pathname='/admin/access/'+entry;
+    return administrationPage(request,destination);
   }
   if (entry===defaultAdminEntry) {
     const unavailable=match>=500;
@@ -21,18 +23,31 @@ export async function proxy(request:NextRequest) {
   return NextResponse.next();
 }
 
-async function adminEntryStatus(entry:string) {
-  try {
-    if (functionRuntime) {
-      const {rows}=await import('./server/db');
-      const [setting]=await rows<{login_slug:string}>('SELECT login_slug FROM admin_settings WHERE id=1');
-      return entry===resolveAdminEntry(setting?.login_slug)?204:404;
-    }
-    const api=process.env.INTERNAL_API_URL||`http://127.0.0.1:${process.env.API_PORT||'4000'}`;
-    return (await fetch(api+'/internal/admin-entry/'+entry,{
-      cache:'no-store',signal:AbortSignal.timeout(2000),
-    })).status;
-  } catch { return 503; }
+function administrationPage(request:NextRequest,destination?:URL) {
+  const headers=new Headers({
+    'Cache-Control':'private, no-store',
+    'X-Robots-Tag':'noindex',
+  });
+  const requestHeaders=new Headers(request.headers);
+  if (process.env.NODE_ENV==='production') {
+    const nonce=randomBytes(16).toString('base64');
+    const policy=[
+      "default-src 'self'",
+      `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
+      "script-src-attr 'none'",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' https: http: data: blob:",
+      "media-src 'self' https: http: blob:",
+      "object-src 'none'",
+      "base-uri 'none'",
+      "form-action 'self'",
+      "frame-ancestors 'self'",
+    ].join('; ');
+    requestHeaders.set('Content-Security-Policy',policy);
+    headers.set('Content-Security-Policy',policy);
+  }
+  const options={request:{headers:requestHeaders},headers};
+  return destination?NextResponse.rewrite(destination,options):NextResponse.next(options);
 }
 
-export const config = { matcher:'/:entry([a-z0-9-]+)' };
+export const config = { matcher:['/:entry([a-z0-9-]+)','/admin/canvas','/admin/access/:entry'] };

@@ -108,9 +108,18 @@ test('admin authentication protections run against a disposable schema',{timeout
   });
 
   await t.test('enrolled sign-in fails closed without key, and recovery and account changes are audited',async()=>{
-    delete process.env.SECURITY_TOTP_KEY;
-    try {assert.equal((await login()).status,503);}
-    finally {process.env.SECURITY_TOTP_KEY=secretKey;}
+    try {
+      for(const [key,configurationError] of [
+        [undefined,'missing-key'], ['not a Base64 key','invalid-key'], [randomBytes(32).toString('base64'),'key-mismatch'],
+      ] as const) {
+        if(key===undefined)delete process.env.SECURITY_TOTP_KEY;
+        else process.env.SECURITY_TOTP_KEY=key;
+        const status=await request('/2fa',undefined,{cookie:session});
+        assert.equal(status.status,200);
+        assert.deepEqual(await status.json(),{enabled:true,configured:false,configurationError});
+        assert.equal((await login()).status,503);
+      }
+    } finally {process.env.SECURITY_TOTP_KEY=secretKey;}
     const options={ip:'198.51.100.49',ua:'Mozilla/5.0 (Android 15; Mobile) Firefox/140.0'};
     const challenge=await issueChallenge(testAccount.email,options);
     const challengeResponse=await request('/login/2fa',{challenge,code:recovery[0]},options);

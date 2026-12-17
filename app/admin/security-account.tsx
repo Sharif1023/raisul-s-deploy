@@ -4,6 +4,12 @@ import type { User } from '../../lib/site';
 import { api, useResource } from './api';
 
 type Setup = { secret:string; qrCode:string };
+type FactorStatus = {enabled:boolean;configured:boolean;configurationError?:'missing-key'|'invalid-key'|'key-mismatch'};
+const configurationMessages = {
+  'missing-key':'Set SECURITY_TOTP_KEY in the server environment and redeploy or restart the site.',
+  'invalid-key':'SECURITY_TOTP_KEY must be a Base64 encryption key. Correct the environment variable and redeploy or restart the site.',
+  'key-mismatch':'Restore the original SECURITY_TOTP_KEY used to enroll this account, then redeploy or restart the site.',
+};
 export function VerificationCodeField({recovery=false,focus=false}:{recovery?:boolean;focus?:boolean}) {
   return <label>{recovery?'Authenticator or recovery code':'Authenticator code'}
     <input name="code" inputMode={recovery?'text':'numeric'} autoComplete="one-time-code"
@@ -14,7 +20,7 @@ export function VerificationCodeField({recovery=false,focus=false}:{recovery?:bo
 export function SecurityAccount({unsavedChanges,user,onUserChange,onFactorChange}:{
   unsavedChanges:boolean;user:User;onUserChange:(user:User)=>void;onFactorChange:(enabled:boolean)=>void;
 }) {
-  const {value,error:loadError,refresh}=useResource<{enabled:boolean;configured:boolean}>('/2fa');
+  const {value,setValue,error:loadError,pending,refresh}=useResource<FactorStatus>('/2fa');
   const [setup,setSetup]=useState<Setup|null>(null);
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
@@ -35,7 +41,7 @@ export function SecurityAccount({unsavedChanges,user,onUserChange,onFactorChange
   useEffect(()=>{if(value)onFactorChange(value.enabled);},[value,onFactorChange]);
   async function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if(busy||unsavedChanges||!value?.configured)return;
+    if(busy||pending||unsavedChanges||!value?.configured)return;
     const form=event.currentTarget;
     const formData=new FormData(form);
     const password=String(formData.get('password')||'');
@@ -45,10 +51,9 @@ export function SecurityAccount({unsavedChanges,user,onUserChange,onFactorChange
       if(enabled||setup) {
         const result=await api<{enabled:boolean;recoveryCodes?:string[]}>('/2fa/'+(enabled?'disable':'enable'),'POST',{password,code});
         setSetup(null);
-        setRecoveryCodes(result?.recoveryCodes||[]);
-        onFactorChange(!enabled);
-        setMessage(enabled?'Two-factor authentication has been turned off.':'Two-factor authentication is enabled.');
-        refresh();
+        setRecoveryCodes(result.recoveryCodes||[]);
+        setValue({enabled:result.enabled,configured:true});
+        setMessage(result.enabled?'Two-factor authentication is enabled. Use a fresh code for your next sign-in.':'Two-factor authentication has been turned off.');
       } else {
         setSetup(await api<Setup>('/2fa/setup','POST',{password}));
       }
@@ -64,9 +69,11 @@ export function SecurityAccount({unsavedChanges,user,onUserChange,onFactorChange
     <div className="rml-head"><h2 id="rml-2fa-title">Two-factor authentication</h2>
       {value&&<span className="rml-status-pill" data-state={enabled?'live':'draft'}>{enabled?'Enabled':'Off'}</span>}
     </div>
-    {loadError&&<p role="alert" className="rml-error">{loadError}</p>}
-    {!value&&!loadError&&<p role="status">Loading two-factor settings…</p>}
-    {value&&!value.configured&&<p className="rml-muted">Authenticator setup is unavailable until the server has a security encryption key.</p>}
+    {loadError&&<div className="rml-actions"><p role="alert" className="rml-error">{loadError}</p>
+      <button type="button" onClick={refresh}>Retry</button>
+    </div>}
+    {!value&&pending&&<p role="status">Loading two-factor settings…</p>}
+    {value&&!value.configured&&<p role="alert" className="rml-error">{configurationMessages[value.configurationError??'missing-key']}</p>}
     {value?.configured&&<form className="rml-stack" onSubmit={submit}>
       {!setup&&<p className="rml-muted">{enabled?'Enter your password and an authenticator or recovery code to turn off 2FA. You can then set up a new authenticator.':'Use an authenticator app to add a one-time code to your sign-in.'}</p>}
       {setup&&<div className="rml-field rml-stack">
@@ -79,7 +86,7 @@ export function SecurityAccount({unsavedChanges,user,onUserChange,onFactorChange
       {(setup||enabled)&&<VerificationCodeField recovery={enabled}/>}
       {unsavedChanges&&<p className="rml-muted">Save your website draft before changing sign-in settings.</p>}
       <div className="rml-actions">
-        <button type="submit" className={enabled?'rml-danger':'rml-primary'} disabled={busy||unsavedChanges}>
+        <button type="submit" className={enabled?'rml-danger':'rml-primary'} disabled={busy||pending||unsavedChanges}>
           {busy?'Working…':enabled?'Turn off 2FA':setup?'Confirm and enable':'Set up authenticator'}
         </button>
         {setup&&<button type="button" disabled={busy} onClick={()=>{setSetup(null);setError('');}}>Cancel setup</button>}

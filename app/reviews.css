@@ -13,9 +13,8 @@
 .rml-review-card:only-child { grid-column:1/-1; }
 .rml-reviews-gallery>.rml-review-card:only-child { max-width:640px; }
 .rml-review-card[data-review-hidden] { opacity:.52; }
-.rml-review-meta,.rml-review-rating { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
-.rml-review-meta { justify-content:space-between; gap:8px; }
-.rml-review-rating { color:rgb(var(--brand-rgb)); }
+.rml-review-meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+.rml-review-rating { color:rgb(var(--brand-rgb)); font:16px/1 system-ui,sans-serif; letter-spacing:2px; white-space:nowrap; }
 .rml-review-sample { padding:3px 6px; border-radius:5px; background:rgb(var(--tint-rgb)); color:rgb(var(--body-strong-rgb)); font-size:.78rem; }
 .rml-review-card blockquote { margin:0; color:rgb(var(--body-rgb)); line-height:1.65; }
 .rml-review-byline { display:flex; align-items:center; gap:9px; margin-top:auto; }

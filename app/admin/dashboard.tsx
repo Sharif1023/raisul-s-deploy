@@ -49,7 +49,9 @@ function Login({onLogin,notice}:{onLogin:(user:User)=>void;notice:string}) {
   const [busy,setBusy]=useState(false);
   const [challenge,setChallenge]=useState('');
   async function submit(event:FormEvent<HTMLFormElement>) {
-    event.preventDefault();const form=event.currentTarget;const data=new FormData(form);setBusy(true);setError('');
+    event.preventDefault();
+    if(busy)return;
+    const form=event.currentTarget;const data=new FormData(form);setBusy(true);setError('');
     try {
       if(challenge) {
         const {user}=await api<{user:User}>('/login/2fa','POST',{challenge,code:String(data.get('code')||'')});

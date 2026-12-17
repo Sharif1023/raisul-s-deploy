@@ -1,5 +1,5 @@
 import { cache } from 'react';
-import { functionRuntime,siteOrigin } from './deployment';
+import { functionRuntime,secureSite,siteOrigin } from './deployment';
 import { adminSessionCookieName } from './admin-entry';
 import { can,draftPermissions } from './permissions';
 import { initialSite, withSiteDefaults, type Site } from './site';
@@ -25,7 +25,7 @@ export async function draftSite(cookieJar:{toString():string;get(name:string):{v
   try {
     if (functionRuntime) {
       const { sessionUser }=await import('../server/security');
-      const token=cookieJar.get(adminSessionCookieName(siteOrigin().startsWith('https:')))?.value;
+      const token=cookieJar.get(adminSessionCookieName(secureSite()))?.value;
       const user=await sessionUser(token);
       if (!user) return {status:401};
       if (!can(user,...draftPermissions)) return {status:403};

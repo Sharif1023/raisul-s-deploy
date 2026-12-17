@@ -109,6 +109,9 @@ function ArticleGrid({page,posts,links,filters,editing}:{page:Site['blog'];posts
               {!post.published&&<span className="rml-blog-draft">Draft</span>}
             </p>}
           </div>
+          {post.excerpt&&<p className="rml-blog-card-excerpt" data-editor-fields={editing?`posts.${index}.excerpt`:undefined}>
+            <ArticleExcerpt post={post}/>
+          </p>}
         </div>
       </article>;
     })}</div>:<div className="rml-blog-empty" data-editor-fields={editing?'emptyTitle emptyBody':undefined}>

@@ -14,7 +14,7 @@ import { adminEntrySchema, resolveAdminEntry } from '../lib/admin-entry';
 import { bookingAnswersSchema, bookingTimeZone, snapshotBookingAnswers, validBookingPhone, visitorTimeZoneSchema, type BookingAnswer } from '../lib/contact';
 import { mediaUploadRouter,serveMedia } from './media';
 import { HttpError } from './http-error';
-import { functionRuntime, siteOrigin, vercelRuntime } from '../lib/deployment';
+import { functionRuntime, secureSite, vercelRuntime } from '../lib/deployment';
 import { readState,published,invalidatePublished } from './site-state';
 import { consultationSlots, mysqlSlot } from './booking';
 import { bookingEmailRouter, bookingEmailRouting, managedEmailStatus } from './booking-email-settings';
@@ -149,7 +149,7 @@ export function createApp({verifyGmail=verifyGmailConnection,bookingSmtp}:{
   app.disable('x-powered-by');
   if (vercelRuntime) app.set('trust proxy',1);
   else if (process.env.TRUSTED_CLIENT_IP_HEADER) app.set('trust proxy','loopback');
-  app.use(helmet({ contentSecurityPolicy: false, strictTransportSecurity: siteOrigin().startsWith('https:') ? undefined : false }));
+  app.use(helmet({ contentSecurityPolicy: false, strictTransportSecurity: secureSite() ? undefined : false }));
   app.use(securityRequestMonitor);
   app.post('/api/webhooks/resend',limit(600,60000),express.raw({type:'application/json',limit:'64kb',inflate:false}),async (req,res)=>{
     const key=resendWebhookKey();
