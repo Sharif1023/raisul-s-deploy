@@ -341,3 +341,33 @@
   .rml-calendar-grid > * { min-height: 34px; }
   .rml-booking .rml-booking-actions > button { flex: 1 1 auto; justify-content: center; }
 }
+
+/* BEGIN CONTACT ACTIONS */
+
+.rml-contact-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 14px;
+}
+
+.rml-contact-actions > .rml-booking-whatsapp,
+.rml-contact-channels > .rml-booking-whatsapp {
+    margin: 0;
+}
+
+.rml-booking-summary .rml-contact-actions + .rml-contact-prompt {
+    margin: 12px 0 0;
+}
+
+.rml-booking > .rml-booking-paused {
+    margin: 0 0 14px;
+}
+
+/* END CONTACT ACTIONS */
+
+/* Hide consultation separator */
+.rml-contact .rml-contact-prompt {
+    display: none !important;
+}

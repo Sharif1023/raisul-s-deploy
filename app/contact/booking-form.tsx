@@ -130,10 +130,10 @@ export function BookingForm({channels,services,questions=initialBookingQuestions
   }
 
   if (confirmed) return <div ref={panel} tabIndex={-1} className="rml-booking"><BookingReceiptView receipt={confirmed}/></div>;
-  if (!enabled) return <>
+  if (!enabled) return <div className="rml-booking" ref={panel} tabIndex={-1}>
     <p className="rml-booking-paused">Online enquiries are paused. Use WhatsApp or email to get in touch.</p>
     {contactAction}
-  </>;
+  </div>;
   return <div className="rml-booking" ref={panel} tabIndex={-1}>
     <div className="rml-booking-summary">
       {avatar&&<img src={avatar} width={58} height={58} alt="" decoding="async" referrerPolicy="no-referrer"/>}

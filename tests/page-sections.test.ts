@@ -75,6 +75,31 @@ test('About, Contact and every service honor independent section settings withou
   }
 });
 
+test('Contact embeds direct channels in the consultation card without duplicate links',()=>{
+  const site=structuredClone(initialSite);
+  site.fields['shared.whatsapp']='https://wa.me/12025550123';
+  site.consultation.online=true;
+
+  const main=()=>renderToStaticMarkup(createElement(ContactView,{site})).match(/<main id="contact-main"[\s\S]*?<\/main>/)?.[0]??'';
+
+  const html=main();
+
+  assert.doesNotMatch(html,/data-page-section="channels"|rml-contact-channels-inline/);
+  assert.equal((html.match(/class="rml-wa-card rml-booking-whatsapp"/g)||[]).length,1);
+  assert.equal((html.match(/Email me directly/g)||[]).length,1);
+
+  assert.ok(html.indexOf('rml-contact-actions')>html.indexOf('rml-booking-summary'));
+  assert.ok(html.indexOf('rml-contact-actions')<html.indexOf('Consultation progress'));
+
+  site.consultation.online=false;
+  assert.match(main(),/rml-booking-paused[\s\S]*rml-contact-actions[\s\S]*Email me directly/);
+
+  site.contactPage.sectionOrder=site.contactPage.sectionOrder.map(item=>item.id==='booking'?{...item,enabled:false}:item);
+
+  assert.match(main(),/data-page-section="channels"/);
+  assert.doesNotMatch(main(),/rml-contact-actions/);
+});
+
 test('Contact booking shares the floating WhatsApp card without requiring the floating control',()=>{
   const site=structuredClone(initialSite);
   site.contactPage.sectionOrder=site.contactPage.sectionOrder.map((item)=>item.id==='channels'?{...item,enabled:false}:item);
