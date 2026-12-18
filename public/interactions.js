@@ -801,6 +801,64 @@
           syncAutoplay();
         });
       });
+
+
+      /* Click neighboring project */
+
+      listen(carousel, 'click', (event) => {
+
+        if (event.button !== 0 || event.detail === 0) return;
+
+        const containsPoint = (slide) => {
+          if (!slide) return false;
+
+          const rect = slide.getBoundingClientRect();
+
+          return event.clientX >= rect.left &&
+                 event.clientX <= rect.right &&
+                 event.clientY >= rect.top &&
+                 event.clientY <= rect.bottom;
+        };
+
+        // Preserve active card links and buttons
+
+        if (
+          originals[logicalIndex]?.contains(event.target) ||
+          containsPoint(slides[position])
+        ) return;
+
+        const clicked = slides.findIndex(containsPoint);
+
+        if (clicked < 0) return;
+
+        const next = Number(
+          slides[clicked].dataset.capIndex
+        );
+
+        if (
+          !Number.isInteger(next) ||
+          next === logicalIndex
+        ) return;
+
+        event.preventDefault();
+
+        if (Math.abs(clicked - position) === 1) {
+
+          move(
+            logicalIndex + (clicked > position ? 1 : -1),
+            true
+          );
+
+        } else {
+
+          move(next);
+
+        }
+
+        syncAutoplay();
+
+      });
+
       listen(carousel, 'keydown', (event) => {
         if (event.target !== carousel) return;
         if (event.key === 'ArrowRight') move(logicalIndex + 1, true);
@@ -855,7 +913,7 @@
       const updateMotion = () => {
         finish();
         const timing = section.querySelector('.cap-timing');
-        if (timing) timing.textContent = reducedMotion.matches ? 'USE THE PROJECT BUTTONS' : `CHANGES EVERY ${autoplayDelay / 1000} SECONDS`;
+        if (timing) timing.hidden = true;
         const label = section.querySelector('.cap-auto-label');
         if (label) [...label.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim()).forEach((node) => {
           node.textContent = reducedMotion.matches ? ' MANUAL SHOWCASE ' : ' AUTOMATIC SHOWCASE ';

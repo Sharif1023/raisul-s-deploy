@@ -177,7 +177,8 @@ try {
     SITE_ORIGIN:'http://localhost:3000',SECURITY_TOTP_KEY:randomBytes(32).toString('base64'),
   });
   const home=await (await expected('/',200,'GET',undefined,cloud)).text();
-  assert.match(home,/<form\b[^>]*id="consultationForm"[^>]*action="\/api\/enquiries"/);
+  assert.doesNotMatch(home,/id="consultationForm"/);
+  assert.match(home,/href="\/contact"/);
   assert.doesNotMatch(home,/<form\b[^>]*action="mailto:/i);
   await expected(enquiryEndpoint,403,'POST',data,{...cloud,origin:'https://outside.example'});
   await expected(enquiryEndpoint,202,'POST',{...data,id:randomUUID()},cloud);

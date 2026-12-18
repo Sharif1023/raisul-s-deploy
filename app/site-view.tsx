@@ -15,7 +15,7 @@ import { isServiceSlug, serviceSlugs, type ServiceSlug } from '../lib/service-mo
 import { ServiceMenu } from './service-menu';
 import { MarketingCalculatorMenu } from './marketing-calculator-menu';
 import { calculatorPath, type CalculatorKind } from '../lib/marketing-calculator';
-import { WhatsAppCard, WhatsAppContactLink } from './whatsapp';
+import { WhatsAppCard } from './whatsapp';
 import { PageArrow,PageBackdrop } from './detail-page';
 import { HeroHeading } from './hero-heading';
 import { HomeIntroVideo } from './home-intro-video';
@@ -26,6 +26,13 @@ import { AboutAiLinks } from './about/ai-links';
 type TextNode = [value: string, field: string | null];
 type Node = { tag: string; attrs: Record<string,string>; fields: Record<string,string>; children: (TextNode | Node)[]; section?: string };
 const tree = design.tree as unknown as Node[];
+
+const removedHomeSections = new Set([
+    'services',
+    'about',
+    'previous-work',
+    'contact'
+]);
 const tags: Record<string,string> = { fecolormatrix:'feColorMatrix', lineargradient:'linearGradient', radialgradient:'radialGradient', clippath:'clipPath' };
 const names: Record<string,string> = {
   class:'className', for:'htmlFor', tabindex:'tabIndex', maxlength:'maxLength', minlength:'minLength', inputmode:'inputMode',
@@ -58,6 +65,11 @@ type RenderOptions = { preview: boolean; service?: ServiceSlug; contactPage?:boo
 function renderNode(node: Node, site: Site, key: string, options:RenderOptions): ReactNode {
   const {preview,service,contactPage,aboutPage,blogPage,caseStudiesPage,calculatorPage,editing,heroStats}=options;
   const detailPage=service||contactPage||aboutPage||blogPage||caseStudiesPage||calculatorPage;
+  if (
+      node.section &&
+      removedHomeSections.has(node.section)
+    ) return null;
+
   const classes=node.attrs.class?.split(' ')??[];
   if (classes.some((name)=>['theme-picker','floating-note','vertical-caption','portrait-blob','portrait-ring'].includes(name))) return null;
   if (classes.includes('eyebrow')&&node.children.some((child)=>Array.isArray(child)&&child[1]===homeHeroEyebrowField)) return null;
@@ -96,7 +108,9 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
   const isContactNavigation = isSiteNavigation && node.attrs.href==='#contact';
   const isAboutNavigation = isSiteNavigation && node.attrs.href==='#about';
   const isCaseStudiesNavigation = isSiteNavigation && node.attrs.href==='#work';
-  if (isContactNavigation && props.href==='#contact') props.href='/contact';
+  if (props.href==='#contact'||props.href==='/#contact') props.href='/contact';
+  if (props.href==='#about'||props.href==='/#about') props.href='/about';
+  if (props.href==='#previous-work'||props.href==='/#previous-work') props.href=caseStudiesPath;
   if (isAboutNavigation && props.href==='#about') props.href='/about';
   const caseLink=linkGroup&&props.href===node.attrs.href?caseStudiesHomeDestination(site.caseStudiesPage,linkGroup,node.attrs.href):undefined;
   if (caseLink) {
@@ -196,6 +210,16 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
     const trailing = original.match(/\s*$/)?.[0] || '';
     return leading + value + trailing;
   });
+  if(node.section==='my-services') {
+    children.unshift(
+      <span
+        key="services-anchor"
+        id="services"
+        style={{display:'block',height:0}}
+      />
+    );
+  }
+
   if(node.section==='home') {
     props.className=`${props.className} rml-page-surface rml-page-surface-fade`;
     children.unshift(<PageBackdrop key="home-backdrop"/>);
@@ -204,14 +228,53 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
     <circle className="rml-scroll-ring-track" cx="28" cy="28" r="25"/><circle className="rml-scroll-ring-value" pathLength="1" cx="28" cy="28" r="25"/>
   </svg>);
   if(props.id==='year')children.push(new Date().getUTCFullYear());
+
+  if (!detailPage && classes.includes('hero-copy')) {
+
+    const actionsIndex = node.children.findIndex(child =>
+      !Array.isArray(child) &&
+      child.attrs.class?.split(/\s+/).includes('hero-actions')
+    );
+
+    if (actionsIndex >= 0) {
+
+      children.splice(
+        actionsIndex + 1,
+        0,
+
+        <div
+          key="hero-ai-links"
+          className="rml-home-hero-ai"
+        >
+          <AboutAiLinks hero
+            page={site.aboutPage}
+            editing={!!editing}
+          />
+        </div>
+      );
+    }
+  }
+
   if(classes.includes('hero-grid')&&heroStats)children.push(heroStats);
+  if (classes.includes('why-grid')) {
+    const cardPositions = node.children.flatMap((child,index)=>
+      !Array.isArray(child)&&child.tag==='article'?[index]:[]
+    );
+
+    if (cardPositions.length===5) {
+      const cards = cardPositions.map(index=>children[index]);
+
+      [1,2,0,3,4].forEach((card,index)=>{
+        children[cardPositions[index]]=cards[card];
+      });
+    }
+  }
+
   if(node.section==='why-me') {
     const read=(id:string)=>site.fields[id]??fields[id].value;
     const advantageImage=read('home.why-me.image');
     const advantageAlt=read('home.why-me.alt');
     const defaultAdvantagePortrait=advantageImage==='/assets/images/portrait.png';
-    const whatsapp={...site.contactPage.whatsapp,avatar:homeHeroProfileImage(site)};
-    const whatsappHref=read('shared.whatsapp');
     const imageFields='home.why-me.image home.why-me.alt';
     return <section {...props} key={key}>
       <div className="rml-why-panel">
@@ -223,9 +286,7 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
               srcSet={defaultAdvantagePortrait?'/assets/optimized/portrait-320.webp 320w, /assets/optimized/portrait-480.webp 480w, /assets/optimized/portrait-640.webp 640w, /assets/optimized/portrait-960.webp 960w':undefined}
               sizes="(max-width: 860px) 86vw, 420px" alt={advantageAlt} width="960" height="960" loading="lazy" decoding="async"/>}
         </div>}
-        {whatsapp.visible&&whatsappHref&&<div className="rml-why-contact">
-          <WhatsAppContactLink settings={{...whatsapp,bookingTitle:whatsapp.title}} href={whatsappHref} editing={!!editing}/>
-        </div>}
+        
       </div>
     </section>;
   }
@@ -258,18 +319,17 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
     children.push(<a key="about-page" className="rml-home-about-link rml-page-button rml-page-button-soft" href="/about">
       {site.aboutPage.homeLinkLabel}<span className="rml-action-arrow"><PageArrow/></span>
     </a>);
-    children.push(<AboutAiLinks key="about-ai" page={site.aboutPage} editing={!!editing}/>);
   }
   const {homeLinkLabel,homeLinkHref}=site.caseStudiesPage;
-  if (classes.includes('section-heading')&&homeLinkLabel&&homeLinkHref&&safeLink(homeLinkHref)) {
+  if (classes.includes('section-heading')) {
     const actionIndex=node.children.findIndex((child)=>!Array.isArray(child)&&child.tag==='a'&&fields[child.fields.href]?.group==='work');
-    if (actionIndex>=0) children[actionIndex]=<div key="case-studies-actions" className="rml-home-work-actions">
-      {children[actionIndex]}
+    if (actionIndex>=0) children[actionIndex]=homeLinkLabel&&homeLinkHref&&safeLink(homeLinkHref)?<div key="case-studies-actions" className="rml-home-work-actions">
+      
       <a href={homeLinkHref} className="rml-page-button rml-page-button-primary" data-case-studies-link=""
         data-editor-area={editing?caseStudiesKey+':links':undefined} data-editor-fields={editing?'homeLinkLabel homeLinkHref':undefined}>
         {homeLinkLabel}<span className="rml-action-arrow"><PageArrow/></span>
       </a>
-    </div>;
+    </div>:null;
   }
   if (tag === 'main') {
     const ordered = new Map<string,ReactNode>();
@@ -278,8 +338,19 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
       if (!Array.isArray(child) && child.section) ordered.set(child.section, children[index]);
       else remaining.push(children[index]);
     });
-    const homeIndex=site.layout.findIndex((item)=>item.id==='home'&&item.enabled);
-    if(homeIndex>=0&&site.layout[homeIndex+1]?.id==='expertise'&&site.layout[homeIndex+1].enabled&&
+    const homeLayout = [...site.layout];
+    const heroPosition = homeLayout.findIndex(item=>item.id==='home'&&item.enabled);
+    const advantagePosition = homeLayout.findIndex(item=>item.id==='why-me');
+
+    if (heroPosition>=0 && advantagePosition>=0) {
+      const [advantage] = homeLayout.splice(advantagePosition,1);
+      const hero = homeLayout.findIndex(item=>item.id==='home');
+      const next = homeLayout[hero+1]?.id==='expertise' ? hero+2 : hero+1;
+      homeLayout.splice(next,0,advantage);
+    }
+
+    const homeIndex=homeLayout.findIndex((item)=>item.id==='home'&&item.enabled);
+    if(homeIndex>=0&&homeLayout[homeIndex+1]?.id==='expertise'&&homeLayout[homeIndex+1].enabled&&
       !site.blocks.some((block)=>block.enabled&&block.after==='home')) {
       const home=node.children.find((child):child is Node=>!Array.isArray(child)&&child.section==='home');
       if(home&&ordered.has('expertise')){
@@ -288,11 +359,60 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
       }
     }
     if(site.layout.find((item)=>item.id==='reviews')?.enabled) ordered.set('reviews',<ReviewsView key="reviews" reviews={site.reviews} editing={!!editing}/>);
-    children = [...remaining, ...site.layout.flatMap(({id}) => [
+    children = [...remaining, ...homeLayout.flatMap(({id}) => [
       ordered.get(id),
       ...site.blocks.filter((block) => block.enabled && block.after === id).map((block) => <Block block={block} key={block.id} editing={editing}/>),
     ])];
   }
+
+  if (tag === 'main' && !detailPage) {
+
+    const {
+      ctaTitle,
+      ctaBody,
+      ctaLabel,
+      ctaHref
+    } = site.aboutPage;
+
+    children.push(
+      <section
+        key="home-growth-cta"
+        id="home-growth-cta"
+        aria-labelledby="home-growth-title"
+      >
+        <div className="rml-home-growth-card">
+
+          <div className="rml-home-growth-copy">
+
+            <h2 id="home-growth-title">
+              {ctaTitle}
+            </h2>
+
+            <p>{ctaBody}</p>
+
+          </div>
+
+          <a
+            href={
+              ctaHref && safeLink(ctaHref)
+                ? ctaHref
+                : '/contact'
+            }
+            className="rml-page-button rml-page-button-primary"
+          >
+            {ctaLabel}
+
+            <span className="rml-action-arrow">
+              <PageArrow/>
+            </span>
+
+          </a>
+
+        </div>
+      </section>
+    );
+  }
+
   if (tag === 'article' && options.featureCard) {
     return createElement(AnimatedFeatureCard, props as AnimatedFeatureCardProps, ...children);
   }

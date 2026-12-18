@@ -38,7 +38,8 @@ test('Home renders editable reviews once in layout order and respects visibility
   const render=()=>renderToStaticMarkup(createElement(SiteView,{site}));
   const html=render();
   assert.equal((html.match(/data-review-gallery=/g)||[]).length,1);
-  assert.ok(html.indexOf('id="reviews"')<html.indexOf('id="contact"'));
+  assert.ok(html.indexOf('id="why-me"')<html.indexOf('id="reviews"'));
+  assert.doesNotMatch(html,/id="contact"/);
   assert.equal((html.match(/data-review-card=/g)||[]).length,3);
   assert.equal((html.match(/class="rml-review-track"/g)||[]).length,2);
   assert.match(html,/class="rml-review-track" data-reverse="true"/);

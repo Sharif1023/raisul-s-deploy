@@ -11,12 +11,12 @@ import { BookingTimeZonePicker } from './booking-time-zone-picker';
 import { BookingReceiptView, type PublicBookingReceipt } from './booking-receipt';
 
 type Details={name:string;email:string;phone:string;website:string;service:string;channels:string[];honey:string};
-const stages=['Pick a time','Your details','Review & confirm'];
+const stages=['Details','Pick a time','Confirmed'];
 const emptyDetails:Details={name:'',email:'',phone:'',website:'',service:'',channels:[],honey:''};
 
-export function BookingForm({channels,services,questions=initialBookingQuestions,settings=initialBookingDetails,avatar='',enabled,success,preview,previewSlots=[],contactAction}:{
+export function BookingForm({channels,services,questions=initialBookingQuestions,settings=initialBookingDetails,avatar='',heading='',enabled,success,preview,previewSlots=[],contactAction}:{
   channels:string[];services:string[];questions?:BookingQuestion[];settings?:ContactPage['bookingDetails'];avatar?:string;
-  enabled:boolean;success:string;preview:boolean;previewSlots?:string[];contactAction?:ReactNode;
+  heading?:string;enabled:boolean;success:string;preview:boolean;previewSlots?:string[];contactAction?:ReactNode;
 }) {
   const [step,setStep]=useState(0);
   const [details,setDetails]=useState<Details>(emptyDetails);
@@ -50,7 +50,14 @@ export function BookingForm({channels,services,questions=initialBookingQuestions
   useEffect(()=>{
     if (previousStep.current===step) return;
     previousStep.current=step;
-    panel.current?.scrollIntoView({block:'start',behavior:'instant'});
+    panel.current?.scrollTo({top:0,behavior:'instant'});
+
+    if(window.matchMedia('(max-width:900px)').matches){
+      panel.current?.scrollIntoView({
+        block:'start',
+        behavior:'instant'
+      });
+    }
     panel.current?.focus({preventScroll:true});
   },[step]);
 
@@ -60,7 +67,7 @@ export function BookingForm({channels,services,questions=initialBookingQuestions
   },[days,slot]);
 
   useEffect(()=>{
-    if (step!==0||preview||!enabled) return;
+    if (step!==1||preview||!enabled) return;
     const controller=new AbortController();
     setLoading(true);setSlotError(false);
     void fetch('/api/consultations',{cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(30000)])}).then(async (response)=>{
@@ -76,8 +83,8 @@ export function BookingForm({channels,services,questions=initialBookingQuestions
     return ()=>controller.abort();
   },[step,preview,enabled,refresh]);
 
-  function continueToDetails(time:string|null) {
-    setSlot(time||'');setError('');setStep(1);
+  function continueToReview(time:string|null) {
+    setSlot(time||'');setError('');setStep(2);
   }
   function setAnswer(key:string,value:string|string[]) {
     setAnswers((current)=>({...current,[key]:value}));
@@ -100,7 +107,7 @@ export function BookingForm({channels,services,questions=initialBookingQuestions
       snapshot=snapshotBookingAnswers(questions,answers);
       address=bookingWebsite(details.website);
     } catch (error) {setError((error as Error).message||'Check your answers and website address.');return;}
-    if(step===1){setError('');setStep(2);return;}
+    if(step===0){setError('');setStep(1);return;}
     if(step!==2)return;
     setBusy(true);setError('');
     requestId.current ||= crypto.randomUUID();
@@ -114,7 +121,7 @@ export function BookingForm({channels,services,questions=initialBookingQuestions
       });
       const result=await response.json().catch(()=>null);
       if (!response.ok) {
-        if(response.status===409){setRefresh((value)=>value+1);setStep(0);}
+        if(response.status===409){setSlot('');setRefresh((value)=>value+1);setStep(1);}
         throw new Error(result?.error||('Booking request failed ('+response.status+'). Please try again.'));
       }
       if (!result || typeof result!=='object' || !('slot' in result)) {
@@ -125,35 +132,117 @@ export function BookingForm({channels,services,questions=initialBookingQuestions
       document.dispatchEvent(new Event('rml:consultation-completed'));
       try {
         sessionStorage.setItem('rml-booking-receipt',JSON.stringify(receipt));
-        location.assign('/contact/booking-confirmed');
       } catch {
-        setConfirmed(receipt);
-        setStep(3);
+        /* Confirmation remains available in this card. */
       }
+
+      setConfirmed(receipt);
+      setStep(3);
     } catch (error) {setError((error as Error).message||'Please try again.');}
     finally {setBusy(false);}
   }
 
-  if (confirmed) return <div ref={panel} tabIndex={-1} className="rml-booking"><BookingReceiptView receipt={confirmed}/></div>;
-  if (!enabled) return <div className="rml-booking" ref={panel} tabIndex={-1}>
-    <p className="rml-booking-paused">Online enquiries are paused. Use WhatsApp or email to get in touch.</p>
-    {contactAction}
-  </div>;
-  return <div className="rml-booking" ref={panel} tabIndex={-1}>
-    <div className="rml-booking-summary">
-      {avatar&&<img src={avatar} width={58} height={58} alt="" decoding="async" referrerPolicy="no-referrer"/>}
-      <div>
-        {settings.host&&<p className="rml-booking-host">{settings.host}</p>}
-        <h2>{settings.title}</h2>
-        <p>{settings.description}</p>
-        <ul className="rml-booking-meta"><li>30 minutes</li><li>{settings.meetingNote}</li></ul>
-        {contactAction}
-      </div>
-    </div>
-    <ol className="rml-booking-steps" aria-label="Consultation progress">{stages.map((stage,index)=>
-      <li key={stage} aria-current={index===step?'step':undefined} data-completed={index<step||undefined}><span>{index<step?'✓':index+1}</span>{stage}</li>)}</ol>
-    <progress value={step+1} max={stages.length} aria-label="Consultation form progress"/>
-    {step===0&&<section className="rml-booking-fields rml-booking-stage" aria-labelledby="rml-time-title">
+
+
+  const visibleStep = confirmed ? 2 : step===0 ? 0 : 1;
+
+  return (
+    <div className="rml-contact-split">
+
+      <aside className="rml-booking-summary rml-contact-static">
+
+        <h2>
+          {heading || settings.title}
+        </h2>
+
+        {heading&&heading!==settings.title&&(
+          <p className="rml-contact-subtitle">
+            {settings.title}
+          </p>
+        )}
+
+        <p className="rml-contact-description">
+          {settings.description}
+        </p>
+
+        <ul className="rml-booking-meta">
+          <li>30 minutes</li>
+          <li>{settings.meetingNote}</li>
+        </ul>
+
+        {(avatar||settings.host)&&(
+          <div className="rml-contact-host">
+
+            {avatar&&(
+              <img
+                src={avatar}
+                width={46}
+                height={46}
+                alt=""
+                decoding="async"
+                referrerPolicy="no-referrer"
+              />
+            )}
+
+            {settings.host&&(
+              <strong>{settings.host}</strong>
+            )}
+
+          </div>
+        )}
+
+      </aside>
+
+      <div
+        className="rml-booking rml-contact-booking-card"
+        ref={panel}
+        tabIndex={-1}
+      >
+
+        {!enabled&&!confirmed?<>
+
+          <p className="rml-booking-paused">Online enquiries are paused. Use WhatsApp or email to get in touch.</p>
+
+          {contactAction}
+
+        </>:<>
+
+          {!confirmed&&contactAction}
+
+          <ol
+            className="rml-booking-steps"
+            aria-label="Consultation progress"
+          >
+            {stages.map((stage,index)=>(
+              <li
+                key={stage}
+                aria-current={
+                  index===visibleStep?'step':undefined
+                }
+                data-completed={
+                  index<visibleStep||undefined
+                }
+              >
+                <span>
+                  {index<visibleStep?'\u2713':index+1}
+                </span>
+
+                {stage}
+              </li>
+            ))}
+          </ol>
+
+          <progress
+            value={visibleStep+1}
+            max={stages.length}
+            aria-label="Consultation form progress"
+          />
+
+          {confirmed
+            ? <BookingReceiptView receipt={confirmed}/>
+            : <>
+
+    {step===1&&<section className="rml-booking-fields rml-booking-stage" aria-labelledby="rml-time-title">
       <div><h3 id="rml-time-title">{settings.calendarHeading}</h3><p>Choose an available day and time in your time zone.</p></div>
       <div className="rml-booking-zone-row">
         <BookingTimeZonePicker value={timeZone} onChange={setTimeZone}/>
@@ -174,20 +263,47 @@ export function BookingForm({channels,services,questions=initialBookingQuestions
       </div>}
       {slot&&<p className="rml-booking-time-review"><strong>Your time: {formatBookingDateTime(slot,timeZone,hour12)}</strong></p>}
       <div className="rml-booking-actions">
-        <button type="button" className="rml-page-button rml-page-button-soft" onClick={()=>continueToDetails(null)}>Continue without booking</button>
-        {!!days.length&&<button type="button" disabled={loading||!slot} className="rml-page-button rml-page-button-primary" onClick={()=>continueToDetails(slot)}>Continue to your details<span className="rml-action-arrow"><PageArrow/></span></button>}
+        <button
+          type="button"
+          className="rml-page-button"
+          onClick={()=>{setStep(0);setError('');}}
+        >
+          Back to details
+        </button>
+
+        <button
+          type="button"
+          className="rml-page-button rml-page-button-soft"
+          onClick={()=>continueToReview(null)}
+        >
+          Continue without booking
+        </button>
+
+        {!!days.length&&<button
+          type="button"
+          disabled={loading||!slot||!timeZone}
+          className="rml-page-button rml-page-button-primary"
+          onClick={()=>continueToReview(slot)}
+        >
+          Continue to review
+          <span className="rml-action-arrow">
+            <PageArrow/>
+          </span>
+        </button>}
       </div>
     </section>}
-    {step===1&&<form onSubmit={submit} className="rml-booking-fields rml-booking-details rml-booking-stage">
+    {step===0&&<form onSubmit={submit} className="rml-booking-fields rml-booking-details rml-booking-stage">
       <div className="rml-booking-wide"><h3>{settings.detailsHeading}</h3><p>Share a little context so we can make the most of our conversation.</p>
         {slot&&<p className="rml-booking-time-review"><strong>{formatBookingDateTime(slot,timeZone,hour12)}</strong><br/>{timeZone.replaceAll('_',' ')} · 30 minutes</p>}
       </div>
-      <label>Name <span aria-hidden="true">*</span><input name="name" autoComplete="name" placeholder="Your name" minLength={2} maxLength={80} value={details.name} onChange={(event)=>update('name',event.target.value)} required/></label>
-      <label>Email <span aria-hidden="true">*</span><input name="email" type="email" autoComplete="email" placeholder="you@company.com" maxLength={120} value={details.email} onChange={(event)=>update('email',event.target.value)} required/></label>
-      <label>{settings.phoneLabel} {settings.requirePhone?<span aria-hidden="true">*</span>:<small>(optional)</small>}
-        <input name="phone" type="tel" autoComplete="tel" placeholder="Phone number with country code" maxLength={50} value={details.phone} onChange={(event)=>update('phone',event.target.value)} required={settings.requirePhone}/>
+      <label className="rml-contact-core-field"><span className="rml-contact-field-title">Name <span aria-hidden="true">*</span></span>
+        <input name="name" autoComplete="name" placeholder="Your name" minLength={2} maxLength={80} value={details.name} onChange={(event)=>update('name',event.target.value)} required/></label>
+      <label className="rml-contact-core-field"><span className="rml-contact-field-title">Email <span aria-hidden="true">*</span></span>
+        <input name="email" type="email" autoComplete="email" placeholder="you@company.com" maxLength={120} value={details.email} onChange={(event)=>update('email',event.target.value)} required/></label>
+      <label className="rml-contact-core-field"><span className="rml-contact-field-title">{settings.phoneLabel} {settings.requirePhone?<span aria-hidden="true">*</span>:null}</span>
+        <input name="phone" type="tel" autoComplete="tel" placeholder="+880 1XXXXXXXXX" maxLength={50} value={details.phone} onChange={(event)=>update('phone',event.target.value)} required={settings.requirePhone}/>
       </label>
-      <label>{settings.websiteLabel} <small>(optional)</small>
+      <label className="rml-contact-core-field"><span className="rml-contact-field-title">{settings.websiteLabel}</span>
         <input name="website" inputMode="url" autoComplete="url" placeholder="example.com" maxLength={500} value={details.website} onChange={(event)=>update('website',event.target.value)}/>
       </label>
       <fieldset className="rml-booking-channels rml-booking-wide"><legend>{settings.platformLabel} <span aria-hidden="true">*</span><small>Choose all that apply.</small></legend>
@@ -199,7 +315,7 @@ export function BookingForm({channels,services,questions=initialBookingQuestions
       {questions.map((question)=>{
         const entry=answers[question.id];
         const name='question-'+question.id;
-        const marker=question.required?<span aria-hidden="true">*</span>:<small>(optional)</small>;
+        const marker=question.required?<span aria-hidden="true">*</span>:null;
         if (question.type==='checkboxes') {
           const selected=Array.isArray(entry)?entry:[];
           return <fieldset className="rml-booking-channels rml-booking-wide" key={question.id}>
@@ -222,8 +338,7 @@ export function BookingForm({channels,services,questions=initialBookingQuestions
       <label hidden>Leave this empty<input name="company_url" autoComplete="off" tabIndex={-1} value={details.honey} onChange={(event)=>update('honey',event.target.value)}/></label>
       <p className="rml-booking-wide rml-booking-location-note">We may record an approximate location from your internet connection with your booking.</p>
       <div className="rml-booking-wide rml-booking-actions">
-        <button type="button" disabled={busy} className="rml-page-button" onClick={()=>{setStep(0);setError('');}}>Back to times</button>
-        <button type="submit" disabled={busy} className="rml-page-button rml-page-button-primary">Continue to review<span className="rml-action-arrow"><PageArrow/></span></button>
+        <button type="submit" disabled={busy} className="rml-page-button rml-page-button-primary">Next: Pick a time<span className="rml-action-arrow"><PageArrow/></span></button>
       </div>
       {preview&&<p className="rml-booking-wide">Draft preview · Submissions are disabled.</p>}
     </form>}
@@ -293,7 +408,7 @@ export function BookingForm({channels,services,questions=initialBookingQuestions
           disabled={busy}
           className="rml-page-button"
           onClick={()=>{setStep(1);setError('');}}>
-          Back to details
+          Back to times
         </button>
 
         <button
@@ -310,5 +425,10 @@ export function BookingForm({channels,services,questions=initialBookingQuestions
 
     </form>}
     {error&&<p className="rml-booking-error" role="alert">{error}</p>}
-  </div>;
+
+            </>}
+        </>}
+      </div>
+    </div>
+  );
 }

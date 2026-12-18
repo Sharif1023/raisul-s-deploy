@@ -219,7 +219,7 @@ export function MarketingCalculator({
     setMessage('');
   };
 
-  const copy = async () => {
+  const copy = async (asImage = false) => {
     if (!valid || revenue === null || base === null) return;
 
     const report = [
@@ -233,7 +233,30 @@ export function MarketingCalculator({
     ].join('\n');
 
     try {
-      await navigator.clipboard.writeText(report);
+      
+
+      
+    if (asImage) {
+
+        try {
+
+            await copyMarketingReportImage(report);
+
+            setMessage(
+                'Report image copied. Paste into your note.'
+            );
+
+        } catch {
+
+            setMessage(
+                'Image copy unavailable in this browser.'
+            );
+        }
+
+        return;
+    }
+
+    await copyExcelMarketingReport(report);
       setMessage('Results copied successfully.');
     } catch {
       setMessage('Clipboard unavailable. Please copy the results manually.');
@@ -412,14 +435,24 @@ export function MarketingCalculator({
           <span>{status}</span>
         </div>
 
+        <div className="rml-calc-copy-actions">
         <button
           type="button"
           className="rml-calc-button rml-calc-copy"
           disabled={!valid}
-          onClick={copy}
+          onClick={()=>copy()}
         >
           <Copy size={16}/> Copy Results
         </button>
+        <button
+          type="button"
+          className="rml-calc-button rml-calc-copy"
+          disabled={!valid}
+          onClick={()=>copy(true)}
+        >
+          <Copy size={16}/> Copy as Image
+        </button>
+      </div>
 
         <p className="rml-calc-message" role="status">
           {message}
@@ -428,3 +461,447 @@ export function MarketingCalculator({
     </div>
   );
 }
+
+
+async function copyExcelMarketingReport(report: string) {
+
+    const lines = report
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean);
+
+    const title = (lines[0] || 'Marketing Calculator').split('|')[0].trim().replace(/\s+REPORT$/i, '');
+
+    const currency = lines
+        .find(line => /^Currency:/i.test(line))
+        ?.match(/:\s*([A-Z]{3})\b/)?.[1] || '';
+
+    const symbols = currency
+        ? new Intl.NumberFormat('en-US', {
+            style: 'currency',
+            currency
+        })
+        .formatToParts(0)
+        .filter(part => part.type === 'currency')
+        .map(part => part.value)
+        : [];
+
+    const rows: string[][] = [
+        ['Metric', 'Value']
+    ];
+
+    for (const line of lines) {
+
+        const separator = line.indexOf(':');
+
+        if (separator < 0) continue;
+
+        const label = line.slice(0, separator).trim();
+
+        let value = line.slice(separator + 1).trim();
+
+        if (label !== 'Currency' && currency) {
+
+            let amount = value;
+            let monetary = false;
+
+            for (const token of [currency, ...symbols]) {
+
+                if (token && amount.includes(token)) {
+
+                    amount = amount.split(token).join('');
+                    monetary = true;
+
+                }
+            }
+
+            amount = amount
+                .replace(/\s/g, '')
+                .replace(/\u2212/g, '-');
+
+            if (
+                monetary &&
+                /^-?\d[\d,]*(?:\.\d+)?$/.test(amount)
+            ) {
+                value = amount + ' ' + currency;
+            }
+        }
+
+        rows.push([label, value]);
+    }
+
+    /* Excel-compatible clipboard data */
+
+    const excel = 
+    [
+        ((lines[0] || 'Marketing Calculator').split('|')[0].trim().replace(/\s+REPORT$/i, '').toUpperCase() + ' REPORT') + '\t',
+
+        "Raisul's Marketing Lab\t",
+
+        ...rows
+            .filter(row =>
+                !['Report', 'Brand'].includes(row[0])
+            )
+            .map(row =>
+                row.map(cell =>
+                    cell.replace(/[\t\r\n]+/g, ' ')
+                ).join('\t')
+            )
+
+    ].join('\r\n')
+;
+
+    /* Safe HTML formatting */
+
+    const escapeHtml = (value: string) =>
+        value
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+
+    const border =
+        'border:1px solid #94a3b8;padding:10px 14px;';
+
+    const tableRows = rows.map((row, index) => {
+
+        const header = index === 0;
+        const highlight = /^(ROAS|ROI)$/i.test(row[0]);
+
+        const background = header
+            ? '#e2e8f0'
+            : highlight
+                ? '#d1fae5'
+                : '#ffffff';
+
+        return '<tr>' + row.map((cell, column) => {
+
+            const tag = header ? 'th' : 'td';
+
+            return '<' + tag + ' style="' +
+                border +
+                'background-color:' + background + ';' +
+                'color:#0a1b3a;' +
+                'font-weight:' +
+                (header || highlight ? 'bold' : 'normal') +
+                ';text-align:' +
+                (column === 1 ? 'right' : 'left') +
+                ';">' +
+                escapeHtml(cell) +
+                '</' + tag + '>';
+
+        }).join('') + '</tr>';
+
+    }).join('');
+
+    const html =
+        '<table border="1" cellpadding="10" cellspacing="0" ' +
+        'style="border-collapse:collapse;' +
+        'font-family:Arial,sans-serif;' +
+        'font-size:14px;background:#ffffff;">' +
+
+        '<tr><th colspan="2" style="' +
+        border +
+        'background:#0a1b3a;color:#ffffff;' +
+        'font-size:18px;text-align:center;">' +
+
+        escapeHtml(title.toUpperCase()) +
+
+        ' REPORT</th></tr>' +
+
+        '<tr><td colspan="2" style="' +
+        border +
+        'background:#f1f5f9;color:#0a1b3a;' +
+        'text-align:center;">' +
+
+        "Raisul's Marketing Lab" +
+
+        '</td></tr>' +
+
+        tableRows +
+
+        '</table>';
+
+    /* Copy formatted table */
+
+    if (
+        typeof ClipboardItem !== 'undefined' &&
+        navigator.clipboard?.write
+    ) {
+        try {
+
+            await navigator.clipboard.write([
+
+                new ClipboardItem({
+
+                    'text/html': new Blob(
+                        [html],
+                        { type: 'text/html' }
+                    ),
+
+                    'text/plain': new Blob(
+                        [excel],
+                        { type: 'text/plain' }
+                    )
+
+                })
+
+            ]);
+
+            return;
+
+        } catch {
+            // Fallback to Excel-compatible text.
+        }
+    }
+
+    await navigator.clipboard.writeText(excel);
+}
+
+
+
+async function copyMarketingReportImage(report: string) {
+
+    const lines = report
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean);
+
+    const title = (
+        lines[0] || 'Marketing Calculator'
+    ).split('|')[0].trim().toUpperCase() + ' REPORT';
+
+    const currency = lines
+        .find(line => /^Currency:/i.test(line))
+        ?.split(':')[1]?.trim() || '';
+
+    const symbols = currency
+        ? new Intl.NumberFormat('en-US', {
+            style: 'currency',
+            currency
+        }).formatToParts(0)
+          .filter(p=>p.type==='currency')
+          .map(p=>p.value)
+        : [];
+
+    const rows: string[][] = [
+        ['Metric', 'Value']
+    ];
+
+    for (const line of lines.slice(1)) {
+
+        const i = line.indexOf(':');
+
+        if (i < 0) continue;
+
+        const label = line.slice(0,i).trim();
+
+        let value = line.slice(i+1).trim();
+
+        if (
+            currency &&
+            label.toLowerCase() !== 'currency'
+        ) {
+
+            let amount = value;
+            let monetary = false;
+
+            for (const token of [currency,...symbols]) {
+
+                if (token && amount.includes(token)) {
+
+                    amount = amount.split(token).join('');
+
+                    monetary = true;
+                }
+            }
+
+            amount = amount
+                .replace(/\s/g,'')
+                .replace(/\u2212/g,'-');
+
+            if (
+                monetary &&
+                /^-?\d[\d,]*(?:\.\d+)?$/.test(amount)
+            ) {
+                value = amount + ' ' + currency;
+            }
+        }
+
+        rows.push([label,value]);
+    }
+
+    /* Generate high-resolution canvas */
+
+    const canvas = document.createElement('canvas');
+
+    const context = canvas.getContext('2d');
+
+    if (!context) {
+        throw new Error('Canvas unavailable');
+    }
+
+    const ctx = context;
+
+    ctx.font = 'bold 16px Arial, sans-serif';
+
+    const left = Math.max(
+        260,
+        Math.ceil(
+            Math.max(
+                ...rows.map(row=>
+                    ctx.measureText(row[0]).width
+                )
+            )
+        ) + 36
+    );
+
+    const right = Math.max(
+        220,
+        Math.ceil(
+            Math.max(
+                ...rows.map(row=>
+                    ctx.measureText(row[1]).width
+                )
+            )
+        ) + 36
+    );
+
+    ctx.font = 'bold 21px Arial, sans-serif';
+
+    const width = Math.max(
+        left + right,
+        Math.ceil(ctx.measureText(title).width) + 40
+    );
+
+    const rowHeight = 43;
+
+    const height = 92 + rows.length * rowHeight;
+
+    canvas.width = width * 2;
+    canvas.height = height * 2;
+
+    ctx.scale(2,2);
+
+    ctx.textBaseline = 'middle';
+
+    /* Table cells and borders */
+
+    function cell(
+        x: number,
+        y: number,
+        w: number,
+        h: number,
+        bg: string,
+        text: string,
+        color: string,
+        font: string,
+        align: CanvasTextAlign = 'left'
+    ) {
+
+        ctx.fillStyle = bg;
+        ctx.fillRect(x,y,w,h);
+
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1;
+
+        ctx.strokeRect(
+            x+.5,
+            y+.5,
+            w-1,
+            h-1
+        );
+
+        ctx.fillStyle = color;
+        ctx.font = font;
+        ctx.textAlign = align;
+
+        ctx.fillText(
+            text,
+            align === 'center'
+                ? x+w/2
+                : align === 'right'
+                    ? x+w-16
+                    : x+16,
+            y+h/2
+        );
+    }
+
+    /* Report heading */
+
+    cell(
+        0,0,width,54,
+        '#0a1b3a',
+        title,
+        '#ffffff',
+        'bold 21px Arial',
+        'center'
+    );
+
+    cell(
+        0,54,width,38,
+        '#f1f5f9',
+        "Raisul's Marketing Lab",
+        '#0a1b3a',
+        '15px Arial',
+        'center'
+    );
+
+    /* Excel-style rows */
+
+    rows.forEach((row,index)=>{
+
+        const bold =
+            index===0 ||
+            /^(ROAS|ROI)$/i.test(row[0]);
+
+        const bg = index===0
+            ? '#e2e8f0'
+            : bold
+                ? '#d1fae5'
+                : '#ffffff';
+
+        const font =
+            (bold?'bold ':'')+'16px Arial';
+
+        const y = 92 + index * rowHeight;
+
+        cell(
+            0,y,left,rowHeight,
+            bg,row[0],'#0a1b3a',font
+        );
+
+        cell(
+            left,y,width-left,rowHeight,
+            bg,row[1],'#0a1b3a',font,'right'
+        );
+    });
+
+    /* Copy PNG image */
+
+    if (
+        typeof ClipboardItem === 'undefined' ||
+        !navigator.clipboard?.write
+    ) {
+        throw new Error('Image clipboard unavailable');
+    }
+
+    const png = new Promise<Blob>((resolve,reject)=>{
+
+        canvas.toBlob(
+            blob=>blob
+                ? resolve(blob)
+                : reject(new Error('PNG failed')),
+            'image/png'
+        );
+    });
+
+    await navigator.clipboard.write([
+        new ClipboardItem({
+            'image/png': png
+        })
+    ]);
+}
+
+

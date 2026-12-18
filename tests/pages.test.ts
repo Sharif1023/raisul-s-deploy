@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { aboutAiPrompt, aboutAiProviderIds, aboutAiUrl, aboutPageSchema } from '../lib/about';
 import { caseStudyHomeProjects, caseStudiesPath, initialCaseStudiesPage, newCaseStudy, newCaseStudyImage } from '../lib/case-studies';
 import { fields, initialSite, siteSchema, withSiteDefaults, type Site } from '../lib/site';
-import { enquiryEmailField, homeHeroCaseStudiesLinkField, homeHeroEyebrowField, homeIntroVideoField, homeIntroVideoLabelField } from '../lib/site-content-fields';
+import { homeHeroCaseStudiesLinkField, homeHeroEyebrowField, homeIntroVideoField, homeIntroVideoLabelField } from '../lib/site-content-fields';
 import { SiteView } from '../app/site-view';
 import { SocialLinks } from '../app/social-links';
 import { adminEntrySchema } from '../lib/admin-entry';
@@ -15,18 +15,16 @@ register('./ignore-css.mjs',import.meta.url);
 const { AboutView }=await import('../app/about/about-view');
 const { CaseStudiesView }=await import('../app/case-studies/case-studies-view');
 
-test('Home uses the enquiry API in live and preview markup and retains the saved email link',()=>{
-  const site=structuredClone(initialSite);
-  site.fields[enquiryEmailField]='mailto:owner@example.test';
+test('Home omits retired sections and retains consultation and services navigation',()=>{
   for (const preview of [false,true]) {
-    const html=renderToStaticMarkup(createElement(SiteView,{site,preview}));
-    const form=html.match(/<form\b[^>]*id="consultationForm"[^>]*>/)?.[0]??'';
-    assert.match(form,/action="\/api\/enquiries"/);
-    assert.match(form,/method="post"/);
-    assert.doesNotMatch(form,/mailto:|text\/plain/);
-    assert.match(html,/<a\b[^>]*id="emailDraftLink"[^>]*href="https:\/\/mail\.google\.com\/mail\/\?view=cm&amp;fs=1&amp;to=owner%40example\.test"/);
-    if (preview) assert.match(html,/name="enquiry_preview"/);
-    else assert.match(html,/<input type="hidden" name="enquiry_id" value="[a-f0-9-]{36}"/);
+    const html=renderToStaticMarkup(createElement(SiteView,{site:initialSite,preview}));
+
+    assert.doesNotMatch(html,/<section\b[^>]*\bid="(?:services|about|previous-work|contact)"/);
+    assert.doesNotMatch(html,/id="consultationForm"/);
+    assert.match(html,/id="my-services"/);
+    assert.match(html,/id="services"/);
+    assert.match(html,/href="\/contact"/);
+    assert.match(html,/href="\/about"/);
   }
 });
 
@@ -72,7 +70,7 @@ test('Home and About share the configured AI links and ignore legacy Gemini sett
   assert.deepEqual(aboutPageSchema.parse(legacy).ai.providers,{...providers,google});
   const normalized=withSiteDefaults({...site,aboutPage:legacy} as unknown as Site);
   assert.deepEqual(normalized.aboutPage.ai.providers,site.aboutPage.ai.providers);
-  for(const View of [AboutView,SiteView]) {
+  for(const View of [AboutView]) {
     const html=renderToStaticMarkup(createElement(View,{site:normalized}));
     assert.match(html,/https:\/\/chatgpt\.com\/\?q=/);
     assert.match(html,/>Ask ChatGPT</);
@@ -137,7 +135,7 @@ test('About uses CMS content, optional sections and shared footer; Home connects
   assert.ok(about.includes('href="/about"'));
   const home=renderToStaticMarkup(createElement(SiteView,{site}));
   assert.ok(home.includes('href="/about"'));
-  assert.ok(home.includes(site.aboutPage.homeLinkLabel));
+  assert.doesNotMatch(home,/id="about"/);
   assert.ok(home.includes('href="/blog"'));
   assert.ok(!home.includes('class="theme-picker'));
 });

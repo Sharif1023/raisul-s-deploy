@@ -183,7 +183,7 @@ function interactions({form=false}={}) {
 test('carousel waits three seconds and pauses for hover and keyboard interaction',()=>{
   const browser=interactions();
   assert.deepEqual([...browser.intervals.values()].map(({delay})=>delay),[3000]);
-  assert.equal(browser.timing.textContent,'CHANGES EVERY 3 SECONDS');
+  assert.equal(browser.timing.hidden,true);
   browser.carousel.dispatchEvent({type:'pointerenter',pointerType:'mouse'});
   assert.equal(browser.intervals.size,0);
   browser.tick();assert.equal(browser.slides[0].getAttribute('aria-hidden'),'false');
@@ -206,7 +206,7 @@ test('carousel keeps visibility/reduced-motion safeguards and manual navigation'
   browser.document.hidden=false;browser.document.dispatchEvent({type:'visibilitychange'});
   assert.equal(browser.intervals.size,1);
   browser.motion(true);assert.equal(browser.intervals.size,0);
-  assert.equal(browser.timing.textContent,'USE THE PROJECT BUTTONS');
+  assert.equal(browser.timing.hidden,true);
   browser.document.activeElement=browser.carousel;
   browser.carousel.dispatchEvent({type:'keydown',key:'ArrowRight',preventDefault(){}});
   assert.equal(browser.slides[1].getAttribute('aria-hidden'),'false','keyboard navigation remains available while autoplay is paused');
@@ -260,4 +260,93 @@ test('theme defaults use registered local heading fonts in both server data and 
     const family=expected.split(',')[0].replaceAll('"','');
     assert.ok(registered.has(family)||family==='Georgia',`${theme} must resolve to a shipped font or Georgia`);
   }
+});
+
+
+test('neighboring project cards can be selected',()=>{
+
+  const browser=interactions();
+  const track=browser.carousel.children[0];
+
+  track.children.forEach((slide,index)=>{
+
+    Object.assign(slide,{
+      getBoundingClientRect:()=>({
+        left:(index-2)*260,
+        right:(index-2)*260+240,
+        top:0,
+        bottom:400
+      })
+    });
+
+  });
+
+  browser.carousel.dispatchEvent({
+    type:'pointerenter',
+    pointerType:'mouse'
+  });
+
+  const click=(x:number,target=browser.carousel)=>
+    browser.carousel.dispatchEvent({
+      type:'click',
+      button:0,
+      detail:1,
+      clientX:x,
+      clientY:100,
+      target,
+      defaultPrevented:false,
+      preventDefault(){
+        this.defaultPrevented=true;
+      }
+    });
+
+  assert.equal(
+    click(300,browser.projectLink),
+    true,
+    'active link is unchanged'
+  );
+
+  assert.equal(
+    click(20),
+    false,
+    'left loop copy is selectable'
+  );
+
+  assert.equal(
+    browser.slides[2].getAttribute('aria-hidden'),
+    'false'
+  );
+
+  browser.tick();
+
+  track.children.forEach((slide,index)=>{
+
+    Object.assign(slide,{
+      getBoundingClientRect:()=>({
+        left:(index-4)*260,
+        right:(index-4)*260+240,
+        top:0,
+        bottom:400
+      })
+    });
+
+  });
+
+  assert.equal(click(20),false);
+
+  assert.equal(
+    browser.slides[1].getAttribute('aria-hidden'),
+    'false'
+  );
+
+  browser.carousel.dispatchEvent({
+    type:'pointerleave'
+  });
+
+  assert.equal(
+    browser.intervals.size,
+    1,
+    'autoplay resumes'
+  );
+
 });

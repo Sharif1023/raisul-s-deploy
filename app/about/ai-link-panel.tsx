@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 
 type Link={id:string;label:string;icon:string;href:string};
 
-export function AiLinkPanel({title,prompt,links,editing,editorFields}:{title:string;prompt:string;links:Link[];editing:boolean;editorFields?:string}) {
+export function AiLinkPanel({title,prompt,links,editing,editorFields,showPrompt=true}:{title:string;prompt:string;links:Link[];editing:boolean;editorFields?:string;showPrompt?:boolean}) {
   const [status,setStatus]=useState('');
   const details=useRef<HTMLDetailsElement>(null);
   async function copyPrompt() {
@@ -26,7 +26,7 @@ export function AiLinkPanel({title,prompt,links,editing,editorFields}:{title:str
         </a></li>
       ))}
     </ul>
-    {!editing&&<>
+    {!editing&&showPrompt&&<>
       <details ref={details}><summary>View prompt</summary><textarea aria-label="AI prompt" value={prompt} readOnly rows={4} onFocus={(event)=>event.target.select()}/>
         <button type="button" onClick={()=>void copyPrompt()}>Copy prompt</button>
       </details>

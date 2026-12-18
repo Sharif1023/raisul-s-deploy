@@ -1,9 +1,9 @@
 import { homeHeroProfileImage } from '../../lib/site';
-import { publicEmailComposeHref, fields, type Site } from '../../lib/site';
+import { fields, type Site } from '../../lib/site';
 import { serviceSlugs } from '../../lib/service-model';
 import { SiteView } from '../site-view';
-import { PageArrow, PageBackdrop } from '../detail-page';
-import { WhatsAppCard } from '../whatsapp';
+import { PageBackdrop } from '../detail-page';
+import { WhatsAppContactLink } from '../whatsapp';
 import { BookingForm } from './booking-form';
 import { SocialLinks } from '../social-links';
 import { contactSectionIds } from '../../lib/contact';
@@ -15,20 +15,19 @@ export function ContactView({site,preview=false,editing=false}:{site:Site;previe
   const profileImage=homeHeroProfileImage(site);
   const whatsappSettings={...page.whatsapp,avatar:profileImage};
   const whatsapp=site.fields['shared.whatsapp']??fields['shared.whatsapp'].value;
-  const email=publicEmailComposeHref(site);
   const sections=orderedPageSections(contactSectionIds,page.sectionOrder);
   const bookingEnabled=sections.some(section=>section.id==='booking'&&section.enabled);
   const channelsEnabled=sections.some(section=>section.id==='channels'&&section.enabled);
 
-  const whatsappCard=<WhatsAppCard settings={whatsappSettings} href={whatsapp} editing={editing}/>;
+  const whatsappCard=<WhatsAppContactLink settings={whatsappSettings} href={whatsapp} editing={editing}/>;
 
   const links=<>
     {whatsappCard}
-    {email&&<a data-rml-contact-email="" className="rml-page-button rml-page-button-soft" href={email} target="_blank" rel="noopener noreferrer">Email me directly<span className="rml-action-arrow"><PageArrow/></span></a>}
+    
   </>;
 
   const prompt=whatsapp&&site.consultation.online?<p className="rml-contact-prompt">{page.bookingPrompt}</p>:null;
-  const showLinks=channelsEnabled&&Boolean(whatsapp||email);
+  const showLinks=channelsEnabled&&Boolean(whatsapp);
 
   return <SiteView site={site} preview={preview} editing={editing} contactPage>
     <main id="contact-main" className="rml-contact rml-page-surface" tabIndex={-1}
@@ -48,18 +47,17 @@ export function ContactView({site,preview=false,editing=false}:{site:Site;previe
           </div>
 
           <div id="consultation" data-page-section="booking" data-editor-area={editing?'contact:booking':undefined}>
-            {!showLinks&&prompt}
-
             <BookingForm
               channels={page.channels}
               questions={page.questions}
               settings={page.bookingDetails}
               avatar={profileImage}
+              heading={page.title}
               services={[...serviceSlugs.map(slug=>site.servicePages[slug].label),'Help me choose']}
               enabled={site.consultation.online}
               success={site.consultation.success}
               preview={preview||editing}
-              contactAction={showLinks?<><div className="rml-contact-actions">{links}</div>{prompt}</>:whatsappCard}
+              contactAction={showLinks?<><div className="rml-contact-actions">{links}</div>{prompt}</>:<>{whatsappCard}{prompt}</>}
             />
           </div>
 

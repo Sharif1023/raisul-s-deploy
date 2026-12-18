@@ -85,14 +85,14 @@ test('Contact embeds direct channels in the consultation card without duplicate 
   const html=main();
 
   assert.doesNotMatch(html,/data-page-section="channels"|rml-contact-channels-inline/);
-  assert.equal((html.match(/class="rml-wa-card rml-booking-whatsapp"/g)||[]).length,1);
-  assert.equal((html.match(/Email me directly/g)||[]).length,1);
+  assert.equal((html.match(/class="rml-contact-whatsapp"/g)||[]).length,1);
+  assert.doesNotMatch(html,/Email me directly/);
 
   assert.ok(html.indexOf('rml-contact-actions')>html.indexOf('rml-booking-summary'));
   assert.ok(html.indexOf('rml-contact-actions')<html.indexOf('Consultation progress'));
 
   site.consultation.online=false;
-  assert.match(main(),/rml-booking-paused[\s\S]*rml-contact-actions[\s\S]*Email me directly/);
+  assert.match(main(),/rml-booking-paused[\s\S]*rml-contact-actions[\s\S]*wa\.me/);
 
   site.contactPage.sectionOrder=site.contactPage.sectionOrder.map(item=>item.id==='booking'?{...item,enabled:false}:item);
 
@@ -107,18 +107,22 @@ test('Contact booking shares the floating WhatsApp card without requiring the fl
   const render=()=>renderToStaticMarkup(createElement(ContactView,{site}));
   const html=render();
   assert.doesNotMatch(html,/data-page-section="channels"/);
-  const inlineCard=html.match(/<div class="rml-booking-summary">.*?<a class="rml-wa-card rml-booking-whatsapp" href="https:\/\/wa\.me\/12025550123"[^>]*>(.*?)<\/a>/)?.[1];
+  const inlineCard=html.match(/<a class="rml-contact-whatsapp" href="https:\/\/wa\.me\/12025550123"[^>]*>(.*?)<\/a>/)?.[1];
   const floatingCard=html.match(/id="whatsappButton" class="rml-wa-card rml-wa-float"[^>]*>(.*?)<\/a>/)?.[1];
   assert.match(inlineCard??'',/rml-wa-avatar.*rml-wa-status/);
-  assert.equal(inlineCard,floatingCard);
+  assert.match(floatingCard??'',/rml-wa-avatar.*rml-wa-status/);
+  assert.match(inlineCard??'',/rml-contact-chat/);
+  assert.match(html,/rml-contact-static[\s\S]*rml-contact-booking-card[\s\S]*name="name"/);
+  assert.match(html,/Next: Pick a time/);
+  assert.doesNotMatch(html,/id="rml-time-title"/);
   assert.equal((html.match(/id="whatsappButton"/g)||[]).length,1);
   site.contactPage.whatsapp.visible=false;
   assert.doesNotMatch(render(),/id="whatsappButton"/);
-  assert.match(render(),/rml-booking-whatsapp/);
+  assert.match(render(),/rml-contact-whatsapp/);
   site.consultation.online=false;
-  assert.match(render(),/rml-booking-paused[^<]*>[^<]*<\/p><a class="rml-wa-card rml-booking-whatsapp"/);
+  assert.match(render(),/rml-booking-paused[^<]*>[^<]*<\/p><a class="rml-contact-whatsapp"/);
   site.fields['shared.whatsapp']='';
-  assert.doesNotMatch(render(),/rml-booking-whatsapp/);
+  assert.doesNotMatch(render(),/rml-contact-whatsapp/);
 });
 
 test('Offering cards keep the bundled background for older content and honor saved overrides',()=>{

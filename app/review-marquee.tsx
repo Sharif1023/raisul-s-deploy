@@ -1,11 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pause, Play } from 'lucide-react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 export function ReviewMarquee({children,pausedCards}:{children:ReactNode;pausedCards:ReactNode}) {
   const gallery=useRef<HTMLDivElement>(null);
-  const [paused,setPaused]=useState(false);
+
   useEffect(()=>{
     const element=gallery.current;
     if(!element||!('IntersectionObserver' in window))return;
@@ -13,11 +12,8 @@ export function ReviewMarquee({children,pausedCards}:{children:ReactNode;pausedC
     observer.observe(element);
     return ()=>observer.disconnect();
   },[]);
-  return <div ref={gallery} className="rml-review-marquee" data-paused={paused||undefined}>
-    <button className="rml-review-motion-button" type="button" onClick={()=>setPaused(!paused)}>
-      {paused?<Play size={15} aria-hidden="true"/>:<Pause size={15} aria-hidden="true"/>}
-      {paused?'Resume motion':'Pause motion'}
-    </button>
+  return <div ref={gallery} className="rml-review-marquee">
+    
     <div className="rml-review-viewport" onMouseDown={(event)=>{
       if(event.target instanceof Element&&event.target.closest('[data-review-copy]'))event.preventDefault();
     }} onClick={(event)=>{

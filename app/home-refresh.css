@@ -271,3 +271,446 @@
         margin-top: 0;
     }
 }
+
+/* Advantage White Card Refresh */
+
+#why-me {
+    padding-block: clamp(24px,4vw,56px);
+}
+
+#why-me .rml-why-panel {
+
+    --ink-rgb: 17 24 39;
+    --body-rgb: 55 65 81;
+    --muted-rgb: 75 85 99;
+
+    --line-rgb: 229 231 235;
+    --surface-rgb: 255 255 255;
+    --surface-raised-rgb: 255 255 255;
+    --paper-rgb: 249 250 251;
+
+    --brand-rgb: 4 120 87;
+    --tint-rgb: 236 253 245;
+
+    --growth-tint-rgb: 236 253 245;
+    --success-border-rgb: 167 243 208;
+    --success-text-rgb: 6 95 70;
+
+    color: #111827;
+    color-scheme: light;
+
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 24px;
+
+    box-shadow: 0 16px 45px rgba(0,0,0,.08);
+
+    column-gap: clamp(20px,4vw,60px);
+}
+
+#why-me .rml-why-panel > .container {
+    min-width: 0;
+}
+
+/* LEFT SIDE HEADING */
+
+#why-me .why-heading {
+    text-align: left;
+    margin: 0 0 clamp(20px,3vw,32px);
+}
+
+#why-me .why-heading .section-kicker {
+    color: #475569;
+}
+
+#why-me .why-heading h2 {
+    margin: 6px 0 0;
+
+    color: #111827;
+
+    font-size: clamp(30px,4vw,46px);
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -.035em;
+}
+
+#why-me .why-heading h2 span {
+    display: block;
+    margin: 0;
+    color: inherit;
+}
+
+#why-me .why-heading p {
+    margin: 7px 0 0;
+
+    color: #4b5563;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* NUMBERED LIST */
+
+#why-me .why-grid {
+    grid-template-columns: minmax(0,1fr);
+    gap: 16px;
+    counter-reset: advantage;
+}
+
+#why-me .why-card,
+#why-me .why-card:hover {
+
+    display: grid;
+    grid-template-columns: 23px minmax(0,1fr);
+    grid-template-rows: auto auto;
+
+    align-items: start;
+    gap: 4px 8px;
+
+    padding: 0;
+    margin: 0;
+    min-height: 0;
+
+    border: 0;
+    border-radius: 0;
+
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+}
+
+#why-me .why-card::before {
+    content: counter(advantage) ".";
+
+    grid-row: 1 / 3;
+
+    color: #111827;
+
+    font-size: 16px;
+    font-weight: 750;
+    line-height: 1.4;
+}
+
+#why-me .why-card :is(.why-icon,.why-index) {
+    display: none;
+}
+
+#why-me .why-card h3 {
+    grid-column: 2;
+
+    margin: 0;
+    color: #111827;
+
+    font-size: clamp(15px,1.35vw,18px);
+    font-weight: 750;
+    line-height: 1.4;
+}
+
+#why-me .why-card p {
+    grid-column: 2;
+
+    max-width: none;
+    margin: 0;
+
+    color: #4b5563;
+
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+#why-me .rml-why-contact a {
+    color: #111827;
+}
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 767px) {
+
+    #why-me .rml-why-panel {
+        grid-template-columns: minmax(0,1fr);
+        padding: 24px 20px;
+        row-gap: 18px;
+    }
+
+    #why-me .why-grid {
+        gap: 14px;
+    }
+
+    #why-me .rml-why-portrait {
+        width: min(100%,320px);
+        justify-self: center;
+        margin: 0;
+    }
+
+    #why-me .rml-why-contact {
+        justify-self: center;
+        margin: 0;
+        max-width: 100%;
+    }
+}
+
+/* End Advantage White Card Refresh */
+
+/* Home Premium Pill Buttons */
+
+#my-services a.ui-action.text-link,
+#work a.ui-action:is(.text-link,.cap-project-link),
+#work .rml-home-work-actions > a.rml-page-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: fit-content;
+    max-width: 100%;
+    min-height: 46px;
+
+    padding: 8px 12px 8px 16px;
+    gap: 10px;
+
+    border: 1px solid rgb(var(--brand-rgb)/.54);
+    border-radius: 999px;
+
+    background: linear-gradient(
+        135deg,
+        rgb(var(--action-start-rgb)),
+        rgb(var(--action-end-rgb))
+    );
+
+    color: rgb(var(--on-action-rgb));
+
+    font-size: 13px;
+    font-weight: 750;
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+
+    box-shadow:
+        0 9px 24px rgb(var(--shadow-rgb)/.17);
+}
+
+/* Rounded arrow icon */
+
+#my-services a.ui-action .action-arrow,
+#work a.ui-action .action-arrow,
+#work .rml-home-work-actions .rml-action-arrow {
+    display: inline-grid;
+    place-items: center;
+
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+
+    border-radius: 50%;
+    background: rgb(255 255 255/.13);
+    color: inherit;
+}
+
+#my-services a.ui-action .action-arrow svg,
+#work a.ui-action .action-arrow svg,
+#work .rml-home-work-actions .rml-action-arrow svg {
+    width: 15px;
+    height: 15px;
+    color: inherit;
+}
+
+/* Smooth hover effect */
+
+@media (hover: hover) and (pointer: fine) {
+
+    #my-services a.ui-action.text-link:hover,
+    #work a.ui-action:is(.text-link,.cap-project-link):hover,
+    #work .rml-home-work-actions > a.rml-page-button:hover {
+        border-color: rgb(var(--brand-rgb)/.75);
+        filter: brightness(1.08);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+
+    #my-services a.ui-action.text-link,
+    #work a.ui-action:is(.text-link,.cap-project-link),
+    #work .rml-home-work-actions > a.rml-page-button {
+        transition:
+            translate .26s ease,
+            filter .26s ease,
+            box-shadow .26s ease;
+    }
+
+    #my-services a.ui-action.text-link:hover,
+    #work a.ui-action:is(.text-link,.cap-project-link):hover,
+    #work .rml-home-work-actions > a.rml-page-button:hover {
+        translate: 0 -2px;
+    }
+
+    #my-services a.ui-action .action-arrow svg,
+    #work a.ui-action .action-arrow svg {
+        transition: translate .26s ease;
+    }
+
+    #my-services a.ui-action:hover .action-arrow svg,
+    #work a.ui-action:hover .action-arrow svg {
+        translate: 3px 0;
+    }
+}
+
+/* End Home Premium Pill Buttons */
+
+
+/* Work carousel click-to-center */
+
+#work .cap-timing {
+    display: none !important;
+}
+
+#work [data-cap-carousel] {
+    cursor: pointer;
+}
+
+#work .cap-slide.is-active {
+    cursor: default;
+}
+
+#work .cap-slide.is-active :is(a,button) {
+    cursor: pointer;
+}
+
+/* End Work carousel click-to-center */
+
+/* Hero Text Color Fix */
+
+#home .rml-hero-heading .rml-hero-heading-line.brand-text {
+    color: rgb(var(--ink-rgb));
+}
+
+html[data-mode="dark"] #home .rml-hero-heading .rml-hero-heading-line.brand-text {
+    color: #ffffff;
+}
+
+#home .stat-item strong > span.text-growth-dark,
+#expertise .stat-item strong > span.text-growth-dark {
+    color: inherit;
+}
+
+/* End Hero Text Color Fix */
+
+/* Hero Description Color */
+
+#home .hero-description {
+    color: rgb(var(--ink-rgb)/.78);
+}
+
+html[data-mode="dark"] #home .hero-description {
+    color: #e2e8f0;
+}
+
+/* End Hero Description Color */
+
+
+/* Home Growth CTA */
+
+#home-growth-cta {
+    width: min(1400px, calc(100% - 64px));
+    margin: clamp(24px, 4vw, 48px) auto;
+    padding: 0;
+}
+
+#home-growth-cta .rml-home-growth-card {
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 24px 40px;
+
+    padding: clamp(28px, 4.8vw, 64px);
+
+    background: #0fb982;
+    color: #0a1b3a;
+
+    border: 1px solid rgba(10, 27, 58, .08);
+    border-radius: 28px;
+
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .07);
+}
+
+#home-growth-cta .rml-home-growth-copy {
+    flex: 1;
+    min-width: 0;
+    max-width: 900px;
+}
+
+#home-growth-cta h2 {
+
+    margin: 0;
+
+    color: #0a1b3a;
+
+    font-family:
+        var(--heading-font, system-ui, sans-serif);
+
+    font-size: clamp(28px, 3.5vw, 46px);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -.035em;
+}
+
+#home-growth-cta p {
+
+    max-width: 65ch;
+    margin: 16px 0 0;
+
+    color: #0a1b3a;
+
+    font-size: clamp(14px, 1.5vw, 18px);
+    line-height: 1.7;
+}
+
+#home-growth-cta .rml-page-button {
+
+    flex-shrink: 0;
+    min-height: 48px;
+
+    padding: 9px 14px 9px 18px;
+
+    border-radius: 999px;
+    text-decoration: none;
+}
+
+#home-growth-cta .rml-action-arrow {
+    width: 30px;
+    height: 30px;
+}
+
+/* Tablet and mobile */
+
+@media (max-width: 900px) {
+
+    #home-growth-cta .rml-home-growth-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 24px;
+    }
+}
+
+@media (max-width: 767px) {
+
+    #home-growth-cta {
+        width: calc(100% - 36px);
+        margin: 24px auto;
+    }
+
+    #home-growth-cta .rml-home-growth-card {
+        padding: 26px 22px;
+        border-radius: 20px;
+    }
+
+    #home-growth-cta h2 {
+        font-size: clamp(24px, 6vw, 32px);
+    }
+
+    #home-growth-cta p {
+        font-size: 14px;
+        margin-top: 12px;
+    }
+}
+
+/* End Home Growth CTA */

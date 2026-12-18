@@ -1468,3 +1468,31 @@ summary .rml-calc-accordion-icon::before {
 }
 
 /* End Fixed Calculator Consultation */
+
+
+/* Calculator Copy Buttons Row */
+
+.rml-calc-results .rml-calc-copy-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    margin-top: 15px;
+}
+
+.rml-calc-results .rml-calc-copy-actions > button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+
+    margin: 0;
+    padding: 8px 6px;
+    gap: 5px;
+
+    font-size: clamp(11px, 2.7vw, 13px);
+}
+
+.rml-calc-copy-actions > button svg {
+    flex-shrink: 0;
+}
+
+/* End Calculator Copy Buttons Row */
