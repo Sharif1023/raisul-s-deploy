@@ -2152,5 +2152,23 @@
     "kind": "text",
     "value": "Scroll to top",
     "label": "Scroll to top · aria-label"
+  },
+  "home.services.meta.logo": {
+    "group": "my-services",
+    "kind": "image",
+    "value": "/assets/service-logos/meta-ads.png",
+    "label": "Facebook and Instagram Ads logo"
+  },
+  "home.services.google.logo": {
+    "group": "my-services",
+    "kind": "image",
+    "value": "/assets/service-logos/google-ads.png",
+    "label": "Google Ads logo"
+  },
+  "home.services.analytics.logo": {
+    "group": "my-services",
+    "kind": "image",
+    "value": "/assets/service-logos/web-analytics.png",
+    "label": "Google Tag Manager and GA4 logo"
   }
 }

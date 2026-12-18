@@ -876,12 +876,7 @@
 /* Clean modern typography */
 
 #contact-main .rml-contact-booking-card {
-    font-family:
-        "Manrope Variable",
-        system-ui,
-        -apple-system,
-        "Segoe UI",
-        sans-serif;
+    font-family: var(--body-font, "Plus Jakarta Sans Variable", sans-serif);
 }
 
 #contact-main .rml-contact-booking-card

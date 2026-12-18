@@ -782,3 +782,86 @@ html[data-mode="dark"] #home
 }
 
 /* End Advantage Mobile Image Bottom Fix */
+
+/* Hero Stats Bold + Description Visibility */
+
+#home .rml-hero-metrics strong,
+#home .rml-hero-metric strong,
+#home .rml-hero-stats strong,
+#home .rml-hero-stat strong {
+    font-weight: 800 !important;
+    letter-spacing: -0.02em;
+}
+
+#home .rml-hero-metrics span,
+#home .rml-hero-metric span,
+#home .rml-hero-stats span,
+#home .rml-hero-stat span,
+#home .rml-hero-metrics small,
+#home .rml-hero-metric small,
+#home .rml-hero-stats small,
+#home .rml-hero-stat small {
+    font-weight: 600 !important;
+}
+
+html[data-mode="light"] #home .rml-hero-copy p,
+html[data-mode="light"] #home .rml-hero-description,
+html[data-mode="light"] #home .rml-hero-copy .rml-body,
+html[data-mode="light"] #home .rml-hero-copy .rml-copy {
+    color: rgba(10, 27, 58, 0.88) !important;
+}
+
+/* End Hero Stats Bold + Description Visibility */
+
+/* Hero Description Maximum Clarity */
+
+html[data-mode="light"] #home .hero-description,
+html[data-mode="light"] #home .rml-hero-description,
+html[data-mode="light"] #home .hero-copy p.hero-description,
+html[data-mode="light"] #home .rml-hero-copy p {
+
+    color: #1e293b !important;
+    font-weight: 600 !important;
+    opacity: 1 !important;
+    line-height: 1.7;
+
+}
+
+/* End Hero Description Maximum Clarity */
+
+
+/* Original Service Brand Logos */
+
+#my-services .service-brand-icon.rml-service-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 112px;
+    height: 70px;
+    flex-shrink: 0;
+
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+#my-services .rml-service-logo-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: none;
+}
+
+@media (max-width: 767px) {
+
+    #my-services .service-brand-icon.rml-service-logo {
+        width: 96px;
+        height: 60px;
+    }
+}
+
+/* End Original Service Brand Logos */

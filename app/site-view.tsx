@@ -133,6 +133,11 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
     props['data-service-link']='';
   }
   if (detailPage && typeof props.href==='string' && props.href.startsWith('#') && props.href!=='#') props.href='/'+props.href;
+
+  if (!preview && !editing &&
+      (props.href==='#home'||props.href==='/#home')) {
+    props.href='/';
+  }
   const currentCaseStudies = caseStudiesPage&&isCaseStudiesNavigation&&props.href===caseStudiesPath;
   if (currentCaseStudies&&linkGroup==='header') props['aria-current']='page';
   if (detailPage && typeof props.className==='string' && props.className.split(' ').includes('nav-link')) {

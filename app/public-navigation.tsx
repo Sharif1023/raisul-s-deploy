@@ -87,6 +87,18 @@ export function PublicNavigationController(){
       browser.rmlDisposeInteractions?.();
       return;
     }
+    const clearHomeFragment=()=>{
+      if(location.pathname==='/'&&location.hash==='#home'){
+        history.replaceState(
+          history.state,
+          '',
+          location.pathname+location.search
+        );
+      }
+    };
+
+    clearHomeFragment();
+
     const from=pending.current;
     const destination=urlWithinSite(from?.to);
     if(from&&destination?.pathname===location.pathname&&destination.search===location.search){
@@ -110,6 +122,10 @@ export function PublicNavigationController(){
       if(!(anchor instanceof HTMLAnchorElement)||!root.contains(anchor)||anchor.hasAttribute('download')||
         (anchor.target&&anchor.target!=='_self')||anchor.matches('.srv-skip,.skip-link,[data-native-link]'))return;
       const next=urlWithinSite(anchor.getAttribute('href')??undefined);
+      if(next?.pathname==='/'&&next.hash==='#home'){
+        next.hash='';
+      }
+
       if(next&&publicPath(next.pathname))return next;
     };
     const prefetched=new Set<string>();
@@ -127,6 +143,36 @@ export function PublicNavigationController(){
     const click=(event:MouseEvent)=>{
       if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
       const next=linkDestination(event.target);
+      if(
+        next?.pathname==='/'&&
+        location.pathname==='/'&&
+        next.search===location.search&&
+        !next.hash
+      ){
+        event.preventDefault();
+
+        if(location.hash){
+          history.pushState(
+            {...history.state,[historyKey]:current()},
+            '',
+            pathOf(next)
+          );
+        }
+
+        window.dispatchEvent(
+          new Event('rml:section-navigation')
+        );
+
+        window.scrollTo({
+          top:0,
+          behavior:matchMedia(
+            '(prefers-reduced-motion: reduce)'
+          ).matches?'instant':'smooth'
+        });
+
+        return;
+      }
+
       if(!next||pathOf(next)===current())return;
       if(next.pathname===location.pathname&&next.search===location.search&&next.hash){
         const section=document.getElementById(decodeURIComponentSafe(next.hash.slice(1)));
@@ -150,6 +196,8 @@ export function PublicNavigationController(){
     };
     window.addEventListener('rml:back',back);
     window.addEventListener('popstate',onPop);
+    window.addEventListener('popstate',clearHomeFragment);
+    window.addEventListener('hashchange',clearHomeFragment);
     document.addEventListener('click',click,true);
     root.addEventListener('pointerover',prefetch);
     root.addEventListener('focusin',prefetch);
@@ -157,6 +205,8 @@ export function PublicNavigationController(){
       window.removeEventListener('rml:back',back);
       document.removeEventListener('click',click,true);
       window.removeEventListener('popstate',onPop);
+      window.removeEventListener('popstate',clearHomeFragment);
+      window.removeEventListener('hashchange',clearHomeFragment);
       root.removeEventListener('pointerover',prefetch);
       root.removeEventListener('focusin',prefetch);
     };

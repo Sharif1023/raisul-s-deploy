@@ -156,13 +156,13 @@
     });
 
     const navLinks = [...document.querySelectorAll('.desktop-nav a.nav-link')];
-    const sections = navLinks.map((link) => document.getElementById(link.hash.slice(1))).filter(Boolean);
+    const sections = navLinks.map((link) => document.getElementById(link.getAttribute('href')==='/'?'home':link.hash.slice(1))).filter(Boolean);
     if ('IntersectionObserver' in window) {
       const navObserver = watch(new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
           if (!entry.isIntersecting) return;
           navLinks.forEach((link) => {
-            const active = link.getAttribute('href') === `#${entry.target.id}`;
+            const active = link.getAttribute('href') === `#${entry.target.id}` || (entry.target.id==='home' && link.getAttribute('href')==='/');
             link.classList.toggle('active', active);
             if (active) link.setAttribute('aria-current', 'location');
             else link.removeAttribute('aria-current');
