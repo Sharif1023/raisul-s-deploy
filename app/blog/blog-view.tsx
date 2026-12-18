@@ -60,18 +60,7 @@ function Partners({page,editing}:{page:Site['blog'];editing:boolean}) {
   </section>;
 }
 
-function Testimonial({page,editing}:{page:Site['blog'];editing:boolean}) {
-  const {heading,intro,quote,name,role,photo,href,linkLabel}=page.listing.testimonial;
-  if(!quote||!name)return null;
-  return <section className="rml-blog-testimonial rml-page-container" aria-label={heading||'Client testimonial'} data-editor-area={editing?'blog:testimonial':undefined}>
-    <div>{heading&&<h2>{heading}</h2>}{intro&&<p>{intro}</p>}
-      {href&&linkLabel&&<a className="rml-page-button rml-page-button-soft" href={href}>{linkLabel}</a>}
-    </div>
-    <figure><blockquote><p>{quote}</p></blockquote><figcaption>
-      {photo&&<img src={photo} alt="" width="44" height="44" loading="lazy"/>}<span><strong>{name}</strong>{role&&<small>{role}</small>}</span>
-    </figcaption></figure>
-  </section>;
-}
+
 
 function ArticleGrid({page,posts,links,filters,editing}:{page:Site['blog'];posts:BlogPost[];links:BlogLinks;filters:BlogFilters;editing:boolean}) {
   const {listing}=page;
@@ -241,7 +230,6 @@ export function BlogView({site,post,preview=false,editing=false,base='',filters=
           switch(id) {
             case 'partners':return <Partners key={id} page={page} editing={editing}/>;
             case 'posts':return <ArticleGrid key={id} page={page} posts={posts} links={links} filters={filters} editing={editing}/>;
-            case 'testimonial':return <Testimonial key={id} page={page} editing={editing}/>;
             case 'contact':return <BlogContact key={id} site={normalizedSite} editing={editing}/>;
           }
         })}

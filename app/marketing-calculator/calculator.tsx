@@ -1,4 +1,5 @@
 'use client';
+import { defaultWebsiteControls, type CalculatorControls } from '../../lib/website-controls';
 import { CurrencyPicker } from './currency-picker';
 
 import { useState } from 'react';
@@ -31,14 +32,10 @@ type Field = keyof typeof initial;
 
 
 
-export function MarketingCalculator({
-  kind
-}: {
-  kind: CalculatorKind
-}) {
+export function MarketingCalculator({kind, settings=defaultWebsiteControls().calculators}:{kind:CalculatorKind;settings?:CalculatorControls}) {
   const isRoas = kind === 'roas';
 
-  const [currency, setCurrency] = useState('BDT');
+  const [currency, setCurrency] = useState<string>(settings.defaultCurrency);
   const [values, setValues] = useState(initial);
   const [mode, setMode] = useState<'total' | 'breakdown'>('total');
   const [message, setMessage] = useState('');
@@ -204,13 +201,7 @@ export function MarketingCalculator({
   };
 
   const example = () => {
-    setValues({
-      revenue: '50000',
-      spend: '10000',
-      investment: '35000',
-      product: '20000',
-      other: '5000'
-    });
+    setValues({revenue:String(Number(settings.example.revenue.toFixed(2))),spend:String(Number(settings.example.spend.toFixed(2))),investment:String(Number(settings.example.investment.toFixed(2))),product:String(Number(settings.example.product.toFixed(2))),other:String(Number(settings.example.other.toFixed(2)))});
     setMessage('');
   };
 
@@ -224,7 +215,7 @@ export function MarketingCalculator({
 
     const report = [
       kind.toUpperCase() + ' Calculator',
-      "Raisul's Marketing Lab",
+      settings.reportBrand,
       'Currency: ' + currency,
       'Revenue: ' + money(revenue),
       (isRoas ? 'Ad Spend: ' : 'Investment: ') + money(base),
@@ -240,7 +231,7 @@ export function MarketingCalculator({
 
         try {
 
-            await copyMarketingReportImage(report);
+            await copyMarketingReportImage(report, settings.reportBrand);
 
             setMessage(
                 'Report image copied. Paste into your note.'
@@ -256,7 +247,7 @@ export function MarketingCalculator({
         return;
     }
 
-    await copyExcelMarketingReport(report);
+    await copyExcelMarketingReport(report, settings.reportBrand);
       setMessage('Results copied successfully.');
     } catch {
       setMessage('Clipboard unavailable. Please copy the results manually.');
@@ -436,22 +427,22 @@ export function MarketingCalculator({
         </div>
 
         <div className="rml-calc-copy-actions">
-        <button
+        {settings.copyEnabled&&<button
           type="button"
           className="rml-calc-button rml-calc-copy"
           disabled={!valid}
           onClick={()=>copy()}
         >
-          <Copy size={16}/> Copy Results
-        </button>
-        <button
+          <Copy size={16}/> {settings.copyLabel}
+        </button>}
+        {settings.imageEnabled&&<button
           type="button"
           className="rml-calc-button rml-calc-copy"
           disabled={!valid}
           onClick={()=>copy(true)}
         >
-          <Copy size={16}/> Copy as Image
-        </button>
+          <Copy size={16}/> {settings.imageLabel}
+        </button>}
       </div>
 
         <p className="rml-calc-message" role="status">
@@ -463,7 +454,7 @@ export function MarketingCalculator({
 }
 
 
-async function copyExcelMarketingReport(report: string) {
+async function copyExcelMarketingReport(report: string, reportBrand: string = "Raisul's Marketing Lab") {
 
     const lines = report
         .split(/\r?\n/)
@@ -536,7 +527,7 @@ async function copyExcelMarketingReport(report: string) {
     [
         ((lines[0] || 'Marketing Calculator').split('|')[0].trim().replace(/\s+REPORT$/i, '').toUpperCase() + ' REPORT') + '\t',
 
-        "Raisul's Marketing Lab\t",
+        reportBrand + '\t',
 
         ...rows
             .filter(row =>
@@ -615,7 +606,7 @@ async function copyExcelMarketingReport(report: string) {
         'background:#f1f5f9;color:#0a1b3a;' +
         'text-align:center;">' +
 
-        "Raisul's Marketing Lab" +
+        escapeHtml(reportBrand) +
 
         '</td></tr>' +
 
@@ -661,7 +652,7 @@ async function copyExcelMarketingReport(report: string) {
 
 
 
-async function copyMarketingReportImage(report: string) {
+async function copyMarketingReportImage(report: string, reportBrand: string = "Raisul's Marketing Lab") {
 
     const lines = report
         .split(/\r?\n/)
@@ -842,7 +833,7 @@ async function copyMarketingReportImage(report: string) {
     cell(
         0,54,width,38,
         '#f1f5f9',
-        "Raisul's Marketing Lab",
+        reportBrand,
         '#0a1b3a',
         '15px Arial',
         'center'

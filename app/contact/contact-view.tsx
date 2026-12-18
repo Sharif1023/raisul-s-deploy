@@ -47,7 +47,7 @@ export function ContactView({site,preview=false,editing=false}:{site:Site;previe
           </div>
 
           <div id="consultation" data-page-section="booking" data-editor-area={editing?'contact:booking':undefined}>
-            <BookingForm
+            <BookingForm ui={site.websiteControls.bookingCopy}
               channels={page.channels}
               questions={page.questions}
               settings={page.bookingDetails}

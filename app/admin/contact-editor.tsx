@@ -25,14 +25,14 @@ export function ContactEditor({site,change,section}:{site:Site;change:(site:Site
   const editQuestion=(id:string,patch:Partial<BookingQuestion>)=>edit({questions:page.questions.map((question)=>question.id===id?{...question,...patch}:question)});
   return <div className="rml-stack">
     {!section&&<PageSectionEditor ids={contactSectionIds} value={page.sectionOrder} onChange={(sectionOrder)=>edit({sectionOrder})}
-      labels={{page:'Page label',channels:'WhatsApp and email',socials:'Social profiles',booking:'Consultation form'}}/>}
+      labels={{page:'Page label',channels:'WhatsApp',socials:'Social profiles',booking:'Consultation form'}}/>}
     {(!section||section==='page'||section==='home-link')&&<section className="rml-panel rml-stack">
       <h2>{section==='home-link'?'Contact link on Home':'Contact page'}</h2>
       {section!=='home-link'&&<>
+        <label>Main heading<input value={page.title} maxLength={180} onChange={(event)=>edit({title:event.target.value})}/></label>
         <label>Page label<input value={page.eyebrow} maxLength={120} onChange={(event)=>edit({eyebrow:event.target.value})}/></label>
         <ImageInput label="Contact background image" value={page.backgroundImage} onChange={(backgroundImage)=>edit({backgroundImage})}/>
       </>}
-      {section!=='page'&&<label>Link text on the home page<input value={page.detailLink} maxLength={120} onChange={(event)=>edit({detailLink:event.target.value})}/></label>}
     </section>}
     {(!section||section==='socials')&&<section className="rml-panel rml-stack">
       <h2>Social profiles</h2>
@@ -68,7 +68,7 @@ export function ContactEditor({site,change,section}:{site:Site;change:(site:Site
       <label>Form separator text<input value={page.bookingPrompt} maxLength={120} onChange={(event)=>edit({bookingPrompt:event.target.value})}/></label>
       <div className="rml-stack">
         <h3>Consultation questions</h3>
-        <p className="rml-muted">Visitors choose their time zone and time first, then answer these questions before submitting. Saved enquiries retain the question wording used when they were sent.</p>
+        <p className="rml-muted">Visitors enter their details first, then choose a time and review before submitting. Saved enquiries retain the question wording used when they were sent.</p>
         {page.questions.map((question,index)=><div key={question.id} className="rml-panel rml-stack">
           <label>Question {index+1}<input value={question.label} maxLength={180} onChange={(event)=>editQuestion(question.id,{label:event.target.value})}/></label>
           <div className="rml-grid">

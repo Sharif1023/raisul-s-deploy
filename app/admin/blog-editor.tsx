@@ -1,12 +1,12 @@
 'use client';
 import dynamic from 'next/dynamic';
 import { useEffect,useId,useState } from 'react';
-import { blogListingSectionIds,blogPostPath,blogSectionLabels,newBlogPost,type Blog,type BlogPost } from '../../lib/blog';
+import { activeBlogListingSectionIds,blogPostPath,blogSectionLabels,newBlogPost,type Blog,type BlogPost } from '../../lib/blog';
 import type { BlogRichDocument } from '../../lib/blog-rich-text';
 import type { Site } from '../../lib/site';
 import { ImageInput } from './image-input';
 import { PageSectionEditor } from './page-section-editor';
-import { BlogLayoutEditor,BlogPartnersEditor,BlogTestimonialEditor } from './blog-layout-editor';
+import { BlogLayoutEditor,BlogPartnersEditor } from './blog-layout-editor';
 
 const loading=()=><div className="rml-blog-editor-loading" role="status">Loading formatting controls…</div>;
 const RichEditor=dynamic(()=>import('./blog-rich-editor').then(module=>module.BlogRichEditor),{ssr:false,loading});
@@ -88,7 +88,6 @@ export function BlogEditor({site,change,section,canEditContent,canEditSeo,disabl
       <label>Empty state text<textarea value={page.emptyBody} rows={3} maxLength={650} onChange={(event)=>update({emptyBody:event.target.value})}/></label>
     </section>}
     {show('partners')&&<BlogPartnersEditor listing={page.listing} change={editListing}/>}
-    {show('testimonial')&&<BlogTestimonialEditor value={page.listing.testimonial} change={(patch)=>editListing({testimonial:{...page.listing.testimonial,...patch}})}/>}
     {show('reading')&&<BlogLayoutEditor layout={page.articleLayout} change={(patch)=>update({articleLayout:{...page.articleLayout,...patch}})}/>}
     {show('posts')&&<section className="rml-panel rml-stack">
       <div className="rml-head"><h2>Blog articles</h2><button type="button" disabled={page.posts.length>=50} onClick={()=>{const next=newBlogPost();update({posts:[...page.posts,next]});setPostId(next.id);}}>Add article</button></div>
@@ -142,9 +141,9 @@ export function BlogEditor({site,change,section,canEditContent,canEditSeo,disabl
       <label>Button label<input value={page.ctaLabel} maxLength={120} onChange={(event)=>update({ctaLabel:event.target.value})}/></label>
       <label>Button destination<input value={page.ctaHref} maxLength={1800} onChange={(event)=>update({ctaHref:event.target.value})}/></label>
     </section>}
-    {!section&&canEditContent&&tab==='sections'&&<PageSectionEditor ids={blogListingSectionIds} labels={blogSectionLabels}
-      value={page.sectionOrder.flatMap(({id,enabled})=>id==='intro'?[]:[{id,enabled}])}
-      onChange={(sectionOrder)=>update({sectionOrder:[...page.sectionOrder.filter(({id})=>id==='intro'),...sectionOrder]})}/>}
+    {!section&&canEditContent&&tab==='sections'&&<PageSectionEditor ids={activeBlogListingSectionIds} labels={blogSectionLabels}
+      value={page.sectionOrder.flatMap(({id,enabled})=>id==='intro'||id==='testimonial'?[]:[{id,enabled}])}
+      onChange={(sectionOrder)=>update({sectionOrder:[...page.sectionOrder.filter(({id})=>id==='intro'||id==='testimonial').map(item=>item.id==='testimonial'?{...item,enabled:false}:item),...sectionOrder]})}/>}
     {!section&&canEditSeo&&tab==='seo'&&<>
       <section className="rml-panel rml-stack"><h2>Blog page SEO</h2><SeoFields value={page.seo} change={(patch)=>update({seo:{...page.seo,...patch}})}/></section>
       <section className="rml-panel rml-stack"><h2>Article SEO</h2>{chooser()}

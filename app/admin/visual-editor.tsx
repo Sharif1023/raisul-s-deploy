@@ -1,4 +1,5 @@
 'use client';
+import { activeHomeSection } from '../../lib/site-content-fields';
 import { useEffect, useRef, useState } from 'react';
 import { can } from '../../lib/permissions';
 import { caseStudiesKey } from '../../lib/case-studies';
@@ -17,15 +18,15 @@ import { BlogEditor, blogEditorSections, type BlogEditorSection } from './blog-e
 import { CaseStudiesEditor, caseStudiesEditorSections, type CaseStudiesEditorSection } from './case-studies-editor';
 
 const serviceSections = {
-  hero:'Hero',overview:'Overview',benefits:'Business benefits',deliverables:'Deliverables',
+  hero:'Hero',
   offerings:'Service offerings',tools:'Tools and platforms',process:'Working process',
-  approach:'Why work with me',examples:'Related work',faqs:'Frequently asked questions',
-  related:'Related services',contact:'Consultation',
+  examples:'Related work',faqs:'Frequently asked questions',
+  contact:'Consultation',
 };
 type ServiceSection = keyof typeof serviceSections;
 type EditorProps = {site:Site;change:(site:Site)=>void};
 type TextField = {key:string;label:string;value:string;limit:number;image?:boolean;multiline?:boolean;edit:(value:string)=>void};
-const cardSections=['benefits','deliverables','offerings','process','approach','faqs'] as const;
+const cardSections=['offerings','process','faqs'] as const;
 
 function ServiceInspector({site,change,slug,section,selected}:EditorProps&{slug:ServiceSlug;section:ServiceSection;selected:string[]}) {
   const page=site.servicePages[slug];
@@ -34,15 +35,13 @@ function ServiceInspector({site,change,slug,section,selected}:EditorProps&{slug:
   function input(key:string,label:string,value:string,edit:(next:string)=>void,limit=160,multiline=false,image=false) {
     inputs.push({key,label,value,edit,limit,multiline,image});
   }
-  function simple(key:'label'|'eyebrow'|'title'|'intro'|'heroImage'|'heroAlt'|'overviewTitle'|'overview'|'consultationTitle'|'consultationBody'|'consultationLabel',label:string,limit=160,multiline=false) {
+  function simple(key:'label'|'eyebrow'|'title'|'intro'|'heroImage'|'heroAlt'|'consultationTitle'|'consultationBody'|'consultationLabel',label:string,limit=160,multiline=false) {
     input(key,label,page[key],(value)=>update({[key]:value}),limit,multiline,key==='heroImage');
   }
   if (section==='hero') {
     simple('title','Main heading');simple('intro','Introduction',1800,true);simple('eyebrow','Hero label');
     simple('label','Navigation label');simple('heroImage','Hero image',1800);simple('heroAlt','Hero image description',240);
     simple('consultationLabel','Consultation button label');
-  } else if (section==='overview') {
-    simple('overviewTitle','Overview heading');simple('overview','Overview',1800,true);
   } else if (section==='contact') {
     simple('consultationTitle','Consultation heading');simple('consultationBody','Consultation text',1800,true);
     simple('consultationLabel','Consultation button label');
@@ -150,7 +149,7 @@ export function VisualEditor({site,change,user,disabled,page,openFields}:EditorP
   const options:[string,string][]=[];
   if (canEdit) {
     options.push(['home:header',shortGroups.header],['home:branding',shortGroups.branding]);
-    if (page==='home') site.layout.forEach(({id})=>{
+    if (page==='home') site.layout.filter(item=>activeHomeSection(item.id)).forEach(({id})=>{
       options.push(['home:'+id,shortGroups[id]||id]);
       for (const block of site.blocks.filter((item)=>item.after===id)) options.push(['block:'+block.id,block.title||'Custom section']);
     });
@@ -159,7 +158,7 @@ export function VisualEditor({site,change,user,disabled,page,openFields}:EditorP
     else if (page===caseStudiesKey) options.push(...Object.entries(caseStudiesEditorSections).map(([key,label]):[string,string]=>[caseStudiesKey+':'+key,label]));
     else if (isServiceSlug(page)) options.push(...Object.entries(serviceSections).map(([key,label]):[string,string]=>['service:'+key,label]));
     options.push(['contact:whatsapp','WhatsApp card']);
-    if (page==='home') options.push(['contact:home-link','Contact link on Home'],[caseStudiesKey+':links','Case Studies links on Home']);
+    if (page==='home') options.push([caseStudiesKey+':links','Case Studies links on Home']);
     if (page==='contact') options.push(['contact:page','Contact page details']);
     options.push(['contact:socials','Social profiles']);
     if (page==='contact') options.push(['contact:booking','Consultation booking form']);

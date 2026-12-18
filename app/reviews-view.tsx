@@ -40,7 +40,7 @@ function ReviewRow({items,reverse=false}:{items:ClientReview[];reverse?:boolean}
   const repeats=Math.ceil(6/items.length);
   const sequence=Array.from({length:repeats},()=>items).flat();
   return <div className="rml-review-row">
-    <div className="rml-review-track" data-reverse={reverse||undefined} style={{'--review-duration':`${sequence.length*8}s`} as CSSProperties}>
+    <div className="rml-review-track" data-reverse={reverse||undefined} style={{'--review-duration':`calc(${sequence.length} * var(--rml-managed-review-seconds,8s))`} as CSSProperties}>
       <div className="rml-review-sequence">
         {items.map((item)=><ReviewCard key={item.id} review={item}/>)}
         {sequence.slice(items.length).map((item,index)=><div key={index} className="rml-review-copy-tile" aria-hidden="true">

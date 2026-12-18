@@ -44,7 +44,6 @@ export function AboutEditor({site,change,section,canEditContent,canEditSeo}:{
         <label>Name<input value={page.name} maxLength={120} onChange={(event)=>update({name:event.target.value})}/></label>
         <label>Role<input value={page.role} maxLength={180} onChange={(event)=>update({role:event.target.value})}/></label>
       </div>
-      <label>Link text on the home page<input value={page.homeLinkLabel} maxLength={120} onChange={(event)=>update({homeLinkLabel:event.target.value})}/></label>
     </section>}
     {show('story')&&<section className="rml-panel rml-stack">
       <h2>Ask AI links</h2>

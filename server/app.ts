@@ -81,6 +81,7 @@ async function loginEntry() {
 function assertContentAccess(site: Site, stored: State['draft'], user: User) {
   if (user.role === 'admin') return;
   const current = siteSchema.parse(jsonFromDb(stored));
+  if(!isDeepStrictEqual(current.websiteControls,site.websiteControls))throw new HttpError(403, 'Only an administrator can change Website controls.');
   const serviceValues = (value: Site, seo: boolean) => Object.values(value.servicePages)
     .map(({ seo: metadata, ...content }) => seo ? metadata : content);
   const aboutContent = ({seo:_seo,...content}:Site['aboutPage']) => content;

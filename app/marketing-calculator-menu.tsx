@@ -1,26 +1,20 @@
 'use client';
+import { defaultWebsiteControls, enabledCalculators, type CalculatorControls } from '../lib/website-controls';
 
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { Calculator, ChevronRight } from 'lucide-react';
 
 import {
-  calculatorKinds,
   calculatorPath
 } from '../lib/marketing-calculator';
 
-export function MarketingCalculatorMenu({
-  className = '',
-  bottom = false
-}: {
-  className?: string;
-  bottom?: boolean;
-}) {
+export function MarketingCalculatorMenu({ className = '', bottom = false, settings=defaultWebsiteControls().calculators }: {className?:string;bottom?:boolean;settings?:CalculatorControls}) {
   const menu = useRef<HTMLDetailsElement>(null);
   const hovered = useRef(false);
   const pathname = usePathname() ?? '';
 
-  const active = calculatorKinds.some(
+  const active = enabledCalculators(settings).some(
     kind => pathname === calculatorPath(kind)
   );
 
@@ -60,6 +54,7 @@ export function MarketingCalculatorMenu({
     };
   }, []);
 
+  if(!enabledCalculators(settings).length)return null;
   return (
     <details
       ref={menu}
@@ -91,7 +86,7 @@ export function MarketingCalculatorMenu({
       }}
     >
       <summary
-        aria-label="Marketing Calculator"
+        aria-label={settings.menuLabel}
         className={
           bottom
             ? 'rml-mobile-service-trigger'
@@ -107,9 +102,8 @@ export function MarketingCalculatorMenu({
       >
         {bottom && <Calculator size={20} strokeWidth={1.8}/>}
         {bottom
-          ? <span className="rml-calc-mobile-label">Calculator</span>
-          : 'Marketing Calculator'
-        }
+          ? <span className="rml-calc-mobile-label">{settings.mobileLabel}</span>
+          : settings.menuLabel}
 
         <span className={
           bottom
@@ -122,7 +116,7 @@ export function MarketingCalculatorMenu({
         className={bottom ? 'rml-mobile-service-list' : undefined}
         aria-label="Marketing Calculator pages"
       >
-        {calculatorKinds.map(kind => (
+        {enabledCalculators(settings).map(kind => (
           <li key={kind}>
             <a
               href={calculatorPath(kind)}
@@ -135,7 +129,7 @@ export function MarketingCalculatorMenu({
                 if (menu.current) menu.current.open = false;
               }}
             >
-              <span>{kind.toUpperCase()}</span>
+              <span>{settings[kind].navLabel}</span>
               {bottom && <ChevronRight size={16}/>}
             </a>
           </li>

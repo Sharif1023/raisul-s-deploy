@@ -15,11 +15,13 @@ import { Overview } from './overview';
 import { Leads } from './enquiries';
 import { SecurityAccount, VerificationCodeField } from './security-account';
 
+const WebsiteControlsEditor=dynamic(()=>import('./website-controls-editor').then(module=>module.WebsiteControlsEditor));
 const ContentWorkspace=dynamic(()=>import('./content-workspace').then((module)=>module.ContentWorkspace));
 const BookingEmailEditor=dynamic(()=>import('./booking-email').then((module)=>module.BookingEmailEditor));
 const navigation=[
   { id:'overview',label:'Overview',group:'Workspace',access:['analytics'] },
   { id:'content',label:'Pages & content',group:'Workspace',access:['content','seo','appearance','publish'] },
+  { id:'website-controls',label:'Website controls',group:'Workspace',access:['content'] },
   { id:'appearance',label:'Appearance',group:'Workspace',access:['appearance'] },
   { id:'media',label:'Media library',group:'Workspace',access:['media'] },
   { id:'seo',label:'SEO and form',group:'Workspace',access:['seo'] },
@@ -33,9 +35,9 @@ const navigation=[
   { id:'account',label:'Account',group:'Settings',access:[] },
 ] as const satisfies readonly { id:string;label:string;group:string;access:readonly Permission[] }[];
 type Tab=typeof navigation[number]['id'];
-const editable:Tab[]=['content','appearance','seo','tracking'];
+const editable:Tab[]=['content','website-controls','appearance','seo','tracking'];
 type Draft={site:Site;version:number;publishedAt:string|null;changed:boolean};
-const visibleTabs=(user:User)=>navigation.filter((item)=>item.id==='team'||item.id==='email'?user.role==='admin':item.id==='account'||can(user,...item.access));
+const visibleTabs=(user:User)=>navigation.filter((item)=>item.id==='team'||item.id==='email'||item.id==='website-controls'?user.role==='admin':item.id==='account'||can(user,...item.access));
 const groups=['Workspace','Activity','Settings'] as const;
 const olderContent:Record<string,ContentSelection>={
   visual:{page:'home',mode:'visual'},website:{page:'home',mode:'fields'},
@@ -255,6 +257,7 @@ export default function Dashboard({checkSession}:{checkSession:boolean}) {
         <fieldset disabled={busy||uploading} className="rml-editor-fields">
           {tab==='content'&&<ContentWorkspace site={draft.site} change={update} user={user} disabled={busy||uploading}
             selection={currentContent} onSelect={selectContent} openEmailSettings={()=>navigate('email')}/>}
+          {tab==='website-controls'&&user.role==='admin'&&<WebsiteControlsEditor site={draft.site} change={update}/>}
           {tab==='appearance'&&<AppearanceEditor site={draft.site} change={update}/>}
           {tab==='seo'&&<SeoEditor site={draft.site} change={update}/>}
           {tab==='tracking'&&<div className="rml-stack">

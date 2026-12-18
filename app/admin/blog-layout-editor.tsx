@@ -86,19 +86,4 @@ export function BlogPartnersEditor({listing,change}:{listing:Listing;change:(pat
   </section>;
 }
 
-export function BlogTestimonialEditor({value,change}:{value:Listing['testimonial'];change:(patch:Partial<Listing['testimonial']>)=>void}) {
-  return <section className="rml-panel rml-stack">
-    <h2>Blog testimonial</h2>
-    <p className="rml-muted">Add a quote and client name to show the testimonial on the Blog page.</p>
-    <label>Testimonial heading<input value={value.heading} maxLength={180} onChange={(event)=>change({heading:event.target.value})}/></label>
-    <label>Testimonial introduction<textarea value={value.intro} maxLength={450} rows={2} onChange={(event)=>change({intro:event.target.value})}/></label>
-    <label>Client quote<textarea value={value.quote} maxLength={1200} rows={4} onChange={(event)=>change({quote:event.target.value})}/></label>
-    <div className="rml-grid">
-      <label>Client name<input value={value.name} maxLength={100} onChange={(event)=>change({name:event.target.value})}/></label>
-      <label>Client role or company<input value={value.role} maxLength={120} onChange={(event)=>change({role:event.target.value})}/></label>
-      <ImageInput label="Client photo" value={value.photo} onChange={(photo)=>change({photo})}/>
-      <label>Testimonial link text<input value={value.linkLabel} maxLength={60} onChange={(event)=>change({linkLabel:event.target.value})}/></label>
-      <label>Testimonial link<input value={value.href} maxLength={1800} onChange={(event)=>change({href:event.target.value.trim()})}/></label>
-    </div>
-  </section>;
-}
+

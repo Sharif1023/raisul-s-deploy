@@ -1,3 +1,4 @@
+import { websiteControlCss } from '../lib/website-controls';
 import { homeHeroProfileImage } from '../lib/site';
 import { AnimatedMenuBar } from '../components/ui/animated-menu-bar';
 import { AnimatedFeatureCard, type AnimatedFeatureCardProps } from '../components/ui/animated-feature-card';
@@ -71,6 +72,8 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
     ) return null;
 
   const classes=node.attrs.class?.split(' ')??[];
+  if(classes.includes('cap-timing'))return null;
+  if(node.fields.href==='n3.11.0.1.1.href')return null;
   if (classes.some((name)=>['theme-picker','floating-note','vertical-caption','portrait-blob','portrait-ring'].includes(name))) return null;
   if (classes.includes('eyebrow')&&node.children.some((child)=>Array.isArray(child)&&child[1]===homeHeroEyebrowField)) return null;
   const props: Record<string,unknown> = { key };
@@ -151,6 +154,7 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
     props.target='_blank';
     props.rel='noopener noreferrer';
   }
+  if ('data-cap-carousel' in node.attrs) {props['data-rml-autoplay']=site.websiteControls.carouselAuto?'on':'off';props['data-rml-autoplay-ms']=site.websiteControls.carouselSeconds*1000;}
   if (node.section && !site.layout.find((item) => item.id === node.section)?.enabled) props.style = { display:'none' };
   if (editing) {
     const area=node.section || (node.tag==='header'||node.tag==='footer'?node.tag:undefined) ||
@@ -229,7 +233,7 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
   </svg>);
   if(props.id==='year')children.push(new Date().getUTCFullYear());
 
-  if (!detailPage && classes.includes('hero-copy')) {
+  if (!detailPage && classes.includes('hero-copy') && site.websiteControls.homeAiVisible) {
 
     const actionsIndex = node.children.findIndex(child =>
       !Array.isArray(child) &&
@@ -246,7 +250,7 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
           key="hero-ai-links"
           className="rml-home-hero-ai"
         >
-          <AboutAiLinks hero
+          <AboutAiLinks heroTitle={site.websiteControls.homeAiTitle} hero
             page={site.aboutPage}
             editing={!!editing}
           />
@@ -303,7 +307,7 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
     const linkClass=example?.attrs.class;
     const blogLink=<a key="blog-nav" href="/blog" className={mobile?'rml-mobile-blog-link':(linkClass??'').replace(/\bactive\b(?=\s|$)/,'')+(blogPage?' active':'')}
       aria-current={blogPage?'page':undefined}>{site.blog.navLabel}</a>;
-    children.splice(blogIndex,0,blogLink,<MarketingCalculatorMenu key="calculator-nav" className={mobile?'rml-mobile-blog-link':(linkClass??'').replace(/\bactive\b(?=\s|$)/,'')}/>);
+    children.splice(blogIndex,0,blogLink,<MarketingCalculatorMenu key="calculator-nav" settings={site.websiteControls.calculators} className={mobile?'rml-mobile-blog-link':(linkClass??'').replace(/\bactive\b(?=\s|$)/,'')}/>);
   }
   if (props.id === 'consultationForm') {
     children.push(<label key="spam-check" hidden>Leave this empty <input name="company_url" autoComplete="off" tabIndex={-1}/></label>);
@@ -338,19 +342,8 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
       if (!Array.isArray(child) && child.section) ordered.set(child.section, children[index]);
       else remaining.push(children[index]);
     });
-    const homeLayout = [...site.layout];
-    const heroPosition = homeLayout.findIndex(item=>item.id==='home'&&item.enabled);
-    const advantagePosition = homeLayout.findIndex(item=>item.id==='why-me');
-
-    if (heroPosition>=0 && advantagePosition>=0) {
-      const [advantage] = homeLayout.splice(advantagePosition,1);
-      const hero = homeLayout.findIndex(item=>item.id==='home');
-      const next = homeLayout[hero+1]?.id==='expertise' ? hero+2 : hero+1;
-      homeLayout.splice(next,0,advantage);
-    }
-
-    const homeIndex=homeLayout.findIndex((item)=>item.id==='home'&&item.enabled);
-    if(homeIndex>=0&&homeLayout[homeIndex+1]?.id==='expertise'&&homeLayout[homeIndex+1].enabled&&
+    const homeIndex=site.layout.findIndex((item)=>item.id==='home'&&item.enabled);
+    if(homeIndex>=0&&site.layout[homeIndex+1]?.id==='expertise'&&site.layout[homeIndex+1].enabled&&
       !site.blocks.some((block)=>block.enabled&&block.after==='home')) {
       const home=node.children.find((child):child is Node=>!Array.isArray(child)&&child.section==='home');
       if(home&&ordered.has('expertise')){
@@ -359,20 +352,18 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
       }
     }
     if(site.layout.find((item)=>item.id==='reviews')?.enabled) ordered.set('reviews',<ReviewsView key="reviews" reviews={site.reviews} editing={!!editing}/>);
-    children = [...remaining, ...homeLayout.flatMap(({id}) => [
+    children = [...remaining, ...site.layout.flatMap(({id}) => [
       ordered.get(id),
       ...site.blocks.filter((block) => block.enabled && block.after === id).map((block) => <Block block={block} key={block.id} editing={editing}/>),
     ])];
   }
 
-  if (tag === 'main' && !detailPage) {
-
-    const {
-      ctaTitle,
-      ctaBody,
-      ctaLabel,
-      ctaHref
-    } = site.aboutPage;
+  if (tag === 'main' && !detailPage && site.websiteControls.homeGrowthVisible) {
+    const config=site.websiteControls;
+    const ctaTitle=config.homeGrowthTitle||site.aboutPage.ctaTitle;
+    const ctaBody=config.homeGrowthBody||site.aboutPage.ctaBody;
+    const ctaLabel=config.homeGrowthLabel||site.aboutPage.ctaLabel;
+    const ctaHref=config.homeGrowthHref||site.aboutPage.ctaHref;
 
     children.push(
       <section
@@ -437,7 +428,7 @@ export function SiteView({site, preview=false, service, contactPage, aboutPage, 
     headingFont: appearance.headingFont === 'theme' ? '' : fonts[appearance.headingFont],
   };
   const values = {
-    ...mode.values, ...palette.style, '--body-font': settings.bodyFont,
+    ...mode.values, ...palette.style, ...websiteControlCss(site.websiteControls), '--body-font': settings.bodyFont,
     '--heading-font': settings.headingFont || palette.style['--heading-font'] || fonts.manrope,
     'color-scheme': appearance.mode,
   };
@@ -463,17 +454,17 @@ export function SiteView({site, preview=false, service, contactPage, aboutPage, 
       return node.tag==='main'&&!editing&&!preview?<ViewTransition key={index} name="rml-public-content"
         default={{'rml-navigation':'rml-navigation',default:'none'}}>{content}</ViewTransition>:content;
     })}
-    {!editing&&!preview&&!contactPage&&(
+    {!editing&&!contactPage&&site.websiteControls.fixedConsultationVisible&&(
             <a
                 href="/contact"
                 className="rml-site-fixed-consultation"
             >
-                <span>Book a Free Consultation</span>
+                <span>{site.websiteControls.fixedConsultationLabel}</span>
                 <PageArrow/>
             </a>
         )}
 
-        {!editing&&!preview&&<AnimatedMenuBar caseStudiesLabel={site.caseStudiesPage.mobileNavLabel}
+        {!editing&&!preview&&<AnimatedMenuBar calculatorSettings={site.websiteControls.calculators} caseStudiesLabel={site.caseStudiesPage.mobileNavLabel}
       serviceLabels={Object.fromEntries(serviceSlugs.map(slug=>[slug,site.servicePages[slug].label])) as Record<ServiceSlug,string>}/>}
     </div>
     {!editing&&<PublicPageRuntime detail={!!detailPage} routeKey={[service,contactPage,aboutPage,blogPage,blogSlug,caseStudiesPage,calculatorPage,routeVariant].join(':')}/>}

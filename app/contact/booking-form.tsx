@@ -1,4 +1,5 @@
 'use client';
+import type { WebsiteControls } from '../../lib/website-controls';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   bookingWebsite, formatBookingDateTime, bookingTimeFormatter,
@@ -11,13 +12,15 @@ import { BookingTimeZonePicker } from './booking-time-zone-picker';
 import { BookingReceiptView, type PublicBookingReceipt } from './booking-receipt';
 
 type Details={name:string;email:string;phone:string;website:string;service:string;channels:string[];honey:string};
-const stages=['Details','Pick a time','Confirmed'];
+
 const emptyDetails:Details={name:'',email:'',phone:'',website:'',service:'',channels:[],honey:''};
 
-export function BookingForm({channels,services,questions=initialBookingQuestions,settings=initialBookingDetails,avatar='',heading='',enabled,success,preview,previewSlots=[],contactAction}:{
+export function BookingForm({channels,services,questions=initialBookingQuestions,settings=initialBookingDetails,avatar='',heading='',enabled,success,preview,previewSlots=[],contactAction,ui={details:'Details',time:'Pick a time',confirmed:'Confirmed',next:'Next: Pick a time',review:'Continue to review',back:'Back to details',skip:'Continue without booking',backTimes:'Back to times'}}:{
   channels:string[];services:string[];questions?:BookingQuestion[];settings?:ContactPage['bookingDetails'];avatar?:string;
   heading?:string;enabled:boolean;success:string;preview:boolean;previewSlots?:string[];contactAction?:ReactNode;
-}) {
+ui?:WebsiteControls['bookingCopy'];}) {
+  const stages=[ui.details,ui.time,ui.confirmed];
+
   const [step,setStep]=useState(0);
   const [details,setDetails]=useState<Details>(emptyDetails);
   const [answers,setAnswers]=useState<BookingInput>({});
@@ -267,26 +270,20 @@ export function BookingForm({channels,services,questions=initialBookingQuestions
           type="button"
           className="rml-page-button"
           onClick={()=>{setStep(0);setError('');}}
-        >
-          Back to details
-        </button>
+        >{ui.back}</button>
 
         <button
           type="button"
           className="rml-page-button rml-page-button-soft"
           onClick={()=>continueToReview(null)}
-        >
-          Continue without booking
-        </button>
+        >{ui.skip}</button>
 
         {!!days.length&&<button
           type="button"
           disabled={loading||!slot||!timeZone}
           className="rml-page-button rml-page-button-primary"
           onClick={()=>continueToReview(slot)}
-        >
-          Continue to review
-          <span className="rml-action-arrow">
+        >{ui.review}<span className="rml-action-arrow">
             <PageArrow/>
           </span>
         </button>}
@@ -338,7 +335,7 @@ export function BookingForm({channels,services,questions=initialBookingQuestions
       <label hidden>Leave this empty<input name="company_url" autoComplete="off" tabIndex={-1} value={details.honey} onChange={(event)=>update('honey',event.target.value)}/></label>
       <p className="rml-booking-wide rml-booking-location-note">We may record an approximate location from your internet connection with your booking.</p>
       <div className="rml-booking-wide rml-booking-actions">
-        <button type="submit" disabled={busy} className="rml-page-button rml-page-button-primary">Next: Pick a time<span className="rml-action-arrow"><PageArrow/></span></button>
+        <button type="submit" disabled={busy} className="rml-page-button rml-page-button-primary">{ui.next}<span className="rml-action-arrow"><PageArrow/></span></button>
       </div>
       {preview&&<p className="rml-booking-wide">Draft preview · Submissions are disabled.</p>}
     </form>}
@@ -407,9 +404,7 @@ export function BookingForm({channels,services,questions=initialBookingQuestions
           type="button"
           disabled={busy}
           className="rml-page-button"
-          onClick={()=>{setStep(1);setError('');}}>
-          Back to times
-        </button>
+          onClick={()=>{setStep(1);setError('');}}>{ui.backTimes}</button>
 
         <button
           type="submit"

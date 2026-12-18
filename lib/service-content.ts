@@ -1,5 +1,5 @@
-import { initialServiceHeadings,serviceSectionIds,type ServicePages } from './service-model';
-import { initialPageSections } from './page-sections';
+import { initialServiceHeadings,normalizeServiceSections,type ServicePages } from './service-model';
+
 
 const hero = (slug:string) => '/assets/service/'+slug+'-650.webp';
 const caseAsset = (slug:string,size:'960'|'full') => '/assets/service/'+slug+'-case-'+size+'.webp';
@@ -7,7 +7,7 @@ const caseAsset = (slug:string,size:'960'|'full') => '/assets/service/'+slug+'-c
 // Service copy was paraphrased from the three reference pages. Service visuals and project examples use the original marketing portfolio.
 export const defaultServicePages:ServicePages = {
   'facebook-ads-2': {
-    sectionOrder:initialPageSections(serviceSectionIds),
+    sectionOrder:normalizeServiceSections(),
     label:'Facebook Ads', eyebrow:'Meta Ads strategy and management',
     title:'Facebook & Instagram Ads built around business growth',
     intro:'Plan, launch and improve Meta Ads campaigns for e-commerce, B2B and B2C. Connect audience research, creative and conversion tracking so you can see how advertising supports sales and enquiries.',
@@ -62,7 +62,7 @@ export const defaultServicePages:ServicePages = {
     seo:{title:'Facebook & Instagram Ads Management | Raisul’s Marketing Lab',description:'Meta Ads campaign audits, creative, targeting, sales and lead generation, Pixel and Conversions API, optimization and weekly reporting.',canonical:'',shareImage:hero('meta'),index:true},
   },
   'google-ads': {
-    sectionOrder:initialPageSections(serviceSectionIds),
+    sectionOrder:normalizeServiceSections(),
     label:'Google Ads', eyebrow:'Search-led performance marketing',
     title:'Google Ads focused on measurable sales and leads',
     intro:'Make each campaign support a business goal, from online sales to qualified enquiries, booking requests and phone calls. Start with an account audit, measurable conversion actions and a reporting plan.',
@@ -117,7 +117,7 @@ export const defaultServicePages:ServicePages = {
     seo:{title:'Google Ads Management, Audits & Shopping | Raisul’s Marketing Lab',description:'Google Ads audits and optimization, Shopping and Merchant Center setup, conversion tracking with GTM and GA4, landing-page advice and reporting.',canonical:'',shareImage:hero('google'),index:true},
   },
   'web-analytics': {
-    sectionOrder:initialPageSections(serviceSectionIds),
+    sectionOrder:normalizeServiceSections(),
     label:'Web Analytics', eyebrow:'Tracking and measurement',
     title:'Web analytics that shows what visitors actually do',
     intro:'Set up conversion tracking with Google Tag Manager and Google Analytics 4. Connect key actions to ad platforms and turn your measurement data into reports you can use.',

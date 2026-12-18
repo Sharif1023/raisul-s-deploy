@@ -1,14 +1,15 @@
 'use client';
 import { useState } from 'react';
-import { initialServiceHeadings,offeringBookingHref,serviceOfferingDefaults,serviceHeadingKeys,serviceSectionIds,type ServicePage, type ServiceSlug } from '../../lib/service-model';
+import { initialServiceHeadings,offeringBookingHref,serviceOfferingDefaults,serviceHeadingKeys,activeServiceSectionIds,serviceSectionIds,type ServicePage, type ServiceSlug } from '../../lib/service-model';
 import { PageSectionEditor } from './page-section-editor';
+import { orderedPageSections } from '../../lib/page-sections';
 import type { Site } from '../../lib/site';
 import { ImageInput } from './image-input';
 import { ServiceWorkEditor } from './service-work';
 
 const groups = [
-  ['benefits','Business benefits'], ['deliverables','Deliverables'], ['offerings','Service offerings'],
-  ['process','Working process'], ['approach','Why work with me'], ['faqs','Frequently asked questions'],
+  ['offerings','Service offerings'],
+  ['process','Working process'], ['faqs','Frequently asked questions'],
 ] as const;
 type Group=typeof groups[number][0];
 
@@ -43,18 +44,16 @@ export function ServiceEditor({site,change,slug,initialTab='hero',canEditContent
         <ImageInput label="Hero image" value={service.heroImage} onChange={(heroImage)=>update({heroImage})}/>
         <label>Hero image description<input value={service.heroAlt} maxLength={240} onChange={(e)=>update({heroAlt:e.target.value})}/></label>
       </div>
-      <label>Overview heading<input value={service.overviewTitle} maxLength={160} onChange={(e)=>update({overviewTitle:e.target.value})}/></label>
-      <label>Overview<textarea value={service.overview} maxLength={1800} rows={4} onChange={(e)=>update({overview:e.target.value})}/></label>
       <h2>Consultation</h2>
       <label>Consultation heading<input value={service.consultationTitle} maxLength={160} onChange={(e)=>update({consultationTitle:e.target.value})}/></label>
       <label>Consultation text<textarea value={service.consultationBody} maxLength={1800} rows={3} onChange={(e)=>update({consultationBody:e.target.value})}/></label>
       <label>Consultation button label<input value={service.consultationLabel} maxLength={160} onChange={(e)=>update({consultationLabel:e.target.value})}/></label>
     </section>}
-    {tab==='sections'&&<PageSectionEditor ids={serviceSectionIds} value={service.sectionOrder} onChange={(sectionOrder)=>update({sectionOrder})}
-      labels={{hero:'Introduction',overview:'Overview and benefits',deliverables:service.headings.deliverables,offerings:'Offerings and tools',process:service.headings.process,approach:service.headings.approach,examples:service.headings.examples,faqs:service.headings.faqs,related:service.headings.related,contact:'Consultation invitation'}}/>}
+    {tab==='sections'&&<PageSectionEditor ids={activeServiceSectionIds} value={orderedPageSections(activeServiceSectionIds,service.sectionOrder)} onChange={(order)=>update({sectionOrder:orderedPageSections(serviceSectionIds,order).map(item=>({...item,enabled:activeServiceSectionIds.some(id=>id===item.id)&&item.enabled}))})}
+      labels={{hero:'Introduction',offerings:'Offerings and tools',process:service.headings.process,examples:service.headings.examples,faqs:service.headings.faqs,contact:'Consultation invitation'}}/>}
     {tab==='sections'&&<details className="rml-panel rml-group">
       <summary>Section headings</summary>
-      <div className="rml-grid">{serviceHeadingKeys.filter((name)=>name!=='examples').map((name)=><label key={name}>{initialServiceHeadings[name]}
+      <div className="rml-grid">{serviceHeadingKeys.filter(name=>!['examples','benefits','deliverables','approach','related'].includes(name)).map((name)=><label key={name}>{initialServiceHeadings[name]}
         <input value={service.headings[name]} maxLength={160} onChange={(e)=>update({headings:{...service.headings,[name]:e.target.value}})}/>
       </label>)}</div>
     </details>}

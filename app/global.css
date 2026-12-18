@@ -202,7 +202,7 @@
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
 
     .rml-site-fixed-consultation:hover {
-        animation: rmlConsultationBounce 0.6s ease-in-out;
+        animation: var(--rml-managed-bounce,rmlConsultationBounce) var(--rml-managed-bounce-duration,600ms) ease-in-out;
         will-change: transform;
     }
 
@@ -212,7 +212,7 @@
         }
 
         30% {
-            transform: translate(-7px, -50%);
+            transform: translate(var(--rml-managed-bounce-distance,-7px), -50%);
         }
 
         55% {
@@ -220,9 +220,38 @@
         }
 
         75% {
-            transform: translate(-3px, -50%);
+            transform: translate(calc(var(--rml-managed-bounce-distance,-7px) * .43), -50%);
         }
     }
 }
 
 /* End Consultation Button Bounce Animation */
+
+/* Seamless Navbar Design */
+
+[data-site-layout="original"] #header.site-header {
+    background: transparent !important;
+    background-image: none !important;
+
+    border: none !important;
+    box-shadow: none !important;
+
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+[data-site-layout="original"] #header.site-header .header-inner {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+/* Keep navigation readable while scrolling */
+
+[data-site-layout="original"] #header.site-header.scrolled {
+    background: rgb(var(--paper-rgb)) !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+/* End Seamless Navbar Design */

@@ -4,6 +4,7 @@ import './site-designs.css';
 import './site-actions.css';
 import './detail-page.css';
 import './public-motion.css';
+import './website-controls.css';
 import { Suspense } from 'react';
 import { PublicNavigationController } from './public-navigation';
 import design from '../generated/design.json';

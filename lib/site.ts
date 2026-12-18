@@ -1,6 +1,8 @@
+import { defaultWebsiteControls, managedWebsiteControls, websiteControlsSchema } from './website-controls';
+import { managedHomeLayout, managedBlockAnchors } from './site-content-fields';
 import { z } from 'zod';
 import { editableImage as image, editableLink as link, originUrl } from './urls';
-import { initialServiceHeadings, servicePagesSchema, serviceSectionIds, serviceSlugs } from './service-model';
+import { initialServiceHeadings, servicePagesSchema, normalizeServiceSections, serviceSlugs } from './service-model';
 import { defaultServicePages } from './service-content';
 import type { Permission } from './permissions';
 import { contactPageSchema, upgradeContactPage, type ContactPage, contactSectionIds, initialContactPage } from './contact';
@@ -94,6 +96,7 @@ const blockSchema = z.object({
   after: z.string().refine((s) => Object.hasOwn(sections, s)), enabled: z.boolean(),
 });
 export const siteSchema = z.object({
+  websiteControls: websiteControlsSchema.optional(),
   fields: z.record(z.string(), text),
   layout: z.array(layoutItemSchema).transform(withReviewsLayout).pipe(z.array(layoutItemSchema).length(Object.keys(sections).length)),
   blocks: z.array(blockSchema).max(30),
@@ -142,7 +145,7 @@ export const siteSchema = z.object({
       ctx.addIssue({ code: 'custom', path: ['appearance', 'colors', key], message: 'Unknown palette token.' });
     }
   }
-});
+}).transform(site=>({...site,websiteControls:site.websiteControls??defaultWebsiteControls(),layout:managedHomeLayout(site.layout,!site.websiteControls),blocks:managedBlockAnchors(site.blocks)}));
 
 export type Site = z.infer<typeof siteSchema>;
 
@@ -173,9 +176,10 @@ export function withPublicContactEmail(site:Site, address:string|null) {
 }
 
 export const initialSite: Site = {
+  websiteControls: defaultWebsiteControls(),
   fields: {},
   servicePages: defaultServicePages,
-  layout: Object.keys(sections).map((id) => ({ id, enabled: true })),
+  layout: managedHomeLayout(Object.keys(sections).map((id) => ({ id, enabled: true })),true),
   blocks: [],
   appearance: { theme: 'cobalt', mode: 'light', design:'original', switcher: true, tintLogo: true, bodyFont: 'dm-sans', headingFont: 'theme', colors: {} },
   seo: {
@@ -196,16 +200,16 @@ export function withSiteDefaults(site: Site): Site {
   const servicePages={...(site.servicePages||defaultServicePages)};
   for (const slug of serviceSlugs) {
     const page=servicePages[slug];
-    servicePages[slug]={...page,headings:page.headings??initialServiceHeadings,sectionOrder:orderedPageSections(serviceSectionIds,page.sectionOrder)};
+    servicePages[slug]={...page,headings:page.headings??initialServiceHeadings,sectionOrder:normalizeServiceSections(page.sectionOrder)};
   }
   const aboutPage=site.aboutPage??initialAboutPage;
   const contactPage=upgradeContactPage(site.contactPage) as ContactPage|undefined;
   return {
-    ...site,servicePages,aboutPage:{...aboutPage,ai:withAboutAiDefaults(aboutPage.ai),sectionOrder:orderedPageSections(aboutSectionIds,aboutPage.sectionOrder)},
+    ...site,websiteControls:managedWebsiteControls(site.websiteControls),blocks:managedBlockAnchors(site.blocks),servicePages,aboutPage:{...aboutPage,ai:withAboutAiDefaults(aboutPage.ai),sectionOrder:orderedPageSections(aboutSectionIds,aboutPage.sectionOrder)},
     caseStudiesPage:withCaseStudiesDefaults(site.caseStudiesPage),
     tracking:{...site.tracking,pageViews:site.tracking.pageViews??true},
     blog:withBlogDefaults(site.blog),
-    layout:withReviewsLayout(site.layout),reviews:site.reviews??structuredClone(initialReviews),
+    layout:managedHomeLayout(withReviewsLayout(site.layout),!site.websiteControls),reviews:site.reviews??structuredClone(initialReviews),
     contactPage:{...initialContactPage,...contactPage,socials:{...initialContactPage.socials,...contactPage?.socials},
       questions:contactPage?.questions??structuredClone(initialContactPage.questions),
       bookingDetails:{...initialContactPage.bookingDetails,...contactPage?.bookingDetails},

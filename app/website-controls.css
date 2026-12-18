@@ -1,0 +1,7 @@
+/* Managed website refinements; the original styles still provide layout. */
+#why-me .rml-why-panel {background:var(--rml-managed-adv-bg,#fff);color:var(--rml-managed-adv-ink,#111827);}
+#contact-main .rml-contact-static :is(h2,p,li,strong) {color:var(--rml-managed-green-ink,#0a1b3a);}
+#contact-main .rml-contact-split .rml-contact-booking-card {background:var(--rml-managed-contact-card,#fff);}
+#work .cap-timing,.rml-review-motion-button,.rml-page-grid {display:none!important;}
+.rml-calc-results .rml-calc-copy-actions:empty {display:none;}
+.rml-calc-results .rml-calc-copy-actions:has(> button:only-child) {grid-template-columns:minmax(0,1fr);}

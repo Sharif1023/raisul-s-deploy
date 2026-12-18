@@ -1,4 +1,5 @@
 'use client';
+import { defaultWebsiteControls, enabledCalculators, type CalculatorControls } from '../../lib/website-controls';
 
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
@@ -23,8 +24,8 @@ function closeServices(menu:HTMLDetailsElement|null,restoreFocus=false) {
   if (restoreFocus) menu.querySelector('summary')?.focus({preventScroll:true});
 }
 
-export function AnimatedMenuBar({caseStudiesLabel,serviceLabels}:{
-  caseStudiesLabel:string;serviceLabels:Record<ServiceSlug,string>;
+export function AnimatedMenuBar({caseStudiesLabel,serviceLabels,calculatorSettings=defaultWebsiteControls().calculators}:{
+  caseStudiesLabel:string;serviceLabels:Record<ServiceSlug,string>;calculatorSettings?:CalculatorControls;
 }) {
   const path=usePathname()??'';
   const [hash,setHash]=useState('');
@@ -80,7 +81,7 @@ export function AnimatedMenuBar({caseStudiesLabel,serviceLabels}:{
     };
   },[]);
 
-  const links=[...items];
+  const links=items.filter(item=>item.href!=='/marketing-calculator'||enabledCalculators(calculatorSettings).length>0);
 
   if(caseStudiesLabel.trim()) links.splice(3,0,{
     label:caseStudiesLabel,
@@ -94,7 +95,7 @@ export function AnimatedMenuBar({caseStudiesLabel,serviceLabels}:{
 
   return <nav className="rml-mobile-nav" aria-label="Mobile navigation">
     {links.map(({label,ariaLabel,href,icon:Icon},index)=>href==='/marketing-calculator'?
-  <MarketingCalculatorMenu key={href} bottom/>:
+  <MarketingCalculatorMenu key={href} settings={calculatorSettings} bottom/>:
   href==='/#services'?
       <details key={href} ref={servicesMenu} className="rml-mobile-services">
 

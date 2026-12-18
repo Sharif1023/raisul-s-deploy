@@ -1,4 +1,5 @@
 'use client';
+import { activeHomeSection } from '../../lib/site-content-fields';
 import { useState } from 'react';
 import { enquirySubmitField, enquirySubmitLabel, fields, fonts, palettes, paletteTokens, sections, themeChoices, type Site } from '../../lib/site';
 import { caseStudiesHomeDestination } from '../../lib/case-studies';
@@ -53,7 +54,7 @@ export function CustomSectionFields({site,change,block}:Props&{block:Site['block
       <label>Image alt text<input value={block.alt} maxLength={240} onChange={(e)=>update({alt:e.target.value})}/></label>
       <label>Button label<input value={block.linkLabel} maxLength={100} onChange={(e)=>update({linkLabel:e.target.value})}/></label>
       <label>Button destination<input value={block.link} onChange={(e)=>update({link:e.target.value})}/></label>
-      <label>Insert after<select value={block.after} onChange={(e)=>update({after:e.target.value})}>{Object.keys(sections).map((id)=><option value={id} key={id}>{shortGroups[id]||sections[id]}</option>)}</select></label>
+      <label>Insert after<select value={block.after} onChange={(e)=>update({after:e.target.value})}>{Object.keys(sections).filter(activeHomeSection).map((id)=><option value={id} key={id}>{shortGroups[id]||sections[id]}</option>)}</select></label>
       <label className="rml-inline"><input type="checkbox" checked={block.enabled} onChange={(e)=>update({enabled:e.target.checked})}/> Visible</label>
     </div>
     <button type="button" className="rml-danger" onClick={()=>change({...site,blocks:site.blocks.filter((entry)=>entry.id!==block.id)})}>Remove custom section</button>
@@ -69,9 +70,12 @@ export function WebsiteEditor({site,change,initialTab='fields',activeTab,onTabCh
   const tab=activeTab??localTab;
   const setTab=onTabChange??setLocalTab;
   const found=homeFields.filter(([,spec])=>(group==='all'||spec.group===group) && [spec.label,spec.value].some((text)=>text.toLowerCase().includes(search.toLowerCase())));
+  const activeLayout=site.layout.filter(item=>activeHomeSection(item.id));
   function move(index:number,offset:number) {
     const layout=[...site.layout];
-    [layout[index],layout[index+offset]]=[layout[index+offset],layout[index]];
+    const from=layout.findIndex(item=>item.id===activeLayout[index].id);
+    const to=layout.findIndex(item=>item.id===activeLayout[index+offset].id);
+    [layout[from],layout[to]]=[layout[to],layout[from]];
     change({...site,layout});
   }
   return <div className="rml-stack">
@@ -96,11 +100,11 @@ export function WebsiteEditor({site,change,initialTab='fields',activeTab,onTabCh
     {tab==='sections' && <section className="rml-panel">
       <h2>Section order and visibility</h2>
       <p className="rml-muted">Header and floating controls are managed in Content fields. The shared footer has its own Home tab.</p>
-      <ol className="rml-order">{site.layout.map((item,index)=><li key={item.id}>
+      <ol className="rml-order">{activeLayout.map((item,index)=><li key={item.id}>
         <span>{shortGroups[item.id]||sections[item.id]}</span>
         <label className="rml-inline"><input type="checkbox" checked={item.enabled} onChange={(e)=>change({...site,layout:site.layout.map((entry)=>entry.id===item.id?{...entry,enabled:e.target.checked}:entry)})}/> Visible</label>
         <button type="button" aria-label={'Move '+item.id+' up'} disabled={index===0} onClick={()=>move(index,-1)}>↑</button>
-        <button type="button" aria-label={'Move '+item.id+' down'} disabled={index===site.layout.length-1} onClick={()=>move(index,1)}>↓</button>
+        <button type="button" aria-label={'Move '+item.id+' down'} disabled={index===activeLayout.length-1} onClick={()=>move(index,1)}>↓</button>
       </li>)}</ol>
     </section>}
     {tab==='reviews'&&<ReviewsEditor site={site} change={change}/>}

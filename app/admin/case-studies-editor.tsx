@@ -20,7 +20,6 @@ const caseTextSections = [
   { text: 'outcome', label: 'outcomeLabel', name: 'Outcome' },
 ] as const;
 const sharedCaseLinks = [
-  { label: 'Home hero', fields: ['n3.1.3.0.3.1.0.t0', 'n3.1.3.0.3.1.href'] },
   { label: 'Desktop header', fields: ['n2.0.1.3.t0', 'n2.0.1.3.href'] },
   { label: 'Mobile header', fields: ['n2.1.3.t0', 'n2.1.3.href'] },
   { label: 'Footer', fields: ['n4.0.0.1.4.t0', 'n4.0.0.1.4.href'] },

@@ -1,3 +1,5 @@
+import { CalculatorPageView } from '../marketing-calculator/calculator-page-view';
+import { isCalculatorKind } from '../../lib/marketing-calculator';
 import '../service.css';
 import '../contact/contact.css';
 import '../hero-heading.css';
@@ -20,11 +22,12 @@ import { caseStudiesKey } from '../../lib/case-studies';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Draft preview', robots: { index: false, follow: false } };
 
-export default async function Preview({searchParams}:{searchParams:Promise<{service?:string;page?:string;post?:string;month?:string;category?:string}>}) {
+export default async function Preview({searchParams}:{searchParams:Promise<{service?:string;page?:string;kind?:string;post?:string;month?:string;category?:string}>}) {
   const {status,site}=await draftSite(await cookies());
   if (status===401||status===403) notFound();
   if (!site) return <p className="p-10" data-rml-reveal-item="">Preview unavailable. Check that the site API is running.</p>;
-  const {service,page,post:slug,month,category}=await searchParams;
+  const {service,page,kind,post:slug,month,category}=await searchParams;
+  if(page==='calculator'){if(!kind||!isCalculatorKind(kind))notFound();return <CalculatorPageView site={site} kind={kind} preview/>;}
   if(page==='blog') {
     const post=slug?site.blog.posts.find((item)=>item.slug===slug):undefined;
     if(slug&&!post)notFound();

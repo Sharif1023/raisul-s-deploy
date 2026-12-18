@@ -6,7 +6,21 @@ import { blogRichPlainText,sanitizeBlogDocument } from './blog-rich-text';
 
 export const blogListingSectionIds=['partners','posts','testimonial','contact'] as const;
 export const blogSectionIds=['intro',...blogListingSectionIds] as const;
-export const blogSectionLabels={partners:'Partner logos',posts:'Articles',testimonial:'Testimonial',contact:'Contact invitation'};
+export const activeBlogListingSectionIds=['partners','posts','contact'] as const;
+
+export function normalizeBlogSections(
+    value?: readonly PageSection[] | null
+) {
+    return orderedPageSections(
+        blogSectionIds,
+        value
+    ).map(item => ({
+        ...item,
+        enabled: item.enabled &&
+            item.id !== 'testimonial'
+    }));
+}
+export const blogSectionLabels={partners:'Partner logos',posts:'Articles',contact:'Contact invitation'};
 const previousBlogSections=pageSectionsSchema(['intro','posts','contact']);
 type BlogSection=(typeof blogSectionIds)[number];
 function upgradeBlogSections(value:unknown) {
@@ -91,7 +105,7 @@ const blogFieldsSchema=z.object({
   ctaLabel:z.string().trim().min(1).max(120),ctaHref:editableLink,
   listing:listingSchema.default(()=>structuredClone(defaultBlogListing)),
   articleLayout:articleLayoutSchema.default(()=>({...defaultBlogArticleLayout})),
-  sectionOrder:z.preprocess(upgradeBlogSections,pageSectionsSchema(blogSectionIds)),posts:z.array(blogPostSchema).max(50),seo:blogSeoSchema,
+  sectionOrder:z.preprocess(upgradeBlogSections,pageSectionsSchema(blogSectionIds)).transform(normalizeBlogSections),posts:z.array(blogPostSchema).max(50),seo:blogSeoSchema,
 }).superRefine((blog,ctx)=>{
   if(new TextEncoder().encode(JSON.stringify(blog)).byteLength>blogMaxBytes) {
     ctx.addIssue({code:'custom',path:['posts'],message:'Keep the total Blog content below 2 MB. Shorten articles or remove older articles before saving.'});
@@ -109,7 +123,7 @@ const previousBlog:Omit<Blog,'starterInitialized'>={
   intro:'Practical perspectives on clearer campaigns, reliable measurement and meaningful business growth.',
   emptyTitle:'Fresh insights are on the way.',emptyBody:'New articles will appear here as they are published.',
   ctaTitle:'Ready to discuss your next stage of growth?',ctaBody:'Tell me what you’re working on and the outcome you want to improve.',
-  ctaLabel:'Let’s talk',ctaHref:'/contact',sectionOrder:initialPageSections(blogSectionIds),posts:[],
+  ctaLabel:'Let’s talk',ctaHref:'/contact',sectionOrder:normalizeBlogSections(),posts:[],
   listing:structuredClone(defaultBlogListing),articleLayout:{...defaultBlogArticleLayout},
   seo:{...defaultBlogSeo,title:'Blog | Raisul’s Marketing Lab',description:'Ideas on advertising strategy, conversion tracking and business growth from Raisul’s Marketing Lab.'},
 };
@@ -166,7 +180,7 @@ export function withBlogDefaults(saved:Blog|undefined):Blog {
   const sectionOrder=upgradeBlogSections(blog.sectionOrder);
   return {...blog,starterInitialized:true,
     listing:blog.listing??structuredClone(defaultBlogListing),articleLayout:blog.articleLayout??{...defaultBlogArticleLayout},
-    sectionOrder:orderedPageSections(blogSectionIds,Array.isArray(sectionOrder)?sectionOrder:undefined),
+    sectionOrder:normalizeBlogSections(Array.isArray(sectionOrder)?sectionOrder:undefined),
     posts:blog.posts.map((post)=>({...post,authorBio:post.authorBio??'',authorPhoto:post.authorPhoto??'',category:post.category??'',relatedIds:post.relatedIds??[]})),
   };
 }

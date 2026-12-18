@@ -903,7 +903,7 @@
 
 .rml-compact-panel,
 .rml-currency-panel {
-    width: min(175px, calc(100vw - 74px));
+    width: min(var(--rml-managed-currency-width,175px), calc(100vw - 74px));
     padding: 5px;
     border-radius: 8px;
 }
@@ -1496,3 +1496,19 @@ summary .rml-calc-accordion-icon::before {
 }
 
 /* End Calculator Copy Buttons Row */
+
+/* Calculator Clean Layout */
+
+.rml-calc-workspace .rml-calc-field > p:not(.rml-calc-error),
+.rml-calc-workspace .rml-calc-primary > small,
+.rml-calc-workspace .rml-calc-metric > small,
+.rml-calc-workspace .rml-calc-helper,
+.rml-calc-workspace .rml-calc-privacy {
+    display: none !important;
+}
+
+.rml-calc-workspace .rml-calc-message:empty {
+    display: none;
+}
+
+/* End Calculator Clean Layout */

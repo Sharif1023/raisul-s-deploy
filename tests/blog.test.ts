@@ -34,7 +34,7 @@ test('Blog defaults show the preview articles and sections with independent edit
   assert.match(html,/aria-label="Article categories"/);
   assert.match(html,/href="\/blog" aria-current="true">All categories<\/a>/);
   assert.doesNotMatch(html,/aria-label="Marketing topics"|class="rml-blog-hero"/);
-  assert.match(html,/Preview of the optional testimonial section/);
+  assert.doesNotMatch(html,/rml-blog-testimonial|Preview of the optional testimonial section/);
   assert.equal((html.match(/class="rml-blog-card reveal"/g)||[]).length,6);
   const canvas=renderToStaticMarkup(createElement(BlogView,{site:initialSite,preview:true,editing:true}));
   assert.match(canvas,/data-editor-area="blog:listing"/);

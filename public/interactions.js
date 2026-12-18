@@ -646,7 +646,7 @@
       const focusable = 'a, button, input, select, textarea, [tabindex]';
       const initial = Math.max(0, originals.findIndex((slide) => slide.classList.contains('is-active')));
       const cloneCount = count > 1 ? count : 0;
-      const autoplayDelay = 3000;
+      const autoplayDelay = Math.min(20000,Math.max(1000,Number(carousel.getAttribute('data-rml-autoplay-ms'))||3000));
       let logicalIndex = initial;
       let position = cloneCount + initial;
       let timer = null;
@@ -733,6 +733,7 @@
         }
       };
       const canAutoplay = () =>
+        carousel.getAttribute('data-rml-autoplay')!=='off' &&
         count > 1 &&
         inViewport &&
         !hovered &&

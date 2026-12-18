@@ -1,4 +1,5 @@
 const paths={
+  'website-controls':'M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6',
   overview:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   content:'M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h8',
   appearance:'M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-4 1.5 1.5 0 0 1 1-2h2a4 4 0 0 0 4-4c0-4-4-8-9-8zM7.5 11h.01M10 7.5h.01M15 8h.01',

@@ -1,3 +1,5 @@
+import rawFields from '../generated/fields.json';
+
 export const homeHeroEyebrowField='n3.1.3.0.0.t0';
 export const homeHeroCaseStudiesLinkField='n3.1.3.0.3.1.href';
 export const homeIntroVideoField='home.hero.video';
@@ -6,7 +8,17 @@ export const homeIntroVideoLabelField='home.hero.videoLabel';
 export const enquiryEmailField='n3.19.0.0.1.action';
 
 // These generated values belong to retired UI or are supplied by the live interface.
+export const retiredHomeSections = new Set(['services','about','previous-work','contact']);
+export const activeHomeSection=(id:string)=>!retiredHomeSections.has(id);
+export function managedHomeLayout<T extends {id:string;enabled:boolean}>(layout:readonly T[], firstUpgrade:boolean):T[] {
+  const next=layout.map(item=>retiredHomeSections.has(item.id)?{...item,enabled:false}:item);
+  if(firstUpgrade){const pos=next.findIndex(item=>item.id==='why-me');if(pos>=0&&next.some(item=>item.id==='home')){const [advantage]=next.splice(pos,1);const hero=next.findIndex(item=>item.id==='home');next.splice(hero+(next[hero+1]?.id==='expertise'?2:1),0,advantage);}}
+  return next;
+}
+export function managedBlockAnchors<T extends {after:string}>(blocks:readonly T[]):T[]{return blocks.map(block=>retiredHomeSections.has(block.after)?{...block,after:'why-me'}:block);}
 const inactiveFields=new Set([
+  'n3.11.0.1.1.href','n3.11.0.1.1.0.t0',
+  'n2.0.1.4.href','n2.0.1.4.t0','n2.1.4.href','n2.1.4.t0',
   enquiryEmailField, 'shared.contactEmail', 'n3.19.0.0.0.2.1.href', 'n4.0.0.3.1.href',
   homeHeroEyebrowField,
   homeHeroCaseStudiesLinkField, 'n3.1.3.0.3.1.0.t0',
@@ -20,6 +32,7 @@ const inactiveFields=new Set([
 const retiredPrefixes=['n3.1.3.1.3.','n3.1.3.1.4.','n3.1.3.1.5.','n4.0.1.1.'];
 
 export function visibleContentField(id:string) {
-  return !inactiveFields.has(id)&&!retiredPrefixes.some((prefix)=>id.startsWith(prefix))&&
+  const spec=(rawFields as Record<string,{group:string}>)[id];
+  return (!spec||activeHomeSection(spec.group))&&!inactiveFields.has(id)&&!retiredPrefixes.some((prefix)=>id.startsWith(prefix))&&
     !/^n3\.17\.0\.1\.\d+\.(?:0|3)\.t0$/.test(id); // Hidden Why Work With Me icons and numbers.
 }

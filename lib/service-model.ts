@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { editableImage, editableLink, originUrl } from './urls';
-import { pageSectionsSchema } from './page-sections';
+import { pageSectionsSchema,orderedPageSections,type PageSection } from './page-sections';
 import type { ServiceSlug } from './public-routes';
 
 export { isServiceSlug, serviceSlugs, type ServiceSlug } from './public-routes';
@@ -10,6 +10,22 @@ export const serviceNames = {
 export const serviceHeadingKeys=['benefits','deliverables','offerings','tools','process','approach','examples','faqs','related'] as const;
 export const serviceProjectLimit=24;
 export const serviceSectionIds=['hero','overview','deliverables','offerings','process','approach','examples','faqs','related','contact'] as const;
+export const activeServiceSectionIds=['hero','offerings','process','examples','faqs','contact'] as const;
+
+export function normalizeServiceSections(
+    value?: readonly PageSection[] | null
+) {
+    return orderedPageSections(
+        serviceSectionIds,
+        value
+    ).map(item => ({
+        ...item,
+        enabled: item.enabled &&
+            activeServiceSectionIds.some(
+                id => id === item.id
+            )
+    }));
+}
 export const initialServiceHeadings:Record<typeof serviceHeadingKeys[number],string>={
   benefits:'Business outcomes to work toward', deliverables:'What you will get from me',
   offerings:'Service offerings', tools:'Tools and platforms', process:'My working process',
@@ -40,7 +56,7 @@ const example = z.object({
   image:editableImage, alt:z.string().max(240), href:projectLink,
 });
 export const servicePageSchema = z.object({
-  sectionOrder:pageSectionsSchema(serviceSectionIds),
+  sectionOrder:pageSectionsSchema(serviceSectionIds).transform(normalizeServiceSections),
   label:short, eyebrow:short, title:short, intro:prose,
   heroImage:editableImage, heroAlt:z.string().max(240),
   overviewTitle:short, overview:prose, headings:z.record(z.enum(serviceHeadingKeys),short).default(initialServiceHeadings),
