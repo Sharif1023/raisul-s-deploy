@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import Script from 'next/script';
 import { ArrowLeft } from 'lucide-react';
 import { caseStudiesPath, isServiceSlug } from '../lib/public-routes';
+import { calculatorKinds, calculatorPath } from '../lib/marketing-calculator';
 
 const historyKey='rmlPreviousPage';
 const routeTransition={transitionTypes:['rml-navigation']};
@@ -18,7 +19,7 @@ type RuntimeWindow=Window & {
 };
 
 function publicPath(path:string){
-  return path==='/'||path==='/about'||path==='/contact'||path===caseStudiesPath||path==='/blog'||/^\/blog\/[a-z\d-]+$/.test(path)||isServiceSlug(path.slice(1));
+  return calculatorKinds.some(kind=>path===calculatorPath(kind))||path==='/marketing-calculator'||path==='/'||path==='/about'||path==='/contact'||path===caseStudiesPath||path==='/blog'||/^\/blog\/[a-z\d-]+$/.test(path)||isServiceSlug(path.slice(1));
 }
 function urlWithinSite(raw:string|undefined){
   if(!raw)return;

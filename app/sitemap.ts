@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { calculatorKinds, calculatorPath } from '../lib/marketing-calculator';
 import { publicSite, siteOrigin } from '../lib/server-api';
 import { serviceSlugs } from '../lib/service-model';
 import { blogPostPath,publishedBlogPosts } from '../lib/blog';
@@ -12,6 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     {url:seo.canonical||new URL('/',base).href},
     {url:new URL('/contact',base).href},
+...calculatorKinds.map(kind=>({url:new URL(calculatorPath(kind),base).href})),
     ...(caseStudiesPage.seo.index?[{url:caseStudiesPage.seo.canonical||new URL(caseStudiesPath,base).href}]:[]),
     ...(aboutPage.seo.index?[{url:aboutPage.seo.canonical||new URL('/about',base).href}]:[]),
     ...(blog.seo.index?[

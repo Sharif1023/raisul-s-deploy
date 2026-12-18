@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { BookOpen, BriefcaseBusiness, ChevronRight, ClipboardList, House, Mail, UserRound } from 'lucide-react';
+import { BookOpen, Calculator, BriefcaseBusiness, ChevronRight, ClipboardList, House, Mail, UserRound } from 'lucide-react';
 import { caseStudiesPath, isServiceSlug, serviceSlugs, type ServiceSlug } from '../../lib/public-routes';
+import { MarketingCalculatorMenu } from '../../app/marketing-calculator-menu';
 
 type MenuItem={label:string;ariaLabel?:string;href:string;icon:typeof House};
 
@@ -12,6 +13,7 @@ const items:MenuItem[]=[
   {label:'Services',href:'/#services',icon:BriefcaseBusiness},
   {label:'About',href:'/about',icon:UserRound},
   {label:'Blog',href:'/blog',icon:BookOpen},
+  {label:'Calculator',href:'/marketing-calculator',icon:Calculator},
   {label:'Contact',href:'/contact',icon:Mail},
 ];
 
@@ -91,7 +93,9 @@ export function AnimatedMenuBar({caseStudiesLabel,serviceLabels}:{
     links.findIndex(({href},index)=>index>1&&(path===href||path.startsWith(href+'/')));
 
   return <nav className="rml-mobile-nav" aria-label="Mobile navigation">
-    {links.map(({label,ariaLabel,href,icon:Icon},index)=>href==='/#services'?
+    {links.map(({label,ariaLabel,href,icon:Icon},index)=>href==='/marketing-calculator'?
+  <MarketingCalculatorMenu key={href} bottom/>:
+  href==='/#services'?
       <details key={href} ref={servicesMenu} className="rml-mobile-services">
 
         <summary className="rml-mobile-service-trigger" data-active={selected===index?'':undefined}>

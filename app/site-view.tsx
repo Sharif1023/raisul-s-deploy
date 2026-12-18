@@ -13,6 +13,8 @@ import { reviewMediaUrl, reviewVideoEmbed } from '../lib/reviews';
 import { PublicRuntime } from './tracking';
 import { isServiceSlug, serviceSlugs, type ServiceSlug } from '../lib/service-model';
 import { ServiceMenu } from './service-menu';
+import { MarketingCalculatorMenu } from './marketing-calculator-menu';
+import { calculatorPath, type CalculatorKind } from '../lib/marketing-calculator';
 import { WhatsAppCard, WhatsAppContactLink } from './whatsapp';
 import { PageArrow,PageBackdrop } from './detail-page';
 import { HeroHeading } from './hero-heading';
@@ -52,10 +54,10 @@ function Block({ block, editing }: { block: Site['blocks'][number]; editing?:boo
     {block.link && block.linkLabel && <a href={block.link}>{block.linkLabel}</a>}
   </section>;
 }
-type RenderOptions = { preview: boolean; service?: ServiceSlug; contactPage?:boolean; aboutPage?:boolean; blogPage?:boolean; caseStudiesPage?:boolean; editing?:boolean; heroStats?:ReactNode; featureCard?:boolean };
+type RenderOptions = { preview: boolean; service?: ServiceSlug; contactPage?:boolean; aboutPage?:boolean; blogPage?:boolean; caseStudiesPage?:boolean; calculatorPage?:CalculatorKind; editing?:boolean; heroStats?:ReactNode; featureCard?:boolean };
 function renderNode(node: Node, site: Site, key: string, options:RenderOptions): ReactNode {
-  const {preview,service,contactPage,aboutPage,blogPage,caseStudiesPage,editing,heroStats}=options;
-  const detailPage=service||contactPage||aboutPage||blogPage||caseStudiesPage;
+  const {preview,service,contactPage,aboutPage,blogPage,caseStudiesPage,calculatorPage,editing,heroStats}=options;
+  const detailPage=service||contactPage||aboutPage||blogPage||caseStudiesPage||calculatorPage;
   const classes=node.attrs.class?.split(' ')??[];
   if (classes.some((name)=>['theme-picker','floating-note','vertical-caption','portrait-blob','portrait-ring'].includes(name))) return null;
   if (classes.includes('eyebrow')&&node.children.some((child)=>Array.isArray(child)&&child[1]===homeHeroEyebrowField)) return null;
@@ -175,7 +177,7 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
         quality={85} fetchPriority={hero?'high':undefined} loading={hero?'eager':'lazy'} decoding="async"/>;
     }
   }
-  const tag = node.tag==='h4' && (contactPage||aboutPage||blogPage||caseStudiesPage) ? 'h2' : node.tag==='h4' && service ? 'h3' : tags[node.tag] ?? node.tag;
+  const tag = node.tag==='h4' && (contactPage||aboutPage||blogPage||caseStudiesPage||calculatorPage) ? 'h2' : node.tag==='h4' && service ? 'h3' : tags[node.tag] ?? node.tag;
   if (voidTags.has(tag)) return createElement(tag, props);
   if (tag === 'textarea') return createElement(tag, { ...props, defaultValue: node.children.filter((part): part is TextNode => Array.isArray(part)).map((part) => part[0]).join('') });
   let children = node.children.map((child, index) => {
@@ -240,7 +242,7 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
     const linkClass=example?.attrs.class;
     const blogLink=<a key="blog-nav" href="/blog" className={mobile?'rml-mobile-blog-link':(linkClass??'').replace(/\bactive\b(?=\s|$)/,'')+(blogPage?' active':'')}
       aria-current={blogPage?'page':undefined}>{site.blog.navLabel}</a>;
-    children.splice(blogIndex,0,blogLink);
+    children.splice(blogIndex,0,blogLink,<MarketingCalculatorMenu key="calculator-nav" className={mobile?'rml-mobile-blog-link':(linkClass??'').replace(/\bactive\b(?=\s|$)/,'')}/>);
   }
   if (props.id === 'consultationForm') {
     children.push(<label key="spam-check" hidden>Leave this empty <input name="company_url" autoComplete="off" tabIndex={-1}/></label>);
@@ -301,10 +303,10 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
   return <ServiceMenu key={key} label={children} className={String(props.className||'')} fieldKeys={props['data-editor-fields'] as string|undefined}
     labels={labels} current={service}/>;
 }
-export function SiteView({site, preview=false, service, contactPage, aboutPage, blogPage, blogSlug, caseStudiesPage, routeVariant, children, editing=false}: {
-  site:Site;preview?:boolean;service?:ServiceSlug;contactPage?:boolean;aboutPage?:boolean;blogPage?:boolean;blogSlug?:string;caseStudiesPage?:boolean;routeVariant?:string;children?:ReactNode;editing?:boolean;
+export function SiteView({site, preview=false, service, contactPage, aboutPage, blogPage, blogSlug, caseStudiesPage, calculatorPage, routeVariant, children, editing=false}: {
+  site:Site;preview?:boolean;service?:ServiceSlug;contactPage?:boolean;aboutPage?:boolean;blogPage?:boolean;blogSlug?:string;caseStudiesPage?:boolean;calculatorPage?:CalculatorKind;routeVariant?:string;children?:ReactNode;editing?:boolean;
 }) {
-  const detailPage=service||contactPage||aboutPage||blogPage||caseStudiesPage;
+  const detailPage=service||contactPage||aboutPage||blogPage||caseStudiesPage||calculatorPage;
   const backFallback=blogSlug?'/blog':service?'/#services':caseStudiesPage&&site.layout.some(({id,enabled})=>id==='work'&&enabled)?'/#work':'/';
   const appearance = site.appearance;
   const palettes = palettesFor(appearance);
@@ -332,19 +334,30 @@ export function SiteView({site, preview=false, service, contactPage, aboutPage, 
     {aboutPage&&<a className="srv-skip" href="#about-main">Skip to content</a>}
     {blogPage&&<a className="srv-skip" href="#blog-main">Skip to content</a>}
     {caseStudiesPage&&<a className="srv-skip" href="#case-studies-main">Skip to content</a>}
+{calculatorPage&&<a className="srv-skip" href="#marketing-calculator-main">Skip to content</a>}
     {preview && !editing && <div className="platform-preview">Draft preview · Changes are visible after publishing.</div>}
     {!editing&&!preview&&detailPage&&<PublicBack fallback={backFallback}/>}
     {tree.map((node,index) => {
       const content=node.tag==='main'&&children?<div key={index}>{children}</div>:
-        renderNode(node,site,String(index),{preview,service,contactPage,aboutPage,blogPage,caseStudiesPage,editing});
+        renderNode(node,site,String(index),{preview,service,contactPage,aboutPage,blogPage,caseStudiesPage,calculatorPage,editing});
       return node.tag==='main'&&!editing&&!preview?<ViewTransition key={index} name="rml-public-content"
         default={{'rml-navigation':'rml-navigation',default:'none'}}>{content}</ViewTransition>:content;
     })}
-    {!editing&&!preview&&<AnimatedMenuBar caseStudiesLabel={site.caseStudiesPage.mobileNavLabel}
+    {!editing&&!preview&&!contactPage&&(
+            <a
+                href="/contact"
+                className="rml-site-fixed-consultation"
+            >
+                <span>Book a Free Consultation</span>
+                <PageArrow/>
+            </a>
+        )}
+
+        {!editing&&!preview&&<AnimatedMenuBar caseStudiesLabel={site.caseStudiesPage.mobileNavLabel}
       serviceLabels={Object.fromEntries(serviceSlugs.map(slug=>[slug,site.servicePages[slug].label])) as Record<ServiceSlug,string>}/>}
     </div>
-    {!editing&&<PublicPageRuntime detail={!!detailPage} routeKey={[service,contactPage,aboutPage,blogPage,blogSlug,caseStudiesPage,routeVariant].join(':')}/>}
+    {!editing&&<PublicPageRuntime detail={!!detailPage} routeKey={[service,contactPage,aboutPage,blogPage,blogSlug,caseStudiesPage,calculatorPage,routeVariant].join(':')}/>}
     {!preview && !editing && <PublicRuntime tracking={site.tracking} successMessage={site.consultation.success}
-      pageContext={blogPage?(blogSlug?'blog/'+blogSlug:'blog'):contactPage?'contact':aboutPage?'about':caseStudiesPage?caseStudiesKey:service} />}
+      pageContext={calculatorPage?calculatorPath(calculatorPage).slice(1):blogPage?(blogSlug?'blog/'+blogSlug:'blog'):contactPage?'contact':aboutPage?'about':caseStudiesPage?caseStudiesKey:service} />}
   </>;
 }

@@ -7,6 +7,7 @@ import { z, ZodError } from 'zod';
 import { eventSchema, leadSchema, leadStates, roles, siteSchema, withSiteDefaults, type Site, type User } from '../lib/site';
 import { blogContent, blogSeo, publishedBlogPosts } from '../lib/blog';
 import { serviceSlugs } from '../lib/service-model';
+import { calculatorKinds, calculatorPath } from '../lib/marketing-calculator';
 import { caseStudiesKey } from '../lib/case-studies';
 import { can, draftPermissions, editPermissions, effectivePermissions, permissionLabels, permissions, type Permission } from '../lib/permissions';
 import { editableImage, originUrl } from '../lib/urls';
@@ -117,7 +118,7 @@ function enquiryFilters({status,q,from,to}:z.infer<typeof enquiryFilterSchema>) 
   return { where:where.length?'WHERE '+where.join(' AND '):'',params };
 }
 function publicPageKeys(site:Site) {
-  return ['home','about',...serviceSlugs,caseStudiesKey,'contact','blog',...publishedBlogPosts(site.blog).map((post)=>'blog/'+post.slug)];
+  return ['home','about',...serviceSlugs,caseStudiesKey,'contact','blog',...calculatorKinds.map(kind=>calculatorPath(kind).slice(1)),...publishedBlogPosts(site.blog).map((post)=>'blog/'+post.slug)];
 }
 
 export function csvCell(value: unknown) {

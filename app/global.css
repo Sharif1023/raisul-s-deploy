@@ -72,3 +72,157 @@
   .rml-home-about-link { width:100%; margin:12px 0 0; }
 }
 .rml-enquiry-confirmation-link { text-decoration: underline; text-underline-offset: 0.2em; }
+
+
+/* Marketing Calculator navigation */
+
+.desktop-nav .rml-calculator-menu {
+  flex: none;
+}
+
+.desktop-nav .rml-calculator-menu ul {
+  inset: 100% 0 auto auto;
+}
+
+.rml-calculator-menu summary[data-active] {
+  color: rgb(var(--brand-rgb));
+}
+
+@media (min-width:951px) {
+  .desktop-nav:has(.rml-calculator-menu) {
+    gap: clamp(8px,1.2vw,18px);
+  }
+}
+
+@media (min-width:951px) and (max-width:1120px) {
+  .desktop-nav:has(.rml-calculator-menu) .nav-link {
+    font-size: 12px;
+  }
+}
+
+@media (max-width:767px) {
+  .rml-mobile-nav:has(.rml-calculator-menu-bottom) {
+    width: min(calc(100% - 12px),540px);
+  }
+
+  .rml-mobile-nav .rml-calculator-menu-bottom .rml-mobile-service-trigger {
+    gap: 3px;
+  }
+
+  .rml-mobile-nav .rml-calc-mobile-label {
+    font-size: clamp(8px,2.25vw,11px);
+    letter-spacing: -.025em;
+  }
+
+  .rml-mobile-nav .rml-calculator-menu-bottom .rml-mobile-service-chevron {
+    right: 3px;
+  }
+}
+
+
+/* Global Fixed Consultation */
+
+.rml-site-fixed-consultation {
+    position: fixed;
+    top: 50%;
+    right: env(safe-area-inset-right, 0px);
+    transform: translateY(-50%);
+    z-index: 55;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+
+    width: 44px;
+    padding: 18px 10px;
+    gap: 9px;
+
+    border: 1px solid rgb(var(--brand-rgb));
+    border-radius: 12px 0 0 12px;
+
+    background: rgb(var(--brand-rgb));
+    color: rgb(var(--on-brand-rgb));
+
+    font-family: var(--body-font, sans-serif);
+    font-size: 13px;
+    font-weight: 750;
+    line-height: 1.2;
+
+    white-space: nowrap;
+    text-decoration: none;
+
+    box-shadow:
+        -5px 6px 22px rgb(var(--shadow-rgb)/.2);
+
+    cursor: pointer;
+}
+
+.rml-site-fixed-consultation svg {
+    flex: none;
+    width: 15px;
+    height: 15px;
+}
+
+.rml-site-fixed-consultation:hover {
+    filter: brightness(1.08);
+}
+
+.rml-site-fixed-consultation:focus-visible {
+    outline: 2px solid rgb(var(--brand-rgb));
+    outline-offset: 2px;
+}
+
+/* Mobile responsive */
+
+@media (max-width: 767px) {
+
+    .rml-site-fixed-consultation {
+        width: 36px;
+        padding: 14px 7px;
+        font-size: 11px;
+        gap: 7px;
+        border-radius: 9px 0 0 9px;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+
+    .rml-site-fixed-consultation {
+        transition: filter .2s ease;
+    }
+}
+
+/* End Global Fixed Consultation */
+
+/* Consultation Button Bounce Animation */
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+
+    .rml-site-fixed-consultation:hover {
+        animation: rmlConsultationBounce 0.6s ease-in-out;
+        will-change: transform;
+    }
+
+    @keyframes rmlConsultationBounce {
+        0%, 100% {
+            transform: translate(0, -50%);
+        }
+
+        30% {
+            transform: translate(-7px, -50%);
+        }
+
+        55% {
+            transform: translate(0, -50%);
+        }
+
+        75% {
+            transform: translate(-3px, -50%);
+        }
+    }
+}
+
+/* End Consultation Button Bounce Animation */

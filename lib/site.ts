@@ -222,7 +222,7 @@ export const leadSchema = z.object({
 });
 export const events = ['page_view', 'contact_click', 'whatsapp_click', 'portfolio_view', 'lead_submit'] as const;
 export const eventSchema = z.object({
-  event: z.enum(events), context: z.string().max(120).regex(/^(?:[a-z0-9_-]*|blog\/[a-z0-9-]+)$/).default(''),
+  event: z.enum(events), context: z.string().max(120).regex(/^(?:[a-z0-9_-]*|blog\/[a-z0-9-]+|marketing-calculator\/(?:roas|roi))$/).default(''),
   campaign: z.string().max(64).regex(/^[a-zA-Z0-9_.-]*$/).default(''),
   viewId:z.uuid().optional(),
 });
