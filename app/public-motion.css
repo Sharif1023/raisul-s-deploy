@@ -288,3 +288,59 @@
 }
 
 /* END MOBILE SERVICES ALIGNMENT */
+
+/* BEGIN RML COMPACT PAGE TOP */
+
+[data-rml-public] {
+    --rml-page-top: 94px;
+}
+
+/* Compact spacing across all public pages */
+
+[data-rml-public] #home,
+[data-rml-public] #service-main > .srv-hero[data-page-position="0"],
+[data-rml-public] #about-main > .rml-about-hero[data-page-position="0"],
+[data-rml-public] #case-studies-main > .rml-case-hero[data-page-position="0"],
+[data-rml-public] #blog-main:not([data-leading-intro]),
+[data-rml-public] #blog-main > .rml-blog-article-hero,
+[data-rml-public] #contact-main,
+[data-rml-public] #marketing-calculator-main {
+    padding-top: var(--rml-page-top);
+}
+
+/* Remove extra hero content spacing */
+
+[data-rml-public] #home .hero-copy,
+[data-rml-public] #about-main .rml-about-intro {
+    padding-top: 6px;
+}
+
+/* Support hidden or reordered hero sections */
+
+[data-rml-public] #service-main[data-start-without-hero],
+[data-rml-public] #about-main[data-hero-hidden],
+[data-rml-public] #case-studies-main[data-start-without-hero] {
+    padding-top: var(--rml-page-top);
+}
+
+[data-rml-public] #service-main[data-start-without-hero] > .srv-section:first-of-type,
+[data-rml-public] #about-main[data-hero-hidden] > .rml-about-section:first-of-type {
+    padding-top: 8px;
+}
+
+/* Mobile spacing */
+
+@media (max-width: 767px) {
+    [data-rml-public] {
+        --rml-page-top: 90px;
+    }
+}
+
+/* Standalone confirmation pages */
+
+main:is(.rml-booking-confirmation-page, .rml-email-confirmation) {
+    align-items: start;
+    padding-top: clamp(16px, 3vw, 36px);
+}
+
+/* END RML COMPACT PAGE TOP */

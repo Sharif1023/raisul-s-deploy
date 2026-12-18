@@ -4,7 +4,7 @@ import { AnimatedMenuBar } from '../components/ui/animated-menu-bar';
 import { AnimatedFeatureCard, type AnimatedFeatureCardProps } from '../components/ui/animated-feature-card';
 import { createElement, ViewTransition, type ReactNode } from 'react';
 import NextImage, { type ImageProps } from 'next/image';
-import { PublicBack, PublicPageRuntime } from './public-navigation';
+import { PublicPageRuntime } from './public-navigation';
 import design from '../generated/design.json';
 import { caseStudiesHomeDestination, caseStudiesKey, caseStudiesPath } from '../lib/case-studies';
 import { publicEmailComposeHref, enquirySubmitField, enquirySubmitLabel, fields, fonts, palettesFor, safeLink, type Site } from '../lib/site';
@@ -423,7 +423,6 @@ export function SiteView({site, preview=false, service, contactPage, aboutPage, 
   site:Site;preview?:boolean;service?:ServiceSlug;contactPage?:boolean;aboutPage?:boolean;blogPage?:boolean;blogSlug?:string;caseStudiesPage?:boolean;calculatorPage?:CalculatorKind;routeVariant?:string;children?:ReactNode;editing?:boolean;
 }) {
   const detailPage=service||contactPage||aboutPage||blogPage||caseStudiesPage||calculatorPage;
-  const backFallback=blogSlug?'/blog':service?'/#services':caseStudiesPage&&site.layout.some(({id,enabled})=>id==='work'&&enabled)?'/#work':'/';
   const appearance = site.appearance;
   const palettes = palettesFor(appearance);
   const palette = palettes[appearance.theme];
@@ -452,7 +451,6 @@ export function SiteView({site, preview=false, service, contactPage, aboutPage, 
     {caseStudiesPage&&<a className="srv-skip" href="#case-studies-main">Skip to content</a>}
 {calculatorPage&&<a className="srv-skip" href="#marketing-calculator-main">Skip to content</a>}
     {preview && !editing && <div className="platform-preview">Draft preview · Changes are visible after publishing.</div>}
-    {!editing&&!preview&&detailPage&&<PublicBack fallback={backFallback}/>}
     {tree.map((node,index) => {
       const content=node.tag==='main'&&children?<div key={index}>{children}</div>:
         renderNode(node,site,String(index),{preview,service,contactPage,aboutPage,blogPage,caseStudiesPage,calculatorPage,editing});

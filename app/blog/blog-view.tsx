@@ -168,7 +168,6 @@ function ArticleView({site,post,posts,links,preview,canonical}:{
             {item.image&&<img src={item.image} alt="" width="320" height="200" loading="lazy" decoding="async"/>}<span><ArticleTitle post={item}/></span>
           </a></li>)}</ul>
         </section>}
-        {layout.backLabel&&<a className="rml-page-button rml-page-button-soft rml-blog-back" href={links.list()}>{layout.backLabel}</a>}
       </article>
       {layout.showAuthor&&<aside className="rml-blog-author" aria-label={layout.authorTitle||'About the author'}>
         <h2>{layout.authorTitle}</h2>

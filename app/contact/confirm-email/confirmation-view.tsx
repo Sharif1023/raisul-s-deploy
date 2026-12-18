@@ -72,11 +72,10 @@ export function ContactConfirmationView() {
       <p>{description}</p>
     </div>
     {error && <p className="rml-email-confirmation-error" role="alert">{error}</p>}
-    <div className="rml-email-confirmation-actions">
-      {screen === 'ready' && <button type="button" disabled={Boolean(busy)} onClick={() => void verify()}>
+    {screen === 'ready' && <div className="rml-email-confirmation-actions">
+      <button type="button" disabled={Boolean(busy)} onClick={() => void verify()}>
         {busy ? 'Confirming…' : 'Confirm my email'}
-      </button>}
-      <a href={verified?'/':'/contact'}>{verified?'Return to website':'Back to Contact'}</a>
-    </div>
+      </button>
+    </div>}
   </>;
 }

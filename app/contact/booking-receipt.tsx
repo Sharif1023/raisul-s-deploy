@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type CSSProperties } from 'react';
 import {
-  ArrowLeft,
   CalendarDays,
   CircleCheck,
   CircleHelp,
@@ -192,15 +191,6 @@ export function BookingReceiptView({
         </p>
       )}
 
-      <div className="rml-receipt-actions">
-        <a
-          className="rml-page-button rml-page-button-primary"
-          href="/"
-        >
-          <ArrowLeft size={17} aria-hidden="true"/>
-          Return to website
-        </a>
-      </div>
 
     </div>
   );

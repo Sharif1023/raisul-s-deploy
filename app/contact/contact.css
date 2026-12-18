@@ -846,8 +846,8 @@
 @media (min-width: 1025px) {
 
     #contact-main > .rml-page-container:has(.rml-contact-split) {
-        width: min(var(--rml-managed-contact-width,1400px), calc(100% - 48px));
-        max-width: var(--rml-managed-contact-width,1400px);
+        width: min(1200px, var(--rml-managed-contact-width,1200px), calc(100% - 64px));
+        max-width: 100%;
     }
 
     #contact-main .rml-contact-split {
@@ -1049,3 +1049,36 @@ textarea::placeholder {
 }
 
 /* End Contact Time Zone Icon Alignment Fix */
+
+/* BEGIN RML CONTACT WIDTH FIX */
+
+#contact-main,
+#contact-main > .rml-page-container,
+#contact-main #consultation,
+#contact-main .rml-contact-split,
+#contact-main .rml-contact-split > *,
+#contact-main .rml-booking-fields,
+#contact-main .rml-booking-fields > *,
+#contact-main .rml-booking-schedule > *,
+#contact-main fieldset {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+}
+
+#contact-main .rml-contact-split {
+    width: 100%;
+    margin-inline: auto;
+}
+
+#contact-main .rml-contact-split .rml-contact-booking-card {
+    width: 100%;
+}
+
+#contact-main .rml-booking-fields :is(input, select, textarea),
+#contact-main .rml-contact-whatsapp {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* END RML CONTACT WIDTH FIX */
