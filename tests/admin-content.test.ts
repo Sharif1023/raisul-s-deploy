@@ -112,7 +112,7 @@ test('Blog and Contact content editors show the live controls without the retire
   assert.match(contact,/Contact background image/);
   assert.doesNotMatch(contact,/Saved legacy Contact intro|Link text on the home page/);
   const homeLink=renderToStaticMarkup(createElement(ContactEditor,{site,change,section:'home-link'}));
-  assert.match(homeLink,/Link text on the home page/);
+  assert.equal(homeLink,'','Retired Home Contact controls must not render.');
   assert.doesNotMatch(homeLink,/Contact background image/);
 });
 

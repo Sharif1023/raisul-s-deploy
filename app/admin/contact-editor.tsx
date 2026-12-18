@@ -16,6 +16,7 @@ const socialKeys=Object.keys(socialPlatforms) as (keyof typeof socialPlatforms)[
 export type ContactEditorSection = 'page'|'home-link'|'whatsapp'|'socials'|'booking';
 
 export function ContactEditor({site,change,section}:{site:Site;change:(site:Site)=>void;section?:ContactEditorSection}) {
+  if (section==='home-link') return null;
   const page=site.contactPage;
   const {whatsapp,schedule}=page;
   const edit=(patch:Partial<ContactPage>)=>change({...site,contactPage:{...page,...patch}});
@@ -26,13 +27,13 @@ export function ContactEditor({site,change,section}:{site:Site;change:(site:Site
   return <div className="rml-stack">
     {!section&&<PageSectionEditor ids={contactSectionIds} value={page.sectionOrder} onChange={(sectionOrder)=>edit({sectionOrder})}
       labels={{page:'Page label',channels:'WhatsApp',socials:'Social profiles',booking:'Consultation form'}}/>}
-    {(!section||section==='page'||section==='home-link')&&<section className="rml-panel rml-stack">
-      <h2>{section==='home-link'?'Contact link on Home':'Contact page'}</h2>
-      {section!=='home-link'&&<>
+    {(!section||section==='page')&&<section className="rml-panel rml-stack">
+      <h2>Contact page</h2>
+      
         <label>Main heading<input value={page.title} maxLength={180} onChange={(event)=>edit({title:event.target.value})}/></label>
         <label>Page label<input value={page.eyebrow} maxLength={120} onChange={(event)=>edit({eyebrow:event.target.value})}/></label>
         <ImageInput label="Contact background image" value={page.backgroundImage} onChange={(backgroundImage)=>edit({backgroundImage})}/>
-      </>}
+      
     </section>}
     {(!section||section==='socials')&&<section className="rml-panel rml-stack">
       <h2>Social profiles</h2>

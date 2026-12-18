@@ -3,14 +3,40 @@ import assert from 'node:assert/strict';
 import { initialSite,siteSchema,withSiteDefaults,type Site } from '../lib/site';
 import { initialReviews,newClientReview,reviewsSchema } from '../lib/reviews';
 
-test('legacy layouts gain reviews before contact without losing order, content or visibility',()=>{
+test('legacy layouts preserve reviews and content while keeping retired Home sections disabled',()=>{
   const legacy=structuredClone(initialSite) as Partial<Site>;
   delete legacy.reviews;
   legacy.layout=initialSite.layout.filter((item)=>item.id!=='reviews').reverse().map((item)=>({...item,enabled:item.id!=='about'}));
   legacy.fields={'n3.1.3.0.1.t0':'A preserved edited heading'};
   const previousLayout=structuredClone(legacy.layout);
   const upgraded=siteSchema.parse(legacy);
-  assert.deepEqual(upgraded.layout.filter((item)=>item.id!=='reviews'),previousLayout);
+  const retiredHomeSections = new Set([
+    'services',
+    'about',
+    'previous-work',
+    'contact'
+  ]);
+
+  const expectedLayout = previousLayout.map(item =>
+    retiredHomeSections.has(item.id)
+      ? {...item, enabled:false}
+      : item
+  );
+
+  assert.deepEqual(
+    upgraded.layout.filter(item=>item.id!=='reviews'),
+    expectedLayout
+  );
+
+  for (const item of upgraded.layout) {
+    if (retiredHomeSections.has(item.id)) {
+      assert.equal(
+        item.enabled,
+        false,
+        'Retired section must stay disabled: '+item.id
+      );
+    }
+  }
   assert.equal(upgraded.layout[upgraded.layout.findIndex((item)=>item.id==='contact')-1].id,'reviews');
   assert.equal(upgraded.layout.find((item)=>item.id==='about')?.enabled,false);
   assert.deepEqual(upgraded.fields,legacy.fields);
