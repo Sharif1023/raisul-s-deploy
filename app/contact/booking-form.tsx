@@ -284,7 +284,7 @@ ui?:WebsiteControls['bookingCopy'];}) {
       </div>
     </section>}
     {step===0&&<form onSubmit={submit} className="rml-booking-fields rml-booking-details rml-booking-stage">
-      <div className="rml-booking-wide"><h3>{settings.detailsHeading}</h3><p>Share a little context so we can make the most of our conversation.</p>
+      <div className="rml-booking-wide"><h3>{settings.detailsHeading}</h3>
         {slot&&<p className="rml-booking-time-review"><strong>{formatBookingDateTime(slot,timeZone,hour12)}</strong><br/>{timeZone.replaceAll('_',' ')} · 30 minutes</p>}
       </div>
       <label className="rml-contact-core-field"><span className="rml-contact-field-title">Name <span aria-hidden="true">*</span></span>
@@ -297,7 +297,7 @@ ui?:WebsiteControls['bookingCopy'];}) {
       <label className="rml-contact-core-field rml-booking-wide"><span className="rml-contact-field-title">{settings.websiteLabel}</span>
         <input name="website" inputMode="url" autoComplete="url" placeholder="example.com" maxLength={500} value={details.website} onChange={(event)=>update('website',event.target.value)}/>
       </label>
-      <fieldset className="rml-booking-channels rml-booking-wide"><legend>{settings.platformLabel} <span aria-hidden="true">*</span><small>Choose all that apply.</small></legend>
+      <fieldset className="rml-booking-channels rml-booking-wide"><legend>{settings.platformLabel} <span aria-hidden="true">*</span></legend>
         {channels.map((channel,index)=><label key={index}><input type="checkbox" name="channels" value={channel} checked={details.channels.includes(channel)} onChange={(event)=>setDetails((current)=>({...current,channels:event.target.checked?[...current.channels,channel]:current.channels.filter((item)=>item!==channel)}))}/>{channel}</label>)}
       </fieldset>
       {settings.showService&&<label className="rml-booking-wide">What can I help with? <span aria-hidden="true">*</span><select name="service" value={details.service} onChange={(event)=>update('service',event.target.value)} required>
@@ -310,7 +310,7 @@ ui?:WebsiteControls['bookingCopy'];}) {
         if (question.type==='checkboxes') {
           const selected=Array.isArray(entry)?entry:[];
           return <fieldset className="rml-booking-channels rml-booking-wide" key={question.id}>
-            <legend>{question.label} {marker}<small>Choose all that apply.</small></legend>
+            <legend>{question.label} {marker}</legend>
             {question.options?.map((option)=><label key={option}><input type="checkbox" name={name} value={option} checked={selected.includes(option)}
               onChange={(event)=>setAnswer(question.id,event.target.checked?[...selected,option]:selected.filter((value)=>value!==option))}/>{option}</label>)}
           </fieldset>;
