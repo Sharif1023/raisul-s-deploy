@@ -14,7 +14,7 @@
     "db:migrate": "node --env-file-if-exists=.env --import tsx server/migrate.ts",
     "db:admin": "node --env-file-if-exists=.env --import tsx server/bootstrap.ts",
     "db:prune": "node --env-file-if-exists=.env --import tsx server/prune.ts",
-    "test": "node --import tsx --test tests/*.test.ts",
+    "test": "node --import tsx --import ./tests/register-css.mjs --test tests/*.test.ts",
     "test:integration": "node --env-file-if-exists=.env --import tsx --test tests/integration/*.test.ts",
     "test:browser": "node --env-file-if-exists=.env --import tsx tests/integration/browser-server.ts",
     "db:split-media": "node --env-file-if-exists=.env --import tsx server/split-media.ts",

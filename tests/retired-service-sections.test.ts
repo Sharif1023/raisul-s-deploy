@@ -27,8 +27,7 @@ test('Retired service sections never render',()=>{
     assert.deepEqual(
         [...activeServiceSectionIds],
         [
-            'hero',
-            'offerings',
+            'deliverables',
             'process',
             'examples',
             'faqs',
@@ -60,18 +59,12 @@ test('Retired service sections never render',()=>{
 
             assert.doesNotMatch(
                 html,
-                /data-page-section="(?:overview|deliverables|approach|related)"/
+                /data-page-section="(?:hero|offerings|overview|approach|related)"/
             );
 
-            assert.match(
-                html,
-                /data-page-section="hero"/
-            );
+            assert.match(html,/data-page-section="deliverables"/);
 
-            assert.match(
-                html,
-                /data-page-section="offerings"/
-            );
+            assert.doesNotMatch(html,/data-page-section="offerings"/);
 
             assert.match(
                 html,

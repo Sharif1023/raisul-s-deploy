@@ -21,10 +21,41 @@ export function ContactView({site,preview=false,editing=false}:{site:Site;previe
 
   const whatsappCard=<WhatsAppContactLink settings={whatsappSettings} href={whatsapp} editing={editing}/>;
 
-  const links=<>
-    {whatsappCard}
+
+    const publicEmail =
+        (site.fields['shared.contactEmail']??'').trim();
+
+    const phoneNumber =
+        whatsapp.match(/(?:wa\.me\/|[?&]phone=)(\+?\d{7,15})/i)?.[1];
+
+    const directInfo=<div className="rml-reference-direct-info">
+
+            {phoneNumber&&<p>
+                <span>Phone: </span>
+                <a href={whatsapp}
+                    target="_blank"
+                    rel="noopener noreferrer">
+                    {phoneNumber.startsWith('+')
+                        ? phoneNumber : '+'+phoneNumber}
+                </a>
+            </p>}
+
+            {publicEmail&&<p>
+                <span>Email: </span>
+                <a href={'mailto:'+publicEmail}>
+                    {publicEmail}
+                </a>
+            </p>}
+
+        </div>;
+const links=<>
+
+
+
+        {whatsappCard}
+
+    </>;
     
-  </>;
 
   const prompt=whatsapp&&site.consultation.online?<p className="rml-contact-prompt">{page.bookingPrompt}</p>:null;
   const showLinks=channelsEnabled&&Boolean(whatsapp);
@@ -42,12 +73,19 @@ export function ContactView({site,preview=false,editing=false}:{site:Site;previe
 
           {!bookingEnabled&&showLinks&&<div data-page-section="channels" className="rml-contact-channels rml-page-enter" data-editor-area={editing?'contact:whatsapp':undefined}>{links}</div>}
 
-          <div data-page-section="socials">
+          {!bookingEnabled&&<div data-page-section="socials">
             <SocialLinks settings={page} editing={editing}/>
-          </div>
+          </div>}
 
           <div id="consultation" data-page-section="booking" data-editor-area={editing?'contact:booking':undefined}>
-            <BookingForm ui={site.websiteControls.bookingCopy}
+            <BookingForm profileInfo={directInfo}
+            profileLinks={
+                sections.some(section=>
+                    section.id==='socials'&&section.enabled
+                )
+                ? <SocialLinks settings={page} editing={editing}/>
+                : undefined
+            } ui={site.websiteControls.bookingCopy}
               channels={page.channels}
               questions={page.questions}
               settings={page.bookingDetails}

@@ -1,3 +1,4 @@
+import { HomePreviousWork } from './home-previous-work';
 import { websiteControlCss } from '../lib/website-controls';
 import { homeHeroProfileImage } from '../lib/site';
 import { AnimatedMenuBar } from '../components/ui/animated-menu-bar';
@@ -9,8 +10,8 @@ import design from '../generated/design.json';
 import { caseStudiesHomeDestination, caseStudiesKey, caseStudiesPath } from '../lib/case-studies';
 import { publicEmailComposeHref, enquirySubmitField, enquirySubmitLabel, fields, fonts, palettesFor, safeLink, type Site } from '../lib/site';
 import { enquiryEndpoint } from '../lib/enquiry-form';
-import { homeHeroCaseStudiesLinkField, homeHeroEyebrowField, homeIntroVideoField, homeIntroVideoLabelField, visibleContentField } from '../lib/site-content-fields';
-import { reviewMediaUrl, reviewVideoEmbed } from '../lib/reviews';
+import { homeHeroCaseStudiesLinkField, homeHeroEyebrowField, visibleContentField } from '../lib/site-content-fields';
+
 import { PublicRuntime } from './tracking';
 import { isServiceSlug, serviceSlugs, type ServiceSlug } from '../lib/service-model';
 import { ServiceMenu } from './service-menu';
@@ -19,7 +20,7 @@ import { calculatorPath, type CalculatorKind } from '../lib/marketing-calculator
 import { WhatsAppCard } from './whatsapp';
 import { PageArrow,PageBackdrop } from './detail-page';
 import { HeroHeading } from './hero-heading';
-import { HomeIntroVideo } from './home-intro-video';
+
 import { ReviewsView } from './reviews-view';
 import { FooterSocialLinks } from './social-links';
 import { AboutAiLinks } from './about/ai-links';
@@ -62,16 +63,75 @@ function Block({ block, editing }: { block: Site['blocks'][number]; editing?:boo
     {block.link && block.linkLabel && <a href={block.link}>{block.linkLabel}</a>}
   </section>;
 }
-type RenderOptions = { preview: boolean; service?: ServiceSlug; contactPage?:boolean; aboutPage?:boolean; blogPage?:boolean; caseStudiesPage?:boolean; calculatorPage?:CalculatorKind; editing?:boolean; heroStats?:ReactNode; featureCard?:boolean };
+type RenderOptions = { preview: boolean; service?: ServiceSlug; contactPage?:boolean; aboutPage?:boolean; blogPage?:boolean; caseStudiesPage?:boolean; calculatorPage?:CalculatorKind;previousWorkPage?:boolean; editing?:boolean; heroStats?:ReactNode; featureCard?:boolean };
 function renderNode(node: Node, site: Site, key: string, options:RenderOptions): ReactNode {
-  const {preview,service,contactPage,aboutPage,blogPage,caseStudiesPage,calculatorPage,editing,heroStats}=options;
-  const detailPage=service||contactPage||aboutPage||blogPage||caseStudiesPage||calculatorPage;
+  const {preview,service,contactPage,aboutPage,blogPage,caseStudiesPage,calculatorPage,previousWorkPage,editing,heroStats}=options;
+  const detailPage=service||contactPage||aboutPage||blogPage||caseStudiesPage||calculatorPage||previousWorkPage;
+
+  // RML previous work categories
+
+  if (node.section === 'work' && !detailPage) {
+
+    if (!site.layout.some(item =>
+      item.id === 'work' && item.enabled
+    )) return null;
+
+    return <HomePreviousWork key={key}
+      projects={{
+        'facebook-ads-2': site.servicePages['facebook-ads-2'].examples,
+        'google-ads': site.servicePages['google-ads'].examples,
+        'web-analytics': site.servicePages['web-analytics'].examples,
+      }}
+      editing={!!editing}
+      autoplay={!editing && !preview}
+    />;
+  }
+
   if (
       node.section &&
       removedHomeSections.has(node.section)
     ) return null;
 
   const classes=node.attrs.class?.split(' ')??[];
+  // Remove Work section kicker
+  if (
+    node.tag === 'span' &&
+    node.children.some(child =>
+      Array.isArray(child) &&
+      child[1] === 'n3.11.0.1.0.0.t0'
+    )
+  ) return null;
+
+  // Remove My Services card descriptions
+  if (
+    node.tag === 'p' &&
+    node.children.some(child =>
+      Array.isArray(child) &&
+      ["n3.7.1.1.2.t0","n3.7.1.3.2.t0","n3.7.1.5.2.t0"].includes(child[1] ?? '')
+    )
+  ) return null;
+
+  // Remove My Services kicker and CTA
+  if (node.fields.href === 'n3.7.0.1.href') return null;
+
+  if (
+    node.tag === 'span' &&
+    node.children.some(child =>
+      Array.isArray(child) &&
+      child[1] === 'n3.7.0.0.0.t0'
+    )
+  ) return null;
+
+  // Remove Advantage subtitle and kicker
+  if (node.children.some(child =>
+    Array.isArray(child) &&
+    (
+      child[1] === 'n3.17.0.0.0.t0' ||
+      child[1] === 'n3.17.0.0.2.t0'
+    )
+  )) return null;
+
+  if (classes.includes('header-cta')) return null;
   if(classes.includes('cap-timing'))return null;
   if(node.fields.href==='n3.11.0.1.1.href')return null;
   if (classes.some((name)=>['theme-picker','floating-note','vertical-caption','portrait-blob','portrait-ring'].includes(name))) return null;
@@ -149,6 +209,42 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
     title={String(props.title||'')} label={site.fields[node.fields['aria-label']]||undefined} editing={!!editing}/>;
   if (!site.appearance.switcher && (props.id === 'appearanceToggle' || 'data-theme-option' in props)) props.style = { display:'none' };
   if (!site.appearance.tintLogo && node.fields.src === 'shared.logo') props.style = { filter:'none' };
+
+  if (node.tag === 'img' && node.fields.src === 'shared.logo') {
+    props['data-rml-logo-tint'] = site.appearance.tintLogo ? 'on' : 'off';
+  }
+
+  if (props.id === 'logoThemeMatrix' && site.appearance.tintLogo) {
+
+    const palette = palettesFor(site.appearance)[site.appearance.theme];
+    const dark = site.appearance.mode === 'dark';
+
+    const rgb = (hex: string) =>
+      hex.slice(1).match(/.{2}/g)!.map(value => parseInt(value, 16));
+
+    const ink = dark
+      ? [255, 255, 255]
+      : rgb(palette.modes.light.colors.brand);
+
+    const detail = dark
+      ? rgb(palette.modes.dark.colors.canvas)
+      : [255, 255, 255];
+
+    props.values = ink.flatMap((channel, index) => {
+
+      const slope = (detail[index] - channel) / 225;
+
+      return [
+        slope / 2,
+        slope / 2,
+        0,
+        0,
+        (channel - slope * 30) / 255
+      ];
+
+    }).concat([0, 0, 0, 1, 0]).join(' ');
+  }
+
   if (props.id==='consultationForm') {
     props.action=enquiryEndpoint;
     props['data-online']=preview||editing?'preview':String(site.consultation.online);
@@ -159,7 +255,7 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
     props.target='_blank';
     props.rel='noopener noreferrer';
   }
-  if ('data-cap-carousel' in node.attrs) {props['data-rml-autoplay']=site.websiteControls.carouselAuto?'on':'off';props['data-rml-autoplay-ms']=site.websiteControls.carouselSeconds*1000;}
+  if ('data-cap-carousel' in node.attrs) {props['data-rml-autoplay']=site.websiteControls.carouselAuto?'on':'off';props['data-rml-autoplay-ms']=2000;}
   if (node.section && !site.layout.find((item) => item.id === node.section)?.enabled) props.style = { display:'none' };
   if (editing) {
     const area=node.section || (node.tag==='header'||node.tag==='footer'?node.tag:undefined) ||
@@ -171,17 +267,16 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
       props['aria-checked']=site.appearance.mode==='dark';
       props['data-mode']=site.appearance.mode;
     }
-    if (props.id==='logoThemeMatrix'&&site.appearance.tintLogo) {
-      const palette=palettesFor(site.appearance)[site.appearance.theme];
-      const channels=palette.modes.light.colors.brand.slice(1).match(/.{2}/g)!.map((value)=>parseInt(value,16));
-      props.values=channels.flatMap((channel)=>[0,0,(255-channel)/80,0,(channel-175)/80]).concat([0,0,0,1,0]).join(' ');
-    }
+
   }
-  if (node.fields.href===homeHeroCaseStudiesLinkField) {
-    const source=reviewMediaUrl({mediaUrl:site.fields[homeIntroVideoField]});
-    const editorFields=editing?`${homeIntroVideoField} ${homeIntroVideoLabelField}`:undefined;
-    return <HomeIntroVideo key={key} source={source} embed={reviewVideoEmbed(source)} className={String(props.className||'')}
-      label={site.fields[homeIntroVideoLabelField]?.trim()||fields[homeIntroVideoLabelField].value} editorFields={editorFields}/>;
+  // RML hero case study CTA
+  if (node.fields.href === homeHeroCaseStudiesLinkField) {
+    return <a
+      key={key}
+      href={caseStudiesPath}
+      className={String(props.className || '')}
+      data-case-studies-link=""
+    >View case study</a>;
   }
   const heroFieldIds=['n3.1.3.0.1.t0','n3.1.3.0.1.0.t0','n3.1.3.0.1.1.t0'] as const;
   if (node.tag==='h1'&&node.children.some((child)=>Array.isArray(child)&&child[1]===heroFieldIds[0])) {
@@ -200,7 +295,7 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
         quality={85} fetchPriority={hero?'high':undefined} loading={hero?'eager':'lazy'} decoding="async"/>;
     }
   }
-  const tag = node.tag==='h4' && (contactPage||aboutPage||blogPage||caseStudiesPage||calculatorPage) ? 'h2' : node.tag==='h4' && service ? 'h3' : tags[node.tag] ?? node.tag;
+  const tag = node.tag==='h4' && (contactPage||aboutPage||blogPage||caseStudiesPage||calculatorPage||previousWorkPage) ? 'h2' : node.tag==='h4' && service ? 'h3' : tags[node.tag] ?? node.tag;
   if (voidTags.has(tag)) return createElement(tag, props);
   if (tag === 'textarea') return createElement(tag, { ...props, defaultValue: node.children.filter((part): part is TextNode => Array.isArray(part)).map((part) => part[0]).join('') });
   let children = node.children.map((child, index) => {
@@ -273,7 +368,7 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
     if (cardPositions.length===5) {
       const cards = cardPositions.map(index=>children[index]);
 
-      [1,2,0,3,4].forEach((card,index)=>{
+      [0,3,2,1,4].forEach((card,index)=>{
         children[cardPositions[index]]=cards[card];
       });
     }
@@ -300,7 +395,21 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
     </section>;
   }
   if(classes.includes('footer-column')&&node.children.some((child)=>!Array.isArray(child)&&child.fields.href==='n4.0.0.3.2.href')) {
-    children.push(<FooterSocialLinks key="footer-socials" settings={site.contactPage} editing={!!editing}/>);
+    const footerHeadingIndex = node.children.findIndex((child)=>
+      !Array.isArray(child) && /^h[1-6]$/.test(child.tag)
+    );
+
+    const footerHeading =
+      footerHeadingIndex >= 0 ? children[footerHeadingIndex] : null;
+
+    children = [
+      ...(footerHeading ? [footerHeading] : []),
+      <FooterSocialLinks
+        key="footer-socials"
+        settings={site.contactPage}
+        editing={!!editing}
+      />
+    ].filter(Boolean);
   }
   if(tag==='nav'&&(classes.includes('desktop-nav')||props.id==='mobileMenu')) {
     const mobile=props.id==='mobileMenu';
@@ -419,10 +528,10 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
   return <ServiceMenu key={key} label={children} className={String(props.className||'')} fieldKeys={props['data-editor-fields'] as string|undefined}
     labels={labels} current={service}/>;
 }
-export function SiteView({site, preview=false, service, contactPage, aboutPage, blogPage, blogSlug, caseStudiesPage, calculatorPage, routeVariant, children, editing=false}: {
-  site:Site;preview?:boolean;service?:ServiceSlug;contactPage?:boolean;aboutPage?:boolean;blogPage?:boolean;blogSlug?:string;caseStudiesPage?:boolean;calculatorPage?:CalculatorKind;routeVariant?:string;children?:ReactNode;editing?:boolean;
+export function SiteView({site, preview=false, service, contactPage, aboutPage, blogPage, blogSlug, caseStudiesPage, calculatorPage, previousWorkPage=false, routeVariant, children, editing=false}: {
+  site:Site;preview?:boolean;service?:ServiceSlug;contactPage?:boolean;aboutPage?:boolean;blogPage?:boolean;blogSlug?:string;caseStudiesPage?:boolean;calculatorPage?:CalculatorKind;previousWorkPage?:boolean;routeVariant?:string;children?:ReactNode;editing?:boolean;
 }) {
-  const detailPage=service||contactPage||aboutPage||blogPage||caseStudiesPage||calculatorPage;
+  const detailPage=service||contactPage||aboutPage||blogPage||caseStudiesPage||calculatorPage||previousWorkPage;
   const appearance = site.appearance;
   const palettes = palettesFor(appearance);
   const palette = palettes[appearance.theme];
@@ -453,7 +562,7 @@ export function SiteView({site, preview=false, service, contactPage, aboutPage, 
     {preview && !editing && <div className="platform-preview">Draft preview · Changes are visible after publishing.</div>}
     {tree.map((node,index) => {
       const content=node.tag==='main'&&children?<div key={index}>{children}</div>:
-        renderNode(node,site,String(index),{preview,service,contactPage,aboutPage,blogPage,caseStudiesPage,calculatorPage,editing});
+        renderNode(node,site,String(index),{preview,service,contactPage,aboutPage,blogPage,caseStudiesPage,calculatorPage,previousWorkPage,editing});
       return node.tag==='main'&&!editing&&!preview?<ViewTransition key={index} name="rml-public-content"
         default={{'rml-navigation':'rml-navigation',default:'none'}}>{content}</ViewTransition>:content;
     })}
@@ -470,8 +579,8 @@ export function SiteView({site, preview=false, service, contactPage, aboutPage, 
         {!editing&&!preview&&<AnimatedMenuBar calculatorSettings={site.websiteControls.calculators} caseStudiesLabel={site.caseStudiesPage.mobileNavLabel}
       serviceLabels={Object.fromEntries(serviceSlugs.map(slug=>[slug,site.servicePages[slug].label])) as Record<ServiceSlug,string>}/>}
     </div>
-    {!editing&&<PublicPageRuntime detail={!!detailPage} routeKey={[service,contactPage,aboutPage,blogPage,blogSlug,caseStudiesPage,calculatorPage,routeVariant].join(':')}/>}
+    {!editing&&<PublicPageRuntime detail={!!detailPage} routeKey={[service,contactPage,aboutPage,blogPage,blogSlug,caseStudiesPage,calculatorPage,previousWorkPage,routeVariant].join(':')}/>}
     {!preview && !editing && <PublicRuntime tracking={site.tracking} successMessage={site.consultation.success}
-      pageContext={calculatorPage?calculatorPath(calculatorPage).slice(1):blogPage?(blogSlug?'blog/'+blogSlug:'blog'):contactPage?'contact':aboutPage?'about':caseStudiesPage?caseStudiesKey:service} />}
+      pageContext={calculatorPage?calculatorPath(calculatorPage).slice(1):blogPage?(blogSlug?'blog/'+blogSlug:'blog'):contactPage?'contact':aboutPage?'about':previousWorkPage?(routeVariant||'previous-work'):caseStudiesPage?caseStudiesKey:service} />}
   </>;
 }

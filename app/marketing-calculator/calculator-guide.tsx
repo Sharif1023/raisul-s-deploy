@@ -5,6 +5,62 @@ export function CalculatorGuide({ kind, settings }: { kind: CalculatorKind; sett
   const data = settings.guide;
   const faqId = kind + '-faqs';
 
+        const faqPosition = Math.min(
+            data.faqPosition ?? data.sections.length,
+            data.sections.length
+        );
+
+        const items = [
+            ...data.sections.slice(0,faqPosition),
+            null,
+            ...data.sections.slice(faqPosition)
+        ];
+
+        const faq = (
+            <details key={faqId}
+            id={faqId}
+            name={'calculator-guide-' + kind}
+            className="rml-calc-accordion-item"
+          >
+            <summary>
+              <span className="rml-calc-accordion-dot"/>
+
+              <span className="rml-calc-accordion-title">
+                FAQs
+              </span>
+
+              <span
+                className="rml-calc-accordion-icon"
+                aria-hidden="true"
+              />
+            </summary>
+
+            <div className="rml-calc-answer">
+
+              <div className="rml-calc-faq-list">
+                {data.faqs.map(item => (
+                  <details
+                    key={item.question}
+                    className="rml-calc-faq"
+                  >
+                    <summary>
+                      <span>{item.question}</span>
+
+                      <span
+                        className="rml-calc-faq-icon"
+                        aria-hidden="true"
+                      />
+                    </summary>
+
+                    <p>{item.answer}</p>
+                  </details>
+                ))}
+              </div>
+
+            </div>
+          </details>
+        );
+
   return (
     <div className="rml-calc-guide rml-calc-guide-accordion">
 
@@ -18,7 +74,7 @@ export function CalculatorGuide({ kind, settings }: { kind: CalculatorKind; sett
 
         <div className="rml-calc-accordion-list">
 
-          {data.sections.map(section => (
+          {items.map(section => section===null ? faq : (
             <details
               key={section.id}
               id={section.id}
@@ -80,50 +136,7 @@ export function CalculatorGuide({ kind, settings }: { kind: CalculatorKind; sett
             </details>
           ))}
 
-          <details
-            id={faqId}
-            name={'calculator-guide-' + kind}
-            className="rml-calc-accordion-item"
-          >
-            <summary>
-              <span className="rml-calc-accordion-dot"/>
-
-              <span className="rml-calc-accordion-title">
-                FAQs
-              </span>
-
-              <span
-                className="rml-calc-accordion-icon"
-                aria-hidden="true"
-              />
-            </summary>
-
-            <div className="rml-calc-answer">
-
-              <div className="rml-calc-faq-list">
-                {data.faqs.map(item => (
-                  <details
-                    key={item.question}
-                    className="rml-calc-faq"
-                  >
-                    <summary>
-                      <span>{item.question}</span>
-
-                      <span
-                        className="rml-calc-faq-icon"
-                        aria-hidden="true"
-                      />
-                    </summary>
-
-                    <p>{item.answer}</p>
-                  </details>
-                ))}
-              </div>
-
-            </div>
-          </details>
-
-        </div>
+          </div>
       </section>
     </div>
   );

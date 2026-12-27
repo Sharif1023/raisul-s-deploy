@@ -31,7 +31,7 @@ export function PerspectiveCarousel({cards,labels,editing=false}:{cards:ReactNod
   },[]);
   useEffect(()=>{
     if(count<2||editing||paused||focus||!ready||!visible)return;
-    const timer=setTimeout(()=>setActive((current+1)%count),1500);
+    const timer=setTimeout(()=>setActive((current+1)%count),2000);
     return ()=>clearTimeout(timer);
   },[count,current,editing,focus,paused,ready,visible]);
 

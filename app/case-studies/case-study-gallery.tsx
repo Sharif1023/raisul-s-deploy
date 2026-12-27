@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Pause, Play, X, ZoomIn } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react';
 import type { CaseStudyImage } from '../../lib/case-studies';
 
-const slideDuration = 3000;
+const slideDuration = 2000;
 const stockImageHeights: Record<string, number> = { meta: 214, google: 358, analytics: 509 };
 const screenshotSizes = '(max-width: 680px) calc(100vw - 68px), (max-width: 880px) calc(100vw - 96px), (max-width: 1264px) 43vw, 540px';
 
@@ -27,7 +27,11 @@ export function CaseStudyGallery({ images, title, editing }: { images: CaseStudy
   const [inView, setInView] = useState(false);
   const [tabVisible, setTabVisible] = useState(true);
   const [open, setOpen] = useState(false);
-  const count = images.length;
+
+
+
+        const count = images.length;
+
   const multiple = count > 1;
   const active = position < count ? position : 0;
   const playing = !editing && (playOverride ?? !reducedMotion);
@@ -76,9 +80,17 @@ export function CaseStudyGallery({ images, title, editing }: { images: CaseStudy
   const countText = `${active + 1} / ${count}`;
   const countLabel = `Image ${active + 1} of ${count}`;
   const move = (direction: number) => setPosition((active + direction + count) % count);
-  const thumbnail = <img key={current.id} src={current.image} {...stock}
-    loading="lazy" decoding="async" alt={current.alt} referrerPolicy="no-referrer"/>;
-  const arrows = (viewer: boolean) => <>
+
+        const thumbnail = <img
+            key={current.id}
+            src={current.image}
+            {...stock}
+            loading="lazy"
+            decoding="async"
+            alt={current.alt}
+            referrerPolicy="no-referrer"
+        />;
+        const arrows = (viewer: boolean) => <>
     <button type="button" aria-label={viewer ? 'Previous full-size image' : 'Previous image'} onClick={() => move(-1)}>
       <ChevronLeft size={20} aria-hidden="true"/>
     </button>
@@ -97,8 +109,7 @@ export function CaseStudyGallery({ images, title, editing }: { images: CaseStudy
       event.preventDefault();
       move(event.key === 'ArrowRight' ? 1 : -1);
     }}>
-    {editing ? <div className="rml-case-gallery-image">{thumbnail}</div> :
-      <button type="button" className="rml-case-gallery-image" aria-haspopup="dialog"
+    {editing ? <div className="rml-case-gallery-image">{thumbnail}</div> : <button type="button" className="rml-case-gallery-image" aria-haspopup="dialog"
         aria-label={`${current.viewLabel || 'View full image'}${multiple ? `, ${countLabel.toLowerCase()}` : ''}`}
         onPointerEnter={(event) => { if (event.pointerType === 'mouse') setOverImage(true); }}
         onPointerLeave={() => setOverImage(false)}

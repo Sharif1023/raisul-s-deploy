@@ -1,0 +1,50 @@
+{
+  "google-ads": [
+    {
+      "title": "E-commerce Clothing Campaign",
+      "body": "Google Ads sales campaign for an e-commerce clothing business.",
+      "image": "/assets/previous-work/google-clothing.webp",
+      "alt": "E-commerce Clothing Campaign",
+      "href": "/assets/previous-work/google-clothing-full.webp"
+    },
+    {
+      "title": "SaaS Traffic & Lead Campaign",
+      "body": "Google Ads PPC campaign focused on website traffic and lead generation for a SaaS company.",
+      "image": "/assets/previous-work/google-saas.webp",
+      "alt": "SaaS Traffic & Lead Campaign",
+      "href": "/assets/previous-work/google-saas-full.webp"
+    }
+  ],
+  "web-analytics": [
+    {
+      "title": "Google Ads Conversion Tracking",
+      "body": "Google Ads conversion tracking implementation.",
+      "image": "/assets/previous-work/google-conversion.webp",
+      "alt": "Google Ads Conversion Tracking",
+      "href": "/assets/previous-work/google-conversion-full.webp"
+    },
+    {
+      "title": "GA4 Setup for E-commerce",
+      "body": "Google Analytics 4 measurement setup for an e-commerce website.",
+      "image": "/assets/previous-work/ga4-ecommerce.webp",
+      "alt": "GA4 Setup for E-commerce",
+      "href": "/assets/previous-work/ga4-ecommerce-full.webp"
+    }
+  ],
+  "facebook-ads-2": [
+    {
+      "title": "Clothing Store Campaign",
+      "body": "Facebook and Instagram advertising campaign for an e-commerce clothing store.",
+      "image": "/assets/previous-work/meta-clothing.webp",
+      "alt": "Clothing Store Campaign",
+      "href": "/assets/previous-work/meta-clothing-full.webp"
+    },
+    {
+      "title": "Law Firm Lead Generation",
+      "body": "Facebook Ads campaign focused on B2B lead generation.",
+      "image": "/assets/previous-work/meta-leads.webp",
+      "alt": "Law Firm Lead Generation",
+      "href": "/assets/previous-work/meta-leads-full.webp"
+    }
+  ]
+}

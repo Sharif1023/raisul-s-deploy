@@ -26,12 +26,19 @@
       button.setAttribute('aria-pressed', String(button.dataset.themeOption === selectedTheme));
     });
     // The supplied logo has blue ink (B=175) and white detail (B=255).
-    // Map ink to the active Light brand while preserving white detail and alpha.
+    // Light mode -> dark charcoal logo.
+    // Dark mode -> original blue logo.
     const logoMatrix = document.getElementById('logoThemeMatrix');
-    if (logoMatrix && preferences.tintLogo) {
-      const channels = palettes[selectedTheme].modes.light.colors.brand.slice(1).match(/.{2}/g).map((value) => parseInt(value, 16));
-      const values = channels.flatMap((channel) => [0, 0, (255 - channel) / 80, 0, (channel - 175) / 80]).concat([0, 0, 0, 1, 0]).join(' ');
-      if (logoMatrix.getAttribute('values') !== values) logoMatrix.setAttribute('values', values);
+    if (logoMatrix) {
+      const dark = selectedMode === 'dark';
+      const channels = dark ? [27, 19, 175] : [36, 38, 46];
+      const values = channels
+        .flatMap((channel) => [0, 0, (255 - channel) / 80, 0, (channel - 175) / 80])
+        .concat([0, 0, 0, 1, 0])
+        .join(' ');
+      if (logoMatrix.getAttribute('values') !== values) {
+        logoMatrix.setAttribute('values', values);
+      }
     }
     const name = document.getElementById('activeThemeName');
     if (name) name.textContent = palettes[selectedTheme].label;

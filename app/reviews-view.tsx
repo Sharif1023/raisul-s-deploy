@@ -18,9 +18,9 @@ function ReviewCard({review,editing=false,copy=false,index=-1,desktop=false}:{re
       <ReviewGalleryMedia {...media} embed={kind==='video'?reviewVideoEmbed(source):undefined} editing={editing}/>)}
     <figcaption className="rml-review-copy">
       <div className="rml-review-meta">
-        <span className="rml-review-rating" role="img" aria-label={`${review.rating} out of 5 stars`}>
+        {review.rating!==undefined&&<span className="rml-review-rating" role="img" aria-label={`${review.rating} out of 5 stars`}>
           {'★'.repeat(review.rating)+'☆'.repeat(5-review.rating)}
-        </span>
+        </span>}
         {review.sample&&<span className="rml-review-sample">Sample review</span>}
       </div>
       {review.quote&&<blockquote><p>{review.quote}</p></blockquote>}
@@ -40,7 +40,7 @@ function ReviewRow({items,reverse=false}:{items:ClientReview[];reverse?:boolean}
   const repeats=Math.ceil(6/items.length);
   const sequence=Array.from({length:repeats},()=>items).flat();
   return <div className="rml-review-row">
-    <div className="rml-review-track" data-reverse={reverse||undefined} style={{'--review-duration':`calc(${sequence.length} * var(--rml-managed-review-seconds,8s))`} as CSSProperties}>
+    <div className="rml-review-track" data-reverse={reverse||undefined} style={{'--review-duration':`calc(${sequence.length} * var(--rml-managed-review-seconds,2s))`} as CSSProperties}>
       <div className="rml-review-sequence">
         {items.map((item)=><ReviewCard key={item.id} review={item}/>)}
         {sequence.slice(items.length).map((item,index)=><div key={index} className="rml-review-copy-tile" aria-hidden="true">
@@ -61,9 +61,9 @@ export function ReviewsView({reviews,editing=false}:{reviews:ClientReviews;editi
     data-editor-area={editing?'home:reviews':undefined}>
     <div className="rml-reviews-container">
       <header className="rml-reviews-heading reveal">
-        {reviews.eyebrow&&<p className="rml-reviews-eyebrow" data-editor-fields={editing?'eyebrow':undefined}>{reviews.eyebrow}</p>}
+
         <h2 id="reviews-title" data-editor-fields={editing?'title':undefined}>{reviews.title}</h2>
-        {reviews.intro&&<p className="rml-reviews-intro" data-editor-fields={editing?'intro':undefined}>{reviews.intro}</p>}
+        <p className="rml-reviews-intro" data-editor-fields={editing?"eyebrow":undefined}>{reviews.eyebrow || "Client Reviews"}</p>
       </header>
       {!editing&&items.length>1?<ReviewMarquee pausedCards={items.map((item)=><ReviewCard key={item.id} review={item} desktop/>)}>
         <ReviewRow items={items.filter((_,index)=>index%2===0)}/>

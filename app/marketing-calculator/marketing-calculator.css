@@ -1512,3 +1512,15 @@ summary .rml-calc-accordion-icon::before {
 }
 
 /* End Calculator Clean Layout */
+
+
+/* BEGIN RML Calculator FAQ Format */
+
+#marketing-calculator-main .rml-calc-faq > p {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    line-height: 1.85;
+    color: rgb(var(--body-rgb));
+}
+
+/* END RML Calculator FAQ Format */

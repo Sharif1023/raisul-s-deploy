@@ -53,7 +53,7 @@
 .rml-about-step-number { display:inline-grid; place-items:center; width:44px; height:44px; margin-bottom:22px; border:1px solid rgb(var(--brand-rgb)/.25); border-radius:50%; color:rgb(var(--brand-rgb)); background:rgb(var(--tint-rgb)); font-size:14px; font-weight:800; }
 .rml-about-process p { margin-top:11px; font-size:15px; }
 .rml-about-contact-section { padding-top:0; }
-.rml-about-contact { display:flex; align-items:center; justify-content:space-between; gap:25px 40px; padding:clamp(24px,4.8vw,56px); border:1px solid rgb(var(--line-rgb)); border-radius:var(--card-radius,24px); background:radial-gradient(ellipse at 100% 0%,rgb(var(--brand-rgb)/.11),transparent 70%),rgb(var(--tint-rgb)); }
+.rml-about-contact { display:flex; align-items:center; justify-content:space-between; gap:20px 36px; padding:clamp(18px,3.4vw,38px); border:1px solid rgb(var(--line-rgb)); border-radius:var(--card-radius,24px); background:radial-gradient(ellipse at 100% 0%,rgb(var(--brand-rgb)/.11),transparent 70%),rgb(var(--tint-rgb)); }
 .rml-about-contact > div { max-width:760px; }
 .rml-about-contact h2 { font-size:clamp(29px,3.1vw,42px); }
 .rml-about-contact p { max-width:65ch; margin-top:14px; font-size:16px; }
@@ -126,3 +126,150 @@
     .rml-about-journey::before { transform-origin:top; }
   }
 }
+
+/* BEGIN RML About Portrait Fade */
+
+/* Remove decorative bubbles and frames */
+
+#about-main .rml-about-portrait-halo,
+#about-main .rml-about-portrait-ribbon,
+#about-main .rml-about-portrait-frame,
+#about-main .rml-about-portrait-sparkle {
+    display: none !important;
+}
+
+/* Soft background glow */
+
+#about-main .rml-about-portrait-scene::before {
+    content: "";
+    position: absolute;
+    inset: -10%;
+    z-index: -1;
+    pointer-events: none;
+
+    background: radial-gradient(
+        ellipse at 50% 65%,
+        rgb(var(--portrait-rgb) / .40) 0%,
+        rgb(var(--portrait-rgb) / .20) 35%,
+        transparent 72%
+    );
+}
+
+/* Clean portrait without decorative frame */
+
+#about-main .rml-about-portrait-photo {
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border: none !important;
+}
+
+/* Natural bottom fade like Home Hero */
+
+#about-main .rml-about-portrait-photo img {
+    object-fit: contain;
+    object-position: center bottom;
+
+    filter: none !important;
+
+    -webkit-mask-image: linear-gradient(
+        to bottom,
+        #000 82%,
+        transparent 100%
+    ) !important;
+
+    mask-image: linear-gradient(
+        to bottom,
+        #000 82%,
+        transparent 100%
+    ) !important;
+}
+
+/* END RML About Portrait Fade */
+
+
+/* BEGIN RML About Single Line Headings */
+
+#about-main :is(
+    [data-page-section="expertise"],
+    [data-page-section="process"]
+) .rml-about-section-intro {
+    width: 100%;
+    max-width: none !important;
+    container-type: inline-size;
+}
+
+#about-main :is(
+    #about-expertise-title,
+    #about-process-title
+) {
+    max-width: 100% !important;
+    font-size: min(clamp(29px,3.45vw,46px),4.8cqi) !important;
+    white-space: nowrap !important;
+    line-height: 1.2;
+}
+
+/* END RML About Single Line Headings */
+
+
+/* BEGIN RML About Process Fix */
+
+#about-main .rml-about-journey::before {
+    top: 0 !important;
+    bottom: auto !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: auto !important;
+    height: 2px !important;
+    pointer-events: none;
+}
+
+#about-main .rml-about-process > li {
+    min-width: 0;
+    padding-top: 26px;
+    border-top-color: transparent;
+}
+
+#about-main .rml-about-process h3 {
+    margin-top: 0;
+    line-height: 1.3;
+}
+
+#about-main .rml-about-process p {
+    margin-top: 12px;
+    line-height: 1.75;
+}
+
+@media (max-width: 767px) {
+
+    #about-main .rml-about-journey::before {
+        display: none !important;
+    }
+
+    #about-main .rml-about-process {
+        grid-template-columns: minmax(0,1fr);
+        gap: 22px;
+    }
+
+    #about-main .rml-about-process > li {
+        display: block;
+        padding-top: 20px;
+        border-top: 1px solid rgb(var(--line-rgb));
+    }
+
+    #about-main .rml-about-step-number {
+        margin-bottom: 16px;
+    }
+}
+
+/* END RML About Process Fix */
+
+
+/* BEGIN RML About Bold Keywords */
+
+#about-main .rml-about-story-copy strong {
+    font-weight: 750 !important;
+    color: rgb(var(--ink-rgb)) !important;
+}
+
+/* END RML About Bold Keywords */

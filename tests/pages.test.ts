@@ -81,27 +81,43 @@ test('Home and About share the configured AI links and ignore legacy Gemini sett
   }
 });
 
-test('the Home hero uses a video button before and after an introduction is published',()=>{
-  const site=structuredClone(initialSite);
-  site.fields[homeHeroEyebrowField]='Saved legacy hero eyebrow';
-  site.fields[homeHeroCaseStudiesLinkField]='https://portfolio.example.test/old-hero-action';
-  site.fields['n3.1.3.0.3.1.0.t0']='Saved legacy hero action';
-  const unconfigured=renderToStaticMarkup(createElement(SiteView,{site}));
-  assert.doesNotMatch(unconfigured,/Saved legacy hero eyebrow|PERFORMANCE MARKETING &amp; GROWTH STRATEGIST/);
-  assert.doesNotMatch(unconfigured,/old-hero-action|Saved legacy hero action|>View Case Studies<|<iframe|<video/);
-  assert.match(unconfigured,/rml-hero-video-trigger[^>]*aria-haspopup="dialog"[^>]*>.*<span>Watch my introduction<\/span><\/button>/);
-  assert.match(unconfigured,/<dialog[^>]*class="rml-gallery-dialog rml-home-video-dialog"/);
+test('Home hero uses the Case Studies button instead of the retired video button',()=>{
 
-  site.fields[homeIntroVideoField]='https://youtu.be/kJQP7kiw5Fk';
-  site.fields[homeIntroVideoLabelField]='Meet me in this video';
-  const published=siteSchema.parse(site);
-  const markup=renderToStaticMarkup(createElement(SiteView,{site:published}));
-  assert.match(markup,/rml-hero-video-trigger[^>]*aria-haspopup="dialog"[^>]*>.*<span>Meet me in this video<\/span><\/button>/);
-  assert.match(markup,/<dialog[^>]*class="rml-gallery-dialog rml-home-video-dialog"/);
-  assert.doesNotMatch(markup,/<iframe|<video/);
-  assert.match(markup,/View all case studies/);
-  site.fields[homeIntroVideoField]='javascript:alert(1)';
-  assert.equal(siteSchema.safeParse(site).success,false);
+    const site=structuredClone(initialSite);
+
+    site.fields[homeHeroEyebrowField]='Saved legacy hero eyebrow';
+    site.fields[homeHeroCaseStudiesLinkField]='https://portfolio.example.test/old-hero-action';
+    site.fields[homeIntroVideoField]='https://youtu.be/kJQP7kiw5Fk';
+    site.fields[homeIntroVideoLabelField]='Meet me in this video';
+
+    const published=siteSchema.parse(site);
+
+    const html=renderToStaticMarkup(
+        createElement(SiteView,{site:published})
+    );
+
+    const hero=html.match(
+        /<section\b[^>]*\bid="home"[^>]*>[\s\S]*?<\/section>/
+    )?.[0]??'';
+
+    assert.ok(hero,'Home hero must render');
+
+    const links=[...hero.matchAll(
+        /<a\b[^>]*href="\/case-studies"[^>]*>([\s\S]*?)<\/a>/g
+    )];
+
+    assert.ok(links.some(link=>
+        /View\s+case\s+stud(?:y|ies)/i.test(
+            link[1].replace(/<[^>]+>/g,' ')
+        )
+    ),'Hero must link to Case Studies');
+
+    assert.doesNotMatch(hero,/rml-hero-video-trigger|<iframe|<video/);
+    assert.doesNotMatch(hero,/Meet me in this video|Saved legacy hero eyebrow/);
+
+    site.fields[homeIntroVideoField]='javascript:alert(1)';
+
+    assert.equal(siteSchema.safeParse(site).success,false);
 });
 
 test('social links render only configured profiles with accessible labels and safe external behavior', () => {
@@ -140,26 +156,66 @@ test('About uses CMS content, optional sections and shared footer; Home connects
   assert.ok(!home.includes('class="theme-picker'));
 });
 
-test('Home project links match the case-study anchors and retain custom destinations', () => {
-  const site=structuredClone(initialSite);
-  const metaProjectLink='n3.11.0.3.0.1.0.1.3.href';
-  site.fields[metaProjectLink]='https://portfolio.example.test/custom-project';
-  site.fields['n2.0.1.3.href']='#work';
+test('Home work cards open a popup and Case Studies has three category sections',()=>{
 
-  const home=renderToStaticMarkup(createElement(SiteView,{site}));
-  const page=renderToStaticMarkup(createElement(CaseStudiesView,{site}));
-  assert.ok(home.includes('href="/case-studies"')&&home.includes('View all case studies'));
-  assert.ok(home.includes('href="https://portfolio.example.test/custom-project"'));
-  assert.ok(!home.includes(caseStudyHomeProjects[0].legacyHref));
-  assert.equal(adminEntrySchema.safeParse(caseStudiesPath.slice(1)).success,false);
-  assert.match(page,/<h1[^>]*>Case Studies<\/h1>/);
-  for (const study of site.caseStudiesPage.studies) {
-    assert.ok(home.includes(`href="${caseStudiesPath}#${study.slug}"`));
-    assert.ok(page.includes(`href="#${study.slug}"`));
-    assert.ok(page.includes(`<article id="${study.slug}"`));
-    assert.ok(page.includes(`src="${study.images[0].image}"`));
-    assert.ok(!page.includes(`href="${study.images[0].image.replace('-960.webp','-full.webp')}"`));
-  }
+    const site=structuredClone(initialSite);
+
+    const home=renderToStaticMarkup(
+        createElement(SiteView,{site})
+    );
+
+    const page=renderToStaticMarkup(
+        createElement(CaseStudiesView,{site})
+    );
+
+    const triggers=[...home.matchAll(
+        /<button\b[^>]*aria-controls="rml-prev-dialog"[^>]*>/g
+    )];
+
+    assert.equal(triggers.length,3,'Home must have three project popup buttons');
+
+    for(const trigger of triggers){
+        assert.match(trigger[0],/aria-haspopup="dialog"/);
+    }
+
+    assert.match(home,/href="\/case-studies"/);
+
+    assert.equal(
+        adminEntrySchema.safeParse(caseStudiesPath.slice(1)).success,
+        false
+    );
+
+    assert.match(page,/<h1[^>]*>Case Studies<\/h1>/);
+
+    const groups=[...page.matchAll(
+        /\bid="case-group-(meta|google|analytics)"/g
+    )].map(match=>match[1]);
+
+    assert.deepEqual(groups,['meta','google','analytics']);
+
+    for(const id of groups){
+        assert.ok(page.includes('href="#case-group-'+id+'"'));
+    }
+
+    for(const study of site.caseStudiesPage.studies){
+
+        if(!study.visible)continue;
+
+        assert.ok(
+            page.includes('id="'+study.slug+'"'),
+            'Saved study anchor must remain available'
+        );
+
+        if(study.images[0]?.image){
+            assert.ok(
+                page.includes('src="'+study.images[0].image+'"')
+            );
+        }
+    }
+
+    for(const project of caseStudyHomeProjects){
+        assert.ok(!home.includes(project.legacyHref));
+    }
 });
 
 test('Case Studies defaults backfill older content and reject duplicate anchors or dangling assignments', () => {
@@ -206,44 +262,88 @@ test('Saved single screenshots migrate into ordered galleries, and saved empty g
   assert.deepEqual(withSiteDefaults(parsed).caseStudiesPage.studies[0].images,[]);
 });
 
-test('Published case copy, media, section order and default Home destinations follow CMS settings', () => {
-  const site=structuredClone(initialSite);
-  const page=site.caseStudiesPage;
-  const [meta, google, analytics]=page.studies;
-  meta.visible=false;
-  google.slug='search-results';
-  google.title='New Search report';
-  google.images=[
-    {id:'report',image:'/api/media/preview',alt:'Updated screenshot',caption:'Search export',fullImage:'/api/media/report',viewLabel:'Inspect the report'},
-    {id:'detail',image:'/assets/service/google-case-480.webp',alt:'Detail',caption:'Campaign detail',fullImage:'',viewLabel:''},
-  ];
-  google.serviceLabel='Start a Search project';
-  google.serviceHref='/contact';
-  page.studies=[analytics,google,meta];
-  page.homeProjects['meta-ads']=google.id;
-  page.sectionOrder=[{id:'cases',enabled:true},{id:'contact',enabled:false},{id:'hero',enabled:true}];
-  page.homeLinkLabel='See our portfolio';
-  page.mobileNavLabel='Projects';
-  const html=renderToStaticMarkup(createElement(CaseStudiesView,{site,preview:true}));
-  const home=renderToStaticMarkup(createElement(SiteView,{site}));
-  assert.ok(html.indexOf('id="web-analytics"')<html.indexOf('id="search-results"'));
-  assert.ok(html.indexOf('id="search-results"')<html.indexOf('<h1'));
-  assert.doesNotMatch(html,/id="meta-ads"|case-contact-title/);
-  assert.match(html,/Updated screenshot/);
-  assert.match(html,/src="\/api\/media\/preview"/);
-  assert.doesNotMatch(html,/href="\/api\/media\/(preview|report)"/);
-  assert.match(html,/aria-haspopup="dialog"/);
-  assert.match(html,/aria-label="Inspect the report, image 1 of 2"/);
-  assert.match(html,/aria-label="Next full-size image"/);
-  assert.match(html,/aria-label="Pause slideshow"/);
-  assert.match(html,/Start a Search project/);
-  assert.match(home,/See our portfolio/);
-  assert.match(home,/href="\/case-studies#search-results"/);
-  assert.doesNotMatch(home,/href="\/case-studies#meta-ads"|href="\/case-studies#google-ads"/);
-  assert.match(home,/>Projects<\/span>/);
-  page.sectionOrder[0].enabled=false;
-  assert.doesNotMatch(renderToStaticMarkup(createElement(SiteView,{site})),/href="\/case-studies#/);
-  assert.doesNotMatch(renderToStaticMarkup(createElement(CaseStudiesView,{site})),/Jump to a case study|id="search-results"/);
+test('Grouped Case Studies preserve CMS content, images, visibility and section order',()=>{
+
+    const site=structuredClone(initialSite);
+    const page=site.caseStudiesPage;
+
+    const [meta,google,analytics]=page.studies;
+
+    meta.visible=false;
+
+    google.slug='search-results';
+    google.title='New Search report';
+    google.outcome='Updated campaign performance';
+
+    google.images=[
+        {
+            id:'report',
+            image:'/api/media/preview',
+            alt:'Updated screenshot',
+            caption:'Search export',
+            fullImage:'/api/media/report',
+            viewLabel:'Inspect the report'
+        },
+        {
+            id:'detail',
+            image:'/assets/service/google-case-480.webp',
+            alt:'Detail',
+            caption:'Campaign detail',
+            fullImage:'',
+            viewLabel:''
+        }
+    ];
+
+    page.studies=[analytics,google,meta];
+
+    page.sectionOrder=[
+        {id:'cases',enabled:true},
+        {id:'contact',enabled:false},
+        {id:'hero',enabled:true}
+    ];
+
+    const render=()=>renderToStaticMarkup(
+        createElement(CaseStudiesView,{
+            site,
+            preview:true
+        })
+    );
+
+    const html=render();
+
+    const groupPosition=html.indexOf('id="case-group-google"');
+    const heroPosition=html.indexOf('id="case-studies-title"');
+
+    assert.ok(groupPosition>=0);
+    assert.ok(heroPosition>=0);
+    assert.ok(groupPosition<heroPosition);
+
+    assert.match(html,/id="search-results"/);
+    assert.match(html,/id="web-analytics"/);
+    assert.doesNotMatch(html,/id="meta-ads"|id="case-contact-title"/);
+
+    assert.match(html,/New Search report/);
+    assert.match(html,/Updated campaign performance/);
+    assert.match(html,/Updated screenshot/);
+    assert.match(html,/src="\/api\/media\/preview"/);
+
+    assert.match(html,/View work sample/i);
+    assert.match(html,/aria-label="Previous project"/);
+    assert.match(html,/aria-label="Next project"/);
+
+    page.showJumpLinks=false;
+
+    assert.doesNotMatch(
+        render(),
+        /href="#case-group-(?:meta|google|analytics)"/
+    );
+
+    page.sectionOrder[0].enabled=false;
+
+    assert.doesNotMatch(
+        render(),
+        /id="case-group-(?:meta|google|analytics)"|id="search-results"/
+    );
 });
 
 test('Mobile Services menu uses the published service labels and routes',()=>{

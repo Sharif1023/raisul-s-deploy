@@ -23,6 +23,17 @@ export function AnimatedTestimonials({testimonials,label='Testimonials',autoplay
 }) {
   const [selection,setSelection]=useState(0);
   const [paused,setPaused]=useState(false);
+
+  // RML Work Sample Preview
+  const [sample,setSample]=useState<Testimonial | null>(null);
+  const sampleDialog=useRef<HTMLDialogElement>(null);
+  const sampleTrigger=useRef<HTMLAnchorElement>(null);
+
+  useEffect(()=>{
+    if(sample && sampleDialog.current && !sampleDialog.current.open){
+      sampleDialog.current.showModal();
+    }
+  },[sample]);
   const [hovered,setHovered]=useState(false);
   const [focused,setFocused]=useState(false);
   const [visible,setVisible]=useState(false);
@@ -59,10 +70,10 @@ export function AnimatedTestimonials({testimonials,label='Testimonials',autoplay
   },[canAutoplay]);
 
   useEffect(()=>{
-    if(!canAutoplay||paused||hovered||focused||!visible||hidden)return;
-    const timer=setTimeout(()=>{setStepped(true);setSelection((active+1)%count);},5000);
+    if(!canAutoplay||paused||sample||hovered||focused||!visible||hidden)return;
+    const timer=setTimeout(()=>{setStepped(true);setSelection((active+1)%count);},2000);
     return ()=>clearTimeout(timer);
-  },[active,canAutoplay,count,focused,hidden,hovered,paused,visible]);
+  },[active,canAutoplay,count,focused,hidden,hovered,paused,visible,sample]);
 
   function select(index:number){
     const next=(index+count)%count;
@@ -109,7 +120,24 @@ export function AnimatedTestimonials({testimonials,label='Testimonials',autoplay
           </>}
         </p>}
         {current.href&&<a href={current.href} className="srv-detail-action rml-page-button rml-page-button-soft"
-          aria-label={'View work sample: '+current.name} data-editor-fields={fields('href')}>
+          aria-label={'View work sample: '+current.name}
+          data-editor-fields={fields('href')}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(event)=>{
+            const href=current.href || '';
+
+            const isImage =
+              /\.(png|jpe?g|webp|gif|avif|svg)(?:[?#]|$)/i.test(href) ||
+              href.startsWith('/api/media/') ||
+              href === current.src;
+
+            if(!isImage || event.ctrlKey || event.metaKey || event.shiftKey)return;
+
+            event.preventDefault();
+            sampleTrigger.current=event.currentTarget;
+            setSample(current);
+          }}>
           View work sample <ArrowRight width={17} height={17} aria-hidden="true"/>
         </a>}
       </article>
@@ -126,5 +154,59 @@ export function AnimatedTestimonials({testimonials,label='Testimonials',autoplay
       </div>}
       <p className="sr-only" role="status">{announcement}</p>
     </div>
+
+
+    <dialog
+      ref={sampleDialog}
+      className="srv-work-sample-dialog"
+      aria-label="Work sample preview"
+      onClose={(event)=>{
+        event.stopPropagation();
+        setSample(null);
+        sampleTrigger.current?.focus({preventScroll:true});
+      }}
+      onCancel={(event)=>event.stopPropagation()}
+      onKeyDown={(event)=>event.stopPropagation()}
+      onClick={(event)=>{
+        event.stopPropagation();
+        if(event.target===event.currentTarget){
+          sampleDialog.current?.close();
+        }
+      }}
+    >
+      {sample && (
+        <div className="srv-work-sample-inner">
+
+          <header className="srv-work-sample-header">
+
+            <button
+              type="button"
+              className="srv-work-sample-back"
+              onClick={()=>sampleDialog.current?.close()}
+            >
+              <ArrowLeft size={18}/>
+              Back to work
+            </button>
+
+            <button
+              type="button"
+              className="srv-work-sample-close"
+              aria-label="Close image"
+              onClick={()=>sampleDialog.current?.close()}
+            >
+              ?
+            </button>
+
+          </header>
+
+          <img
+            src={sample.href || sample.src}
+            alt={sample.alt || sample.name}
+          />
+
+        </div>
+      )}
+    </dialog>
+
   </div>;
 }

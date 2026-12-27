@@ -18,7 +18,7 @@ import { BlogEditor, blogEditorSections, type BlogEditorSection } from './blog-e
 import { CaseStudiesEditor, caseStudiesEditorSections, type CaseStudiesEditorSection } from './case-studies-editor';
 
 const serviceSections = {
-  hero:'Hero',
+  hero:'Hero',deliverables:'What You Will Get From Me',
   offerings:'Service offerings',tools:'Tools and platforms',process:'Working process',
   examples:'Related work',faqs:'Frequently asked questions',
   contact:'Consultation',
@@ -26,7 +26,7 @@ const serviceSections = {
 type ServiceSection = keyof typeof serviceSections;
 type EditorProps = {site:Site;change:(site:Site)=>void};
 type TextField = {key:string;label:string;value:string;limit:number;image?:boolean;multiline?:boolean;edit:(value:string)=>void};
-const cardSections=['offerings','process','faqs'] as const;
+const cardSections=['deliverables','offerings','process','faqs'] as const;
 
 function ServiceInspector({site,change,slug,section,selected}:EditorProps&{slug:ServiceSlug;section:ServiceSection;selected:string[]}) {
   const page=site.servicePages[slug];
@@ -48,6 +48,35 @@ function ServiceInspector({site,change,slug,section,selected}:EditorProps&{slug:
   } else {
     input('headings.'+section,'Section heading',page.headings[section],(value)=>update({headings:{...page.headings,[section]:value}}));
   }
+
+
+
+  // RML service description fields
+  if(section==='deliverables') {
+    simple('title','Service title');
+    simple('intro','Service description',1800,true);
+
+    input(
+        'deliverablesClosing',
+        'Closing text',
+        page.deliverablesClosing??'',
+        value=>update({deliverablesClosing:value}),
+        1800,true
+    );
+  }
+
+  // RML deliverables hero image
+  if (section==='deliverables') {
+    input(
+      'headings.deliverables',
+      'Section heading',
+      page.headings.deliverables,
+      (value)=>update({headings:{...page.headings,deliverables:value}})
+    );
+    simple('heroImage','Hero image',1800);
+    simple('heroAlt','Hero image description',240);
+  }
+
   const cards=cardSections.find((name)=>name===section);
   if (cards) page[cards].forEach((item,index)=>{
     function edit(key:'title'|'body',value:string) {
@@ -117,7 +146,7 @@ export function VisualEditor({site,change,user,disabled,page,openFields}:EditorP
 
   useEffect(()=>{
     setSelection({area:canEdit?(page==='home'?'home:home':page==='about'?'about:hero':page==='contact'?'contact:page':page==='blog'?'blog:listing':
-      page===caseStudiesKey?caseStudiesKey+':hero':'service:hero'):canAppear?'appearance':'',keys:[]});
+      page===caseStudiesKey?caseStudiesKey+':hero':'service:deliverables'):canAppear?'appearance':'',keys:[]});
   },[page,canEdit,canAppear]);
   useEffect(()=>{
     if (matchMedia('(max-width: 600px)').matches) setViewport('mobile');

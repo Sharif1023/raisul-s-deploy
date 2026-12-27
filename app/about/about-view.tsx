@@ -85,7 +85,13 @@ export function AboutView({site,preview=false,editing=false}:{site:Site;preview?
             <AboutAiLinks page={page} editing={editing} editorFields={field('ai.title ai.prompt ai.website')}/>
           </div>
           <div className="rml-about-story-copy reveal" data-editor-fields={field('storyBody')}>
-            {paragraphs.map((paragraph,index)=><p key={index}>{paragraph}</p>)}
+            {paragraphs.map((paragraph,index)=><p key={index}>
+    {paragraph.split(/(\b4\+?\s+years\b|Google Tag Manager\s*\(GTM\)|Google Analytics 4\s*\(GA4\)|Meta Ads|Google Ads|TikTok Ads|LinkedIn Ads|Microsoft Ads|GoHighLevel|100\+\s*brands|\bGTM\b|\bGA4\b)/gi).map((part,i)=>
+        i%2===1
+            ? <strong key={i}>{part}</strong>
+            : part
+    )}
+</p>)}
           </div>
         </div>
       </section>
@@ -93,7 +99,7 @@ export function AboutView({site,preview=false,editing=false}:{site:Site;preview?
         <div className="rml-page-container">
           <header className="rml-about-section-intro reveal">
             <h2 id="about-expertise-title" data-editor-fields={field('expertiseTitle')}>{page.expertiseTitle}</h2>
-            {page.expertiseIntro&&<p data-editor-fields={field('expertiseIntro')}>{page.expertiseIntro}</p>}
+
           </header>
           <PerspectiveCarousel labels={page.expertise.map((item)=>item.title)} editing={editing||preview}
             cards={page.expertise.map((item,index)=><article className="rml-about-card" key={index}>
@@ -107,7 +113,7 @@ export function AboutView({site,preview=false,editing=false}:{site:Site;preview?
         <div className="rml-page-container">
           <header className="rml-about-section-intro reveal">
             <h2 id="about-process-title" data-editor-fields={field('processTitle')}>{page.processTitle}</h2>
-            {page.processIntro&&<p data-editor-fields={field('processIntro')}>{page.processIntro}</p>}
+
           </header>
           <ol className="rml-about-process rml-about-journey reveal">
             {page.process.map((item,index)=><li className="reveal" key={index} style={{'--srv-index':index%3} as CSSProperties}>

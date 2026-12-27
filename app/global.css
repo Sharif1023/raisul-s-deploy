@@ -53,7 +53,8 @@
   .desktop-nav { gap:12px; }
 }
 .footer-bottom { justify-content:center; text-align:center; }
-.rml-footer-socials { display:flex; flex-wrap:wrap; gap:7px; list-style:none; }
+.rml-footer-socials { display:flex; flex-wrap:wrap; gap:10px; list-style:none; margin-top:14px; padding:0; }
+.rml-footer-socials li { margin:0; padding:0; }
 .rml-footer-socials a { display:grid; place-items:center; width:40px; min-height:40px; border-radius:50%; border:1px solid rgb(var(--line-rgb)); color:rgb(var(--brand-rgb)); background:rgb(var(--surface-rgb)); }
 .rml-footer-socials a:hover { border-color:rgb(var(--brand-rgb)/.45); background:rgb(var(--tint-rgb)); }
 @view-transition { navigation:auto; }
@@ -255,3 +256,103 @@
 }
 
 /* End Seamless Navbar Design */
+
+
+/* RML Logo Detail Contrast Fix */
+
+.brand-lockup > img[data-rml-logo-tint="on"] {
+    filter: url("#brandLogoTint") !important;
+    opacity: 1 !important;
+}
+
+.brand-lockup > img[data-rml-logo-tint="off"] {
+    filter: none !important;
+    opacity: 1 !important;
+}
+
+.brand-lockup[data-rml-site-brand][data-rml-brand-logo]::before,
+.brand-lockup[data-rml-site-brand][data-rml-brand-logo]::after {
+    content: none !important;
+    display: none !important;
+}
+
+/* End RML Logo Detail Contrast Fix */
+
+
+/* RML Logo Mode Fix */
+
+.brand-lockup > img {
+  filter: url("#brandLogoTint") !important;
+  opacity: 1 !important;
+}
+
+html[data-mode="light"] .brand-lockup > img,
+html[data-mode="dark"] .brand-lockup > img {
+  filter: url("#brandLogoTint") !important;
+}
+
+.brand-lockup picture > img {
+  filter: url("#brandLogoTint") !important;
+  opacity: 1 !important;
+}
+
+/* End RML Logo Mode Fix */
+
+
+
+
+
+/* BEGIN RML My Services Heading */
+
+#my-services .section-heading {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    text-align: center !important;
+}
+
+#my-services .section-heading > div {
+    width: 100%;
+    margin-inline: auto;
+}
+
+#my-services #service-offerings-title {
+    margin-top: 0 !important;
+    text-align: center !important;
+    margin-inline: auto !important;
+}
+
+html[data-mode="light"] #my-services #service-offerings-title,
+html[data-mode="light"] #my-services #service-offerings-title * {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+}
+
+html[data-mode="dark"] #my-services #service-offerings-title,
+html[data-mode="dark"] #my-services #service-offerings-title * {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+/* END RML My Services Heading */
+
+
+/* BEGIN RML Work Heading */
+
+#work .section-heading h2 {
+    margin-top: 0 !important;
+}
+
+html[data-mode="dark"] #work .section-heading h2,
+html[data-mode="dark"] #work .section-heading h2 * {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+html[data-mode="light"] #work .section-heading h2,
+html[data-mode="light"] #work .section-heading h2 * {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+}
+
+/* END RML Work Heading */

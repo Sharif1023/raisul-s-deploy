@@ -129,7 +129,7 @@ export function MarketingCalculatorMenu({ className = '', bottom = false, settin
                 if (menu.current) menu.current.open = false;
               }}
             >
-              <span>{settings[kind].navLabel}</span>
+              <span>{/^(ROAS|ROI)$/i.test(settings[kind].navLabel.trim()) ? settings[kind].navLabel + " Calculator" : settings[kind].navLabel}</span>
               {bottom && <ChevronRight size={16}/>}
             </a>
           </li>

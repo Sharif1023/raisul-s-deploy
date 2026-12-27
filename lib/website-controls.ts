@@ -10,7 +10,7 @@ const flag = (value=true) => z.boolean().default(value);
 const prose = z.string().max(2500);
 const currencyCodes = new Set<string>(["AED","AFN","ALL","AMD","AOA","ARS","AUD","AWG","AZN","BAM","BBD","BDT","BHD","BIF","BMD","BND","BOB","BRL","BSD","BTN","BWP","BYN","BZD","CAD","CDF","CHF","CLP","CNY","COP","CRC","CUP","CVE","CZK","DJF","DKK","DOP","DZD","EGP","ERN","ETB","EUR","FJD","FKP","GBP","GEL","GHS","GIP","GMD","GNF","GTQ","GYD","HKD","HNL","HTG","HUF","IDR","ILS","INR","IQD","IRR","ISK","JMD","JOD","JPY","KES","KGS","KHR","KMF","KPW","KRW","KWD","KYD","KZT","LAK","LBP","LKR","LRD","LSL","LYD","MAD","MDL","MGA","MKD","MMK","MNT","MOP","MRU","MUR","MVR","MWK","MXN","MYR","MZN","NAD","NGN","NIO","NOK","NPR","NZD","OMR","PAB","PEN","PGK","PHP","PKR","PLN","PYG","QAR","RON","RSD","RUB","RWF","SAR","SBD","SCR","SDG","SEK","SGD","SHP","SLE","SOS","SRD","SSP","STN","SYP","SZL","THB","TJS","TMT","TND","TOP","TRY","TTD","TWD","TZS","UAH","UGX","USD","UYU","UZS","VES","VND","VUV","WST","XAF","XCD","XCG","XOF","XPF","YER","ZAR","ZMW","ZWG"]);
 const guideSection = z.object({ id:z.string().regex(/^[a-z0-9-]+$/).max(80), title:z.string().min(1).max(180), paragraphs:z.array(prose).max(12), formula:prose.optional(), example:prose.optional(), points:z.array(prose).max(24).optional() });
-const guideSchema = z.object({sections:z.array(guideSection).min(1).max(12),faqs:z.array(z.object({question:z.string().min(1).max(240),answer:prose})).max(20)}).superRefine((value,ctx)=>{if(new Set(value.sections.map(s=>s.id)).size!==value.sections.length)ctx.addIssue({code:'custom',message:'Guide section IDs must be unique.'});});
+const guideSchema = z.object({faqPosition:z.number().int().min(0).max(12).optional(),sections:z.array(guideSection).min(1).max(12),faqs:z.array(z.object({question:z.string().min(1).max(240),answer:prose})).max(20)}).superRefine((value,ctx)=>{if(new Set(value.sections.map(s=>s.id)).size!==value.sections.length)ctx.addIssue({code:'custom',message:'Guide section IDs must be unique.'});});
 function calculatorPage(kind:CalculatorKind){return z.object({
   enabled:flag(), navLabel:label(kind.toUpperCase()), title:label(calculatorInfo[kind].title),
   full:label(calculatorInfo[kind].full), seoDescription:z.string().max(320).default(calculatorInfo[kind].description), index:flag(),
@@ -53,7 +53,7 @@ export function websiteControlCss(s:WebsiteControls) {return {
   '--rml-managed-contact-width':s.contactWidth+'px','--rml-managed-contact-height':s.contactHeight+'px','--rml-managed-contact-input':s.contactInputHeight+'px',
   '--rml-managed-contact-left':(100-s.contactCardPercent)+'fr','--rml-managed-contact-right':s.contactCardPercent+'fr',
   '--rml-managed-contact-card':s.contactCardColor,'--rml-managed-contact-radius':s.contactRadius+'px',
-  '--rml-managed-review-seconds':s.reviewSeconds+'s','--rml-managed-bounce':s.bounceEnabled?'rmlConsultationBounce':'none',
+  '--rml-managed-review-seconds':'2s','--rml-managed-bounce':s.bounceEnabled?'rmlConsultationBounce':'none',
   '--rml-managed-bounce-duration':s.bounceDuration+'ms','--rml-managed-bounce-distance':(-s.bounceDistance)+'px',
   '--rml-managed-currency-width':s.calculators.currencyWidth+'px'
 };}

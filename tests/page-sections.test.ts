@@ -65,11 +65,11 @@ test('About, Contact and every service honor independent section settings withou
   assert.equal((contact.match(/<h1\b/g)||[]).length,1);
   for(const slug of ['facebook-ads-2','google-ads','web-analytics'] as const){
     site.servicePages[slug].sectionOrder=[
-      {id:'contact',enabled:true},...initialPageSections(serviceSectionIds).filter((item)=>item.id!=='contact').map((item)=>({...item,enabled:item.id==='hero'})),
+      {id:'contact',enabled:true},...initialPageSections(serviceSectionIds).filter((item)=>item.id!=='contact').map((item)=>({...item,enabled:item.id==='deliverables'})),
     ];
     const html=renderToStaticMarkup(createElement(ServiceView,{site,slug,base:'https://example.com'}));
     assert.ok(html.includes('id="service-main"'));
-    assert.ok(html.indexOf('data-page-section="contact"')<html.indexOf('data-page-section="hero"'));
+    assert.ok(html.indexOf('data-page-section="contact"')<html.indexOf('data-page-section="deliverables"'));
     assert.ok(!html.includes('href="#service-offerings"'));
     assert.equal((html.match(/<h1\b/g)||[]).length,1);
   }
@@ -92,7 +92,17 @@ test('Contact embeds direct channels in the consultation card without duplicate 
   assert.ok(html.indexOf('rml-contact-actions')<html.indexOf('Consultation progress'));
 
   site.consultation.online=false;
-  assert.match(main(),/rml-booking-paused[\s\S]*rml-contact-actions[\s\S]*wa\.me/);
+  const pausedMain = main();
+
+    assert.equal(
+        (pausedMain.match(/<a class="rml-contact-whatsapp"/g)||[]).length,
+        1
+    );
+
+    assert.match(
+        pausedMain,
+        /rml-contact-booking-card[^>]*>[\s\S]*?rml-contact-actions[\s\S]*?<a class="rml-contact-whatsapp" href="https:\/\/wa\.me\/12025550123"[^>]*>[\s\S]*?<\/a>[\s\S]*?<p class="rml-booking-paused"/
+    );
 
   site.contactPage.sectionOrder=site.contactPage.sectionOrder.map(item=>item.id==='booking'?{...item,enabled:false}:item);
 
@@ -120,28 +130,61 @@ test('Contact booking shares the floating WhatsApp card without requiring the fl
   assert.doesNotMatch(render(),/id="whatsappButton"/);
   assert.match(render(),/rml-contact-whatsapp/);
   site.consultation.online=false;
-  assert.match(render(),/rml-booking-paused[^<]*>[^<]*<\/p><a class="rml-contact-whatsapp"/);
+  const pausedBooking = render().match(
+        /<main id="contact-main"[\s\S]*?<\/main>/
+    )?.[0]??'';
+
+    assert.equal(
+        (pausedBooking.match(/<a class="rml-contact-whatsapp"/g)||[]).length,
+        1
+    );
+
+    assert.match(
+        pausedBooking,
+        /rml-contact-booking-card[^>]*>[\s\S]*?<a class="rml-contact-whatsapp" href="https:\/\/wa\.me\/12025550123"[^>]*>[\s\S]*?<\/a>[\s\S]*?<p class="rml-booking-paused"/
+    );
   site.fields['shared.whatsapp']='';
   assert.doesNotMatch(render(),/rml-contact-whatsapp/);
 });
 
-test('Offering cards keep the bundled background for older content and honor saved overrides',()=>{
-  const site=structuredClone(initialSite);
-  const slug='facebook-ads-2';
-  const page=site.servicePages[slug];
-  const [legacy,custom,flat,hidden]=page.offerings;
-  page.offerings=[legacy,{...custom,image:'/custom.webp',badge:'Custom badge',badgeColor:'#c18433',ctaLabel:'Schedule a call',ctaHref:'/contact'},
-    {...flat,image:'',ctaHref:''},{...hidden,visible:false}];
-  site.servicePages[slug]=servicePageSchema.parse(page);
-  const html=renderToStaticMarkup(createElement(ServiceView,{site,slug,base:'https://example.com'}));
-  assert.match(html,/rml-offering-image[^<]*<img[^>]+src="\/assets\/service\/offering-meta\.webp"/);
-  assert.match(html,/rml-offering-image[^<]*<img[^>]+src="\/custom\.webp"/);
-  assert.match(html,/background-color:#c18433/);
-  assert.match(html,/Custom badge/);
-  assert.match(html,/href="\/contact"[^>]+class="rml-gradient-card-cta[^>]+>Schedule a call/);
-  assert.equal((html.match(/class="rml-offering-image"/g)||[]).length,2);
-  assert.ok(!html.includes(hidden.title));
+
+test('Service deliverables honor saved content and retired offerings stay hidden',()=>{
+    const site=structuredClone(initialSite);
+    const slug='facebook-ads-2';
+    const page=site.servicePages[slug];
+
+    page.title='Custom service headline';
+    page.heroImage='/custom.webp';
+    page.heroAlt='Custom campaign image';
+
+    page.deliverables=[
+        {
+            title:'Custom campaign audit',
+            body:'Review advertising performance'
+        }
+    ];
+
+    page.sectionOrder=initialPageSections(serviceSectionIds);
+
+    site.servicePages[slug]=servicePageSchema.parse(page);
+
+    const html=renderToStaticMarkup(
+        createElement(ServiceView,{
+            site,
+            slug,
+            base:'https://example.com'
+        })
+    );
+
+    assert.match(html,/data-page-section="deliverables"/);
+    assert.match(html,/Custom service headline/);
+    assert.match(html,/Custom campaign audit/);
+    assert.match(html,/src="\/custom\.webp"/);
+    assert.match(html,/alt="Custom campaign image"/);
+    assert.doesNotMatch(html,/data-page-section="offerings"/);
+    assert.doesNotMatch(html,/rml-offering-image/);
 });
+
 
 test('Related Work presents the active project, accessible navigation and decorative images',()=>{
   const projects=['First project','Second project','Third project'].map((title,index)=>({

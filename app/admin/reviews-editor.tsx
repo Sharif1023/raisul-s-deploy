@@ -2,6 +2,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { newClientReview, newReviewPlaceholder, reviewKinds, reviewMediaUrl, reviewVideoEmbed, type ClientReview, type ClientReviews } from '../../lib/reviews';
 import type { Site } from '../../lib/site';
+import { initialReviews as starterReviews } from '../../lib/reviews';
+import { parseOriginalReviews } from './original-reviews-import';
 import { ReviewVideo } from '../review-video';
 import { ImageInput } from './image-input';
 import { VideoInput } from './video-input';
@@ -38,6 +40,51 @@ export function ReviewsEditor({site,change,selected=[]}:{site:Site;change:(site:
     update({items:[...items,kind==='text'?entry:{...entry,quote:''}]});
     setNewReviewId(entry.id);
   }
+
+
+
+  async function importSourceReviews(file:File) {
+
+    try {
+
+      const imported = parseOriginalReviews(await file.text());
+
+      const names = new Set(imported.map(item =>
+        item.name.trim().toLowerCase()
+      ));
+
+      const ids = new Set(imported.map(item=>item.id));
+
+      const remaining = latest.current.reviews.items.filter(item=>
+
+        !ids.has(item.id) &&
+        !names.has(item.name.trim().toLowerCase()) &&
+
+        !starterReviews.items.some(sample=>
+          item.sample &&
+          item.id===sample.id &&
+          item.name===sample.name &&
+          item.quote===sample.quote
+        )
+      );
+
+      if (remaining.length+imported.length>20) {
+        throw new Error('Not enough review slots.');
+      }
+
+      update({
+        items:[...imported,...remaining]
+      });
+
+      window.alert('Original reviews imported. Select Publish.');
+
+    } catch (error) {
+      window.alert(
+        error instanceof Error ? error.message : String(error)
+      );
+    }
+  }
+
   const focusedIndex=selected.map((key)=>/^items\.(\d+)\./.exec(key)).find(Boolean)?.[1];
   const focused=focusedIndex===undefined?undefined:Number(focusedIndex);
   const hasFocused=focused!==undefined&&!!reviews.items[focused];
@@ -81,7 +128,8 @@ export function ReviewsEditor({site,change,selected=[]}:{site:Site;change:(site:
       <label>Project or service {index+1}<input value={item.project??''} maxLength={160} onChange={(event)=>edit({project:event.target.value})}/></label>
       <label>Review date {index+1}<input type="date" value={item.date??''} onChange={(event)=>edit({date:event.target.value})}/></label>
       <label className="rml-inline"><input type="checkbox" checked={item.visible!==false} onChange={(event)=>edit({visible:event.target.checked})}/> Show review {index+1} on Home</label>
-      <label>Rating {index+1}<select value={item.rating} onChange={(event)=>edit({rating:Number(event.target.value)})}>
+      <label>Rating {index+1}<select value={item.rating??''} onChange={(event)=>edit({rating:event.target.value?Number(event.target.value):undefined})}>
+        <option value="">Not specified</option>
         {[5,4,3,2,1].map((rating)=><option key={rating} value={rating}>{rating} {rating===1?'star':'stars'}</option>)}
       </select></label>
       <label className="rml-inline"><input type="checkbox" checked={item.sample} onChange={(event)=>edit({sample:event.target.checked})}/> Mark review {index+1} as a sample</label>
@@ -104,6 +152,22 @@ export function ReviewsEditor({site,change,selected=[]}:{site:Site;change:(site:
       <button type="button" disabled={reviews.items.length>=20} onClick={()=>add('image')}>Add image review</button>
       <button type="button" disabled={reviews.items.length>=20} onClick={()=>add('video')}>Add video review</button>
       <button type="button" disabled={reviews.items.length>=20} onClick={()=>add('text')}>Add text review</button>
+
+        <label>
+          Import original website reviews
+
+          <input
+            type="file"
+            accept=".html,.htm,text/html"
+            onChange={event=>{
+              const file=event.currentTarget.files?.[0];
+              event.currentTarget.value='';
+              if(file) void importSourceReviews(file);
+            }}
+          />
+
+        </label>
+
     </div>
     <label>Review section label<input value={reviews.eyebrow} maxLength={100} onChange={(event)=>update({eyebrow:event.target.value})}/></label>
     <label>Review section heading<input value={reviews.title} maxLength={180} onChange={(event)=>update({title:event.target.value})}/></label>

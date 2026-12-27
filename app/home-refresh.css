@@ -79,7 +79,7 @@
 }
 #home .portrait-frame img {
   width: 100%; height: 100%; object-fit: contain; object-position: center bottom;
-  mask-image: linear-gradient(#000 78%, transparent);
+  mask-image: linear-gradient(#000 70%, transparent);
 }
 #home .portrait-frame > span { display: none; }
 #home .stats-section {
@@ -723,7 +723,7 @@ html[data-mode="dark"] #home .hero-description {
 }
 
 html[data-mode="dark"] #home h1.rml-hero-heading {
-    color: var(--rml-managed-hero-heading, #ffffff);
+    color: #ffffff !important;
 }
 
 #home h1.rml-hero-heading .rml-hero-heading-line {
@@ -865,3 +865,376 @@ html[data-mode="light"] #home .rml-hero-copy p {
 }
 
 /* End Original Service Brand Logos */
+
+
+/* RML Mobile Hero Heading Center */
+
+@media (max-width: 767px) {
+
+    #home h1.rml-hero-heading {
+        width: 100%;
+        margin-inline: auto;
+        text-align: center !important;
+    }
+
+    #home h1.rml-hero-heading > .rml-hero-heading-line {
+        display: block;
+        margin-inline: auto !important;
+        text-align: center !important;
+    }
+}
+
+/* End RML Mobile Hero Heading Center */
+
+
+
+/* BEGIN Hero Deep Fade Stats */
+
+/* Deeper portrait fade */
+
+
+
+/* Deep gradient behind statistics */
+
+#home .stats-section {
+    position: relative;
+    isolation: isolate;
+    z-index: 2;
+
+    padding: 8px 0 26px !important;
+    background: transparent !important;
+    border: none !important;
+}
+
+
+
+/* Straight four-column alignment */
+
+#home .stats-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4,minmax(0,1fr)) !important;
+    align-items: start !important;
+
+    width: 100% !important;
+    max-width: 100%;
+    gap: 6px !important;
+
+    container-type: inline-size;
+    text-align: center;
+}
+
+#home .stats-grid .stat-item {
+    display: grid !important;
+    grid-template-rows: auto auto;
+    align-content: start;
+    justify-items: center;
+
+    min-width: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 6px;
+
+    border: none !important;
+    text-align: center !important;
+}
+
+/* Pure white statistics */
+
+#home .stats-grid .stat-item strong,
+#home .stats-grid .stat-item strong.stat-word {
+    display: block;
+
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+
+    font-size: clamp(10px,3.85cqi,26px) !important;
+    font-weight: 800 !important;
+    line-height: clamp(18px,5.2cqi,32px) !important;
+
+    letter-spacing: -.025em;
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+
+    margin: 0 !important;
+}
+
+#home .stats-grid .stat-item strong span {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+#home .stats-grid .stat-item p {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+
+    opacity: 1 !important;
+    font-size: clamp(10px,2.2cqi,13px) !important;
+    font-weight: 600 !important;
+    line-height: 1.35 !important;
+
+    margin: 0 !important;
+    text-align: center !important;
+}
+
+/* Mobile responsive */
+
+@media (max-width: 767px) {
+
+    #home .stats-section {
+        margin-top: 0 !important;
+        padding: 16px 0 24px !important;
+    }
+
+
+
+    #home .stats-grid {
+        gap: 4px !important;
+    }
+}
+
+/* END Hero Deep Fade Stats */
+
+/* BEGIN Hero Stats Theme Color */
+
+html[data-mode="light"] #home .stats-grid .stat-item :is(strong, span, p) {
+    color: #182230 !important;
+    -webkit-text-fill-color: #182230 !important;
+    opacity: 1 !important;
+}
+
+html[data-mode="dark"] #home .stats-grid .stat-item :is(strong, span, p) {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    opacity: 1 !important;
+}
+
+/* END Hero Stats Theme Color */
+
+/* BEGIN RML Service Card Bounce */
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+
+    #my-services .service-offerings-grid {
+        overflow: visible;
+    }
+
+    #my-services .service-offerings-grid > .rml-animated-feature-card {
+        position: relative;
+
+        transform:
+            perspective(1000px)
+            translateZ(0)
+            scale(1);
+
+        transform-origin: center center;
+
+        transition:
+            var(--reveal-transition, opacity .46s ease, translate .54s ease),
+            transform 750ms cubic-bezier(.22,.8,.25,1),
+            box-shadow 750ms ease,
+            border-color 450ms ease !important;
+
+        backface-visibility: hidden;
+    }
+
+    #my-services .service-offerings-grid > .rml-animated-feature-card:hover {
+        z-index: 10;
+
+        transform:
+            perspective(1000px)
+            translateZ(40px)
+            scale(1.025) !important;
+
+        transition-timing-function:
+            ease,
+            ease,
+            cubic-bezier(.22,1.12,.36,1),
+            ease,
+            ease !important;
+
+        box-shadow:
+            0 24px 55px rgb(var(--shadow-rgb) / .18) !important;
+    }
+
+    #my-services .service-offerings-grid > .rml-animated-feature-card:active {
+        transform:
+            perspective(1000px)
+            translateZ(12px)
+            scale(1.01) !important;
+    }
+}
+
+/* END RML Service Card Bounce */
+
+/* BEGIN RML Wide Hero Glow */
+
+#home > .rml-page-backdrop {
+    background:
+        radial-gradient(
+            ellipse 90% 75% at 78% 45%,
+            rgb(var(--portrait-rgb) / .65) 0%,
+            rgb(var(--portrait-rgb) / .45) 30%,
+            rgb(var(--brand-rgb) / .065) 55%,
+            rgb(var(--brand-rgb) / .025) 80%,
+            transparent 100%
+        ),
+        radial-gradient(
+            ellipse 75% 520px at 96% 5%,
+            rgb(var(--brand-rgb) / .09),
+            transparent 78%
+        );
+}
+
+@media (max-width: 767px) {
+    #home > .rml-page-backdrop {
+        background: radial-gradient(
+            ellipse 90% 70% at 50% 55%,
+            rgb(var(--portrait-rgb) / .60) 0%,
+            rgb(var(--portrait-rgb) / .35) 35%,
+            rgb(var(--brand-rgb) / .045) 65%,
+            transparent 100%
+        );
+    }
+}
+
+/* END RML Wide Hero Glow */
+
+
+
+/* BEGIN RML Hero Rim Glow */
+
+#home .portrait-frame img {
+    filter:
+        drop-shadow(0 0 1px rgba(59,130,246,.22))
+        drop-shadow(0 0 4px rgba(37,99,235,.10))
+        !important;
+}
+
+html[data-mode="light"] #home .portrait-frame img {
+    filter:
+        drop-shadow(0 0 1px rgba(37,99,235,.12))
+        drop-shadow(0 0 3px rgba(37,99,235,.06))
+        !important;
+}
+
+/* END RML Hero Rim Glow */
+
+/* BEGIN RML Advantage Image Alignment */
+
+#why-me .rml-why-panel:has(> .rml-why-portrait) {
+    overflow: hidden;
+}
+
+/* Laptop and Desktop */
+
+@media (min-width: 768px) {
+
+    #why-me .rml-why-panel:has(> .rml-why-portrait) {
+        grid-template-columns: minmax(0,1fr) minmax(0,.93fr);
+        align-items: end;
+        padding-bottom: 0 !important;
+        padding-right: 0 !important;
+    }
+
+    #why-me .rml-why-panel > .container {
+        align-self: center;
+        padding-bottom: clamp(26px,4vw,58px);
+    }
+
+    #why-me .rml-why-panel > .rml-why-portrait {
+        width: 100%;
+        align-self: end;
+        justify-self: end;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    #why-me .rml-why-portrait img {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin: 0 !important;
+        object-position: right bottom;
+        vertical-align: bottom;
+    }
+}
+
+/* Mobile */
+
+@media (max-width: 767px) {
+
+    #why-me .rml-why-panel:has(> .rml-why-portrait) {
+        row-gap: 0 !important;
+        padding-bottom: 0 !important;
+    }
+
+    #why-me .rml-why-panel > .rml-why-portrait {
+        width: min(100%,340px);
+        justify-self: center;
+        align-self: end;
+
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    #why-me .rml-why-portrait img {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin: 0 !important;
+        padding: 0 !important;
+        vertical-align: bottom;
+    }
+}
+
+/* END RML Advantage Image Alignment */
+
+/* BEGIN RML Advantage Full Width Image */
+
+@media (max-width: 767px) {
+
+    #why-me .rml-why-panel:has(> .rml-why-portrait) {
+        padding-inline: 0 !important;
+        padding-bottom: 0 !important;
+        overflow: hidden;
+    }
+
+    #why-me .rml-why-panel > .container {
+        width: 100%;
+        padding-inline: 20px;
+        box-sizing: border-box;
+    }
+
+    #why-me .rml-why-panel > .rml-why-portrait {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        justify-self: stretch;
+        align-self: end;
+    }
+
+    #why-me .rml-why-portrait img {
+        display: block;
+        width: 100% !important;
+        max-width: none !important;
+        height: auto;
+        margin: 0 !important;
+        object-fit: cover;
+        border-radius: 0;
+    }
+}
+
+/* END RML Advantage Full Width Image */
+
+/* BEGIN RML Mobile Advantage Gap */
+
+@media (max-width: 767px) {
+
+    #why-me .rml-why-panel > .container {
+        padding-bottom: 12px !important;
+    }
+}
+
+/* END RML Mobile Advantage Gap */

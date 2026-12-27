@@ -5,7 +5,7 @@ import { caseStudiesPath } from './public-routes';
 
 export { caseStudiesKey, caseStudiesPath } from './public-routes';
 export const caseStudySectionIds = ['hero', 'cases', 'contact'] as const;
-export const caseStudyLimit = 24;
+export const caseStudyLimit = 41;
 export const caseStudyMetricLimit = 6;
 
 export const caseStudyIconLabels = {

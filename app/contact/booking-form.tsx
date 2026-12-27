@@ -15,9 +15,9 @@ type Details={name:string;email:string;phone:string;website:string;service:strin
 
 const emptyDetails:Details={name:'',email:'',phone:'',website:'',service:'',channels:[],honey:''};
 
-export function BookingForm({channels,services,questions=initialBookingQuestions,settings=initialBookingDetails,avatar='',heading='',enabled,success,preview,previewSlots=[],contactAction,ui={details:'Details',time:'Pick a time',confirmed:'Confirmed',next:'Next: Pick a time',review:'Continue to review',back:'Back to details',skip:'Continue without booking',backTimes:'Back to times'}}:{
+export function BookingForm({channels,services,questions=initialBookingQuestions,settings=initialBookingDetails,avatar='',heading='',enabled,success,preview,previewSlots=[],contactAction,profileInfo,profileLinks,ui={details:'Details',time:'Pick a time',confirmed:'Confirmed',next:'Next: Pick a time',review:'Continue to review',back:'Back to details',skip:'Continue without booking',backTimes:'Back to times'}}:{
   channels:string[];services:string[];questions?:BookingQuestion[];settings?:ContactPage['bookingDetails'];avatar?:string;
-  heading?:string;enabled:boolean;success:string;preview:boolean;previewSlots?:string[];contactAction?:ReactNode;
+  heading?:string;enabled:boolean;success:string;preview:boolean;previewSlots?:string[];contactAction?:ReactNode;profileLinks?:ReactNode;profileInfo?:ReactNode;
 ui?:WebsiteControls['bookingCopy'];}) {
   const stages=[ui.details,ui.time,ui.confirmed];
 
@@ -150,51 +150,43 @@ ui?:WebsiteControls['bookingCopy'];}) {
   const visibleStep = confirmed ? 2 : step===0 ? 0 : 1;
 
   return (
-    <div className="rml-contact-split">
+    <div className="rml-contact-split rml-inbio-contact">
 
-      <aside className="rml-booking-summary rml-contact-static">
 
-        <h2>
-          {heading || settings.title}
-        </h2>
+        <aside className="rml-booking-summary rml-contact-static">
 
-        {heading&&heading!==settings.title&&(
-          <p className="rml-contact-subtitle">
-            {settings.title}
-          </p>
-        )}
 
-        <p className="rml-contact-description">
-          {settings.description}
-        </p>
 
-        <ul className="rml-booking-meta">
-          <li>30 minutes</li>
-          <li>{settings.meetingNote}</li>
-        </ul>
+            {settings.host&&
+                <p className="rml-contact-profile-name">
+                    {settings.host}
+                </p>
+            }
 
-        {(avatar||settings.host)&&(
-          <div className="rml-contact-host">
+            <h2>{heading||settings.title}</h2>
 
-            {avatar&&(
-              <img
-                src={avatar}
-                width={46}
-                height={46}
-                alt=""
-                decoding="async"
-                referrerPolicy="no-referrer"
-              />
-            )}
+            {heading&&heading!==settings.title&&
+                <p className="rml-contact-subtitle">
+                    {settings.title}
+                </p>
+            }
 
-            {settings.host&&(
-              <strong>{settings.host}</strong>
-            )}
+            <p className="rml-contact-description">
+                {settings.description}
+            </p>
 
-          </div>
-        )}
+            <ul className="rml-booking-meta">
+                <li>30 minutes</li>
+                <li>{settings.meetingNote}</li>
+            </ul>
 
-      </aside>
+
+
+            {profileInfo}
+{profileLinks}
+
+        </aside>
+
 
       <div
         className="rml-booking rml-contact-booking-card"
@@ -202,15 +194,17 @@ ui?:WebsiteControls['bookingCopy'];}) {
         tabIndex={-1}
       >
 
+        {!confirmed&&contactAction}
+
         {!enabled&&!confirmed?<>
 
           <p className="rml-booking-paused">Online enquiries are paused. Use WhatsApp or email to get in touch.</p>
 
-          {contactAction}
+
 
         </>:<>
 
-          {!confirmed&&contactAction}
+
 
           <ol
             className="rml-booking-steps"
@@ -295,12 +289,12 @@ ui?:WebsiteControls['bookingCopy'];}) {
       </div>
       <label className="rml-contact-core-field"><span className="rml-contact-field-title">Name <span aria-hidden="true">*</span></span>
         <input name="name" autoComplete="name" placeholder="Your name" minLength={2} maxLength={80} value={details.name} onChange={(event)=>update('name',event.target.value)} required/></label>
-      <label className="rml-contact-core-field"><span className="rml-contact-field-title">Email <span aria-hidden="true">*</span></span>
-        <input name="email" type="email" autoComplete="email" placeholder="you@company.com" maxLength={120} value={details.email} onChange={(event)=>update('email',event.target.value)} required/></label>
       <label className="rml-contact-core-field"><span className="rml-contact-field-title">{settings.phoneLabel} {settings.requirePhone?<span aria-hidden="true">*</span>:null}</span>
         <input name="phone" type="tel" autoComplete="tel" placeholder="+880 1XXXXXXXXX" maxLength={50} value={details.phone} onChange={(event)=>update('phone',event.target.value)} required={settings.requirePhone}/>
       </label>
-      <label className="rml-contact-core-field"><span className="rml-contact-field-title">{settings.websiteLabel}</span>
+      <label className="rml-contact-core-field rml-booking-wide"><span className="rml-contact-field-title">Email <span aria-hidden="true">*</span></span>
+        <input name="email" type="email" autoComplete="email" placeholder="you@company.com" maxLength={120} value={details.email} onChange={(event)=>update('email',event.target.value)} required/></label>
+      <label className="rml-contact-core-field rml-booking-wide"><span className="rml-contact-field-title">{settings.websiteLabel}</span>
         <input name="website" inputMode="url" autoComplete="url" placeholder="example.com" maxLength={500} value={details.website} onChange={(event)=>update('website',event.target.value)}/>
       </label>
       <fieldset className="rml-booking-channels rml-booking-wide"><legend>{settings.platformLabel} <span aria-hidden="true">*</span><small>Choose all that apply.</small></legend>
@@ -333,7 +327,7 @@ ui?:WebsiteControls['bookingCopy'];}) {
         </label>;
       })}
       <label hidden>Leave this empty<input name="company_url" autoComplete="off" tabIndex={-1} value={details.honey} onChange={(event)=>update('honey',event.target.value)}/></label>
-      <p className="rml-booking-wide rml-booking-location-note">We may record an approximate location from your internet connection with your booking.</p>
+
       <div className="rml-booking-wide rml-booking-actions">
         <button type="submit" disabled={busy} className="rml-page-button rml-page-button-primary">{ui.next}<span className="rml-action-arrow"><PageArrow/></span></button>
       </div>

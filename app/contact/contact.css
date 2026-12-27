@@ -1082,3 +1082,1146 @@ textarea::placeholder {
 }
 
 /* END RML CONTACT WIDTH FIX */
+
+
+/* BEGIN RML Inbio Contact Layout */
+
+/* Main layout */
+
+#contact-main .rml-inbio-contact {
+    display: grid;
+    grid-template-columns:
+        minmax(0,var(--rml-managed-contact-left,42fr))
+        minmax(0,var(--rml-managed-contact-right,58fr));
+
+    align-items: start;
+    gap: clamp(20px,3vw,36px);
+
+    width: 100%;
+    min-width: 0;
+    margin-top: 24px;
+    padding: 0 !important;
+
+    background: transparent !important;
+    border: 0;
+    box-shadow: none;
+    color: rgb(var(--ink-rgb));
+}
+
+/* Two individual cards */
+
+#contact-main .rml-inbio-contact .rml-contact-static,
+#contact-main .rml-inbio-contact .rml-contact-booking-card {
+    position: relative;
+    top: auto;
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+
+    padding: clamp(20px,2.5vw,32px);
+
+    border: 1px solid rgb(var(--line-rgb));
+    border-radius: var(--rml-managed-contact-radius,24px);
+
+    background: rgb(var(--surface-rgb));
+    color: rgb(var(--ink-rgb));
+
+    box-shadow: 0 12px 35px rgb(var(--shadow-rgb) / .06);
+}
+
+/* Profile image */
+
+#contact-main .rml-contact-profile-photo {
+    display: grid;
+    place-items: center;
+
+    width: 100%;
+    height: clamp(210px,23vw,320px);
+
+    overflow: hidden;
+    margin-bottom: 22px;
+    border-radius: 14px;
+
+    background: radial-gradient(
+        ellipse at 50% 75%,
+        rgb(var(--brand-rgb) / .15),
+        rgb(var(--paper-rgb)) 80%
+    );
+}
+
+#contact-main .rml-contact-profile-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center bottom;
+}
+
+/* Profile name and information */
+
+#contact-main .rml-inbio-contact .rml-contact-static
+.rml-contact-profile-name {
+    margin: 0 0 8px;
+    font-size: clamp(22px,2.4vw,30px);
+    font-weight: 800;
+    color: rgb(var(--ink-rgb));
+}
+
+#contact-main .rml-inbio-contact .rml-contact-static h2 {
+    margin: 0 0 12px;
+    font-size: clamp(20px,2vw,26px);
+    line-height: 1.35;
+    letter-spacing: -.025em;
+    color: rgb(var(--ink-rgb));
+}
+
+#contact-main .rml-inbio-contact .rml-contact-static
+:is(p,li,strong) {
+    color: rgb(var(--body-rgb));
+}
+
+#contact-main .rml-contact-static .rml-contact-subtitle {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+#contact-main .rml-contact-static .rml-contact-description {
+    font-size: 15px;
+    line-height: 1.75;
+}
+
+#contact-main .rml-contact-static .rml-booking-meta {
+    font-size: 14px;
+    margin: 20px 0;
+    gap: 9px;
+}
+
+#contact-main .rml-contact-static .rml-booking-meta li::before {
+    color: rgb(var(--brand-rgb));
+}
+
+/* WhatsApp */
+
+#contact-main .rml-contact-profile-links {
+    padding-top: 18px;
+    border-top: 1px solid rgb(var(--line-rgb));
+}
+
+#contact-main .rml-contact-profile-links .rml-contact-actions {
+    display: block;
+    margin: 0;
+}
+
+#contact-main .rml-contact-profile-links .rml-contact-whatsapp {
+    grid-template-columns: 42px minmax(0,1fr);
+    padding: 14px;
+    gap: 10px;
+
+    background: rgb(var(--tint-rgb));
+    border: 1px solid rgb(var(--line-rgb));
+    border-radius: 12px;
+}
+
+#contact-main .rml-contact-profile-links .rml-contact-chat {
+    grid-column: 1 / -1;
+    width: 100%;
+    background: linear-gradient(135deg,#0c7958,#0a402f);
+    border: 0;
+    color: #fff;
+}
+
+#contact-main .rml-contact-profile-links .rml-contact-prompt {
+    display: block !important;
+    margin: 12px 0 0;
+    font-size: 12px;
+    text-align: center;
+}
+
+#contact-main .rml-contact-profile-links
+.rml-contact-prompt::after {
+    display: none;
+}
+
+/* Compact social icons */
+
+#contact-main .rml-contact-static .rml-contact-socials {
+    margin: 22px 0 0;
+    padding: 18px 0 0;
+    border-bottom: 0;
+}
+
+#contact-main .rml-contact-static .rml-contact-socials ul {
+    gap: 10px;
+    padding: 0;
+    list-style: none;
+}
+
+#contact-main .rml-contact-static .rml-contact-socials a {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    color: rgb(var(--brand-rgb));
+    border-radius: 10px;
+}
+
+#contact-main .rml-contact-static .rml-contact-socials
+a > span:not(.rml-social-arrow) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+#contact-main .rml-contact-static .rml-social-arrow {
+    display: none;
+}
+
+/* Right card - retain existing form and booking features */
+
+#contact-main .rml-inbio-contact .rml-contact-booking-card {
+
+    --ink-rgb: inherit;
+--body-rgb: inherit;
+--body-strong-rgb: inherit;
+--muted-rgb: inherit;
+--paper-rgb: inherit;
+--surface-rgb: inherit;
+--surface-raised-rgb: inherit;
+--line-rgb: inherit;
+--field-border-rgb: inherit;
+--field-bg-rgb: inherit;
+--brand-rgb: inherit;
+--tint-rgb: inherit;
+--action-rgb: inherit;
+--action-start-rgb: inherit;
+--action-end-rgb: inherit;
+--on-action-rgb: inherit;
+--growth-tint-rgb: inherit;
+--success-border-rgb: inherit;
+--success-text-rgb: inherit;
+--success-bg-rgb: inherit;
+--error-border-rgb: inherit;
+--error-text-rgb: inherit;
+--shadow-rgb: inherit;
+
+    color-scheme: inherit;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    scrollbar-gutter: auto;
+    color: rgb(var(--ink-rgb));
+    background: rgb(var(--surface-rgb));
+}
+
+html[data-mode="light"] #contact-main
+.rml-inbio-contact .rml-contact-booking-card {
+    background: var(--rml-managed-contact-card,#fff);
+}
+
+#contact-main .rml-inbio-contact .rml-booking-steps {
+    margin-top: 0;
+}
+
+#contact-main .rml-inbio-contact
+.rml-booking-steps li span {
+    background: rgb(var(--paper-rgb));
+    color: rgb(var(--ink-rgb));
+}
+
+#contact-main .rml-inbio-contact
+.rml-booking-steps li[aria-current] span {
+    background: rgb(var(--action-rgb));
+    color: rgb(var(--on-action-rgb));
+}
+
+/* Theme-aware form inputs */
+
+#contact-main .rml-inbio-contact .rml-contact-field-title {
+    color: rgb(var(--ink-rgb));
+}
+
+#contact-main .rml-inbio-contact .rml-contact-field-title
+> span[aria-hidden="true"] {
+    color: rgb(var(--brand-rgb));
+}
+
+#contact-main .rml-inbio-contact .rml-contact-booking-card
+.rml-booking-fields
+:is(input:not([type=checkbox],[type=radio]),select,textarea) {
+    background: rgb(var(--field-bg-rgb));
+    color: rgb(var(--ink-rgb));
+    border-color: rgb(var(--field-border-rgb));
+    border-radius: 10px;
+}
+
+#contact-main .rml-inbio-contact .rml-contact-booking-card
+.rml-booking-fields
+:is(input:not([type=checkbox],[type=radio]),select,textarea):focus {
+    border-color: rgb(var(--brand-rgb));
+    box-shadow: 0 0 0 3px rgb(var(--brand-rgb) / .10);
+}
+
+#contact-main .rml-inbio-contact
+:is(input,textarea)::placeholder {
+    color: rgb(var(--muted-rgb));
+}
+
+#contact-main .rml-inbio-contact
+.rml-booking-actions > .rml-page-button-primary {
+    background: linear-gradient(
+        135deg,#203fae,#1b369d,#031a5f
+    );
+    color: #fff;
+    border: 0;
+}
+
+/* Responsive layout */
+
+@media (max-width: 900px) {
+
+    #contact-main .rml-inbio-contact {
+        grid-template-columns: minmax(0,1fr);
+        gap: 22px;
+    }
+
+    #contact-main .rml-contact-profile-photo {
+        height: 280px;
+    }
+}
+
+@media (max-width: 680px) {
+
+    #contact-main .rml-inbio-contact .rml-contact-static,
+    #contact-main .rml-inbio-contact .rml-contact-booking-card {
+        padding: 18px;
+        border-radius: 20px;
+    }
+
+    #contact-main .rml-contact-profile-photo {
+        height: 240px;
+    }
+
+    #contact-main .rml-inbio-contact .rml-booking-details {
+        grid-template-columns: minmax(0,1fr);
+    }
+}
+
+/* END RML Inbio Contact Layout */
+
+
+
+/* BEGIN RML Reference Contact Layout */
+
+#contact-main .rml-inbio-contact {
+    display: grid;
+    grid-template-columns:
+        minmax(0, .35fr)
+        minmax(0, .65fr);
+
+    align-items: start;
+    gap: clamp(20px,2.6vw,32px);
+    padding: 0 !important;
+    background: transparent !important;
+}
+
+/* Separate profile and form cards */
+
+#contact-main .rml-inbio-contact
+:is(.rml-contact-static,.rml-contact-booking-card) {
+
+    position: relative;
+    top: auto;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+
+    padding: clamp(22px,2.6vw,32px) !important;
+
+    border: 1px solid rgb(var(--line-rgb));
+    border-radius: 12px;
+
+    background: rgb(var(--surface-rgb)) !important;
+
+    box-shadow:
+        0 12px 32px rgb(var(--shadow-rgb) / .10);
+}
+
+/* Profile image */
+
+#contact-main .rml-inbio-contact .rml-contact-profile-photo {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.6 / 1;
+
+    margin-bottom: 24px;
+    border-radius: 8px;
+    overflow: hidden;
+
+    background: rgb(var(--paper-rgb));
+}
+
+#contact-main .rml-contact-profile-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center bottom;
+}
+
+/* Profile information */
+
+#contact-main .rml-inbio-contact .rml-contact-static
+.rml-contact-profile-name {
+    font-size: clamp(24px,2.5vw,32px);
+    font-weight: 800;
+    color: rgb(var(--ink-rgb));
+    margin-bottom: 12px;
+}
+
+#contact-main .rml-inbio-contact .rml-contact-static h2 {
+    font-size: 19px;
+    line-height: 1.45;
+    letter-spacing: -.02em;
+    margin-bottom: 10px;
+}
+
+#contact-main .rml-inbio-contact .rml-contact-static
+.rml-contact-subtitle {
+    font-size: 14px;
+    font-weight: 500;
+    color: rgb(var(--muted-rgb));
+}
+
+#contact-main .rml-inbio-contact .rml-contact-description {
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+/* Contact details */
+
+#contact-main .rml-reference-direct-info {
+    display: grid;
+    gap: 8px;
+    font-size: 14px;
+    margin-bottom: 16px;
+}
+
+#contact-main .rml-reference-direct-info a {
+    color: rgb(var(--brand-rgb));
+    overflow-wrap: anywhere;
+}
+
+#contact-main .rml-inbio-contact .rml-contact-profile-links {
+    border: 0;
+    padding-top: 0;
+}
+
+
+
+
+
+/* Social media icons */
+
+#contact-main .rml-inbio-contact .rml-contact-socials {
+    border: 0;
+    padding: 0;
+    margin-top: 26px;
+}
+
+#contact-main .rml-inbio-contact .rml-contact-socials a {
+    width: 50px;
+    height: 50px;
+
+    border-radius: 8px;
+    color: rgb(var(--brand-rgb));
+    background: rgb(var(--surface-rgb));
+
+    box-shadow:
+        0 5px 15px rgb(var(--shadow-rgb) / .10);
+}
+
+/* Right-side booking form */
+
+#contact-main .rml-inbio-contact .rml-contact-booking-card {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    scrollbar-gutter: auto;
+}
+
+#contact-main .rml-inbio-contact .rml-booking-details {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 20px;
+}
+
+#contact-main .rml-inbio-contact .rml-contact-field-title,
+#contact-main .rml-inbio-contact
+.rml-booking-details > label {
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+}
+
+#contact-main .rml-inbio-contact .rml-booking-fields
+:is(input:not([type=checkbox],[type=radio]),select,textarea) {
+
+    min-height: 48px;
+
+    border: 1px solid rgb(var(--field-border-rgb));
+    border-radius: 6px;
+
+    background: rgb(var(--field-bg-rgb));
+    color: rgb(var(--ink-rgb));
+
+    font-size: 15px;
+    text-transform: none;
+    letter-spacing: normal;
+
+    box-shadow: inset 0 2px 5px rgb(var(--shadow-rgb) / .06);
+}
+
+#contact-main .rml-inbio-contact .rml-contact-core-field > input {
+    height: 48px;
+}
+
+#contact-main .rml-inbio-contact .rml-booking textarea {
+    min-height: 145px;
+    resize: vertical;
+}
+
+#contact-main .rml-inbio-contact .rml-booking-actions
+> .rml-page-button-primary {
+    width: 100%;
+    min-height: 50px;
+    justify-content: center;
+    border-radius: 7px;
+}
+
+/* Responsive layout */
+
+@media (max-width: 920px) {
+    #contact-main .rml-inbio-contact {
+        grid-template-columns: minmax(0,1fr);
+    }
+
+    #contact-main .rml-inbio-contact .rml-contact-profile-photo {
+        max-height: 320px;
+    }
+}
+
+@media (max-width: 680px) {
+    #contact-main .rml-inbio-contact
+    :is(.rml-contact-static,.rml-contact-booking-card) {
+        padding: 18px !important;
+    }
+
+    #contact-main .rml-inbio-contact .rml-booking-details {
+        grid-template-columns: minmax(0,1fr);
+        gap: 16px;
+    }
+}
+
+/* END RML Reference Contact Layout */
+
+/* BEGIN RML Inbio Contact Box Glow */
+
+#contact-main.rml-contact {
+    background:
+        radial-gradient(circle at 14% 16%, rgb(var(--brand-rgb) / .10), transparent 26%),
+        radial-gradient(circle at 86% 12%, rgb(92 118 255 / .12), transparent 24%),
+        linear-gradient(180deg, rgb(10 17 30) 0%, rgb(12 19 34) 100%);
+}
+
+#contact-main .rml-inbio-contact {
+    position: relative;
+    gap: clamp(24px, 2.8vw, 34px);
+}
+
+#contact-main .rml-inbio-contact::before {
+    content: "";
+    position: absolute;
+    inset: -18px -12px -18px -12px;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 18% 28%, rgb(var(--brand-rgb) / .10), transparent 24%),
+        radial-gradient(circle at 78% 22%, rgb(86 112 255 / .10), transparent 24%);
+    filter: blur(26px);
+    opacity: .95;
+    z-index: 0;
+}
+
+#contact-main .rml-inbio-contact > * {
+    position: relative;
+    z-index: 1;
+}
+
+#contact-main .rml-inbio-contact
+:is(.rml-contact-static, .rml-contact-booking-card) {
+    border: 1px solid rgb(255 255 255 / .05) !important;
+    border-radius: 14px !important;
+    background:
+        linear-gradient(180deg, rgb(21 28 41 / .96), rgb(15 22 34 / .98)) !important;
+    box-shadow:
+        0 24px 50px rgb(0 0 0 / .24),
+        0 8px 18px rgb(0 0 0 / .16),
+        inset 0 1px 0 rgb(255 255 255 / .06),
+        inset 0 -1px 0 rgb(0 0 0 / .22);
+    overflow: visible;
+}
+
+#contact-main .rml-inbio-contact
+:is(.rml-contact-static, .rml-contact-booking-card)::before {
+    content: "";
+    position: absolute;
+    inset: -10px;
+    border-radius: 22px;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at top left, rgb(var(--brand-rgb) / .16), transparent 36%),
+        radial-gradient(circle at bottom right, rgb(82 110 255 / .14), transparent 34%);
+    filter: blur(18px);
+    opacity: .85;
+    z-index: -1;
+}
+
+#contact-main .rml-inbio-contact .rml-contact-static {
+    backdrop-filter: blur(6px);
+}
+
+#contact-main .rml-inbio-contact .rml-contact-booking-card {
+    backdrop-filter: blur(6px);
+}
+
+#contact-main .rml-inbio-contact .rml-contact-profile-photo {
+    border-radius: 10px;
+    background: rgb(12 18 28);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / .04),
+        0 8px 18px rgb(0 0 0 / .12);
+}
+
+#contact-main .rml-inbio-contact .rml-contact-profile-name,
+#contact-main .rml-inbio-contact .rml-contact-static h2,
+#contact-main .rml-inbio-contact .rml-contact-description,
+#contact-main .rml-inbio-contact .rml-reference-direct-info,
+#contact-main .rml-inbio-contact .rml-contact-field-title,
+#contact-main .rml-inbio-contact .rml-booking-details > label,
+#contact-main .rml-inbio-contact .rml-booking label,
+#contact-main .rml-inbio-contact .rml-booking legend,
+#contact-main .rml-inbio-contact .rml-booking h3,
+#contact-main .rml-inbio-contact .rml-booking p,
+#contact-main .rml-inbio-contact .rml-booking li {
+    color: rgb(255 255 255 / .92);
+}
+
+#contact-main .rml-inbio-contact .rml-contact-subtitle,
+#contact-main .rml-inbio-contact .rml-booking-fields > p,
+#contact-main .rml-inbio-contact .rml-booking legend small,
+#contact-main .rml-inbio-contact .rml-booking label small {
+    color: rgb(255 255 255 / .58);
+}
+
+#contact-main .rml-inbio-contact .rml-reference-direct-info a,
+#contact-main .rml-inbio-contact .rml-contact-socials a {
+    color: rgb(218 228 255);
+}
+
+#contact-main .rml-inbio-contact .rml-contact-socials a {
+    border: 1px solid rgb(255 255 255 / .04);
+    background:
+        linear-gradient(180deg, rgb(23 30 44), rgb(16 23 35));
+    box-shadow:
+        0 10px 20px rgb(0 0 0 / .18),
+        inset 0 1px 0 rgb(255 255 255 / .05);
+}
+
+#contact-main .rml-inbio-contact .rml-booking-fields
+:is(input:not([type=checkbox],[type=radio]), select, textarea) {
+    border: 1px solid rgb(255 255 255 / .06) !important;
+    background: rgb(11 17 28) !important;
+    color: rgb(255 255 255 / .94) !important;
+    box-shadow:
+        inset 0 2px 6px rgb(0 0 0 / .22),
+        inset 0 1px 0 rgb(255 255 255 / .02);
+}
+
+#contact-main .rml-inbio-contact .rml-booking-fields
+:is(input:not([type=checkbox],[type=radio]), select, textarea)::placeholder {
+    color: rgb(255 255 255 / .28);
+}
+
+#contact-main .rml-inbio-contact .rml-booking-fields
+:is(input:not([type=checkbox],[type=radio]), select, textarea):focus {
+    border-color: rgb(91 118 255 / .70) !important;
+    box-shadow:
+        0 0 0 3px rgb(91 118 255 / .10),
+        inset 0 2px 6px rgb(0 0 0 / .22) !important;
+}
+
+#contact-main .rml-inbio-contact .rml-booking-actions > .rml-page-button-primary {
+    border: 1px solid rgb(255 255 255 / .04);
+    background:
+        linear-gradient(180deg, rgb(28 38 58), rgb(16 24 38)) !important;
+    box-shadow:
+        0 10px 18px rgb(0 0 0 / .18),
+        inset 0 1px 0 rgb(255 255 255 / .05);
+    color: #fff !important;
+}
+
+html[data-mode="light"] #contact-main.rml-contact {
+    background:
+        radial-gradient(circle at 14% 16%, rgb(var(--brand-rgb) / .08), transparent 26%),
+        radial-gradient(circle at 86% 12%, rgb(92 118 255 / .08), transparent 24%),
+        linear-gradient(180deg, rgb(246 248 252) 0%, rgb(240 244 250) 100%);
+}
+
+html[data-mode="light"] #contact-main .rml-inbio-contact
+:is(.rml-contact-static, .rml-contact-booking-card) {
+    border: 1px solid rgb(40 53 86 / .08) !important;
+    background:
+        linear-gradient(180deg, rgb(255 255 255 / .96), rgb(248 250 255 / .98)) !important;
+    box-shadow:
+        0 22px 46px rgb(35 51 84 / .10),
+        0 8px 18px rgb(35 51 84 / .06),
+        inset 0 1px 0 rgb(255 255 255 / .85);
+}
+
+html[data-mode="light"] #contact-main .rml-inbio-contact
+:is(.rml-contact-static, .rml-contact-booking-card)::before {
+    background:
+        radial-gradient(circle at top left, rgb(var(--brand-rgb) / .10), transparent 36%),
+        radial-gradient(circle at bottom right, rgb(82 110 255 / .08), transparent 34%);
+    opacity: .65;
+}
+
+html[data-mode="light"] #contact-main .rml-inbio-contact .rml-contact-profile-photo {
+    background: rgb(244 247 252);
+}
+
+html[data-mode="light"] #contact-main .rml-inbio-contact .rml-booking-fields
+:is(input:not([type=checkbox],[type=radio]), select, textarea) {
+    border: 1px solid rgb(40 53 86 / .10) !important;
+    background: rgb(252 253 255) !important;
+    color: rgb(var(--ink-rgb)) !important;
+    box-shadow:
+        inset 0 2px 6px rgb(30 42 72 / .04),
+        inset 0 1px 0 rgb(255 255 255 / .7);
+}
+
+html[data-mode="light"] #contact-main .rml-inbio-contact .rml-booking-actions > .rml-page-button-primary {
+    background:
+        linear-gradient(180deg, rgb(34 55 124), rgb(22 39 92)) !important;
+}
+
+@media (max-width: 920px) {
+    #contact-main .rml-inbio-contact::before {
+        inset: -10px;
+        filter: blur(18px);
+    }
+}
+
+@media (max-width: 680px) {
+    #contact-main .rml-inbio-contact
+    :is(.rml-contact-static, .rml-contact-booking-card)::before {
+        inset: -6px;
+        filter: blur(12px);
+    }
+}
+
+/* END RML Inbio Contact Box Glow */
+
+/* BEGIN RML Strong Contact Glow */
+
+#contact-main .rml-contact-split {
+    overflow: visible !important;
+    gap: clamp(28px,3.2vw,42px);
+}
+
+/* Dark Mode */
+
+html[data-mode="dark"] #contact-main .rml-contact-split
+> :is(.rml-contact-static,.rml-contact-booking-card) {
+    box-shadow:
+        16px 20px 38px rgba(0,0,0,.55),
+        -10px -10px 28px rgba(255,255,255,.09),
+        0 0 32px rgb(var(--brand-rgb) / .22),
+        inset 0 1px 1px rgba(255,255,255,.09) !important;
+    border: 1px solid rgba(255,255,255,.08) !important;
+}
+
+/* Light Mode - website er sathe match kore soft clean card */
+
+html[data-mode="light"] #contact-main {
+    background:
+        radial-gradient(circle at 14% 14%, rgb(var(--brand-rgb) / .06), transparent 28%),
+        radial-gradient(circle at 86% 10%, rgba(86,112,255,.06), transparent 24%),
+        linear-gradient(180deg, #f7f9fc 0%, #eef3f9 100%);
+}
+
+html[data-mode="light"] #contact-main .rml-contact-split
+> :is(.rml-contact-static,.rml-contact-booking-card) {
+    background:
+        linear-gradient(180deg, rgba(255,255,255,.98), rgba(247,250,255,.98)) !important;
+    box-shadow:
+        0 18px 42px rgba(36,56,99,.12),
+        0 6px 18px rgba(36,56,99,.06),
+        0 0 0 1px rgba(67,88,133,.05),
+        inset 0 1px 0 rgba(255,255,255,.92) !important;
+    border: 1px solid rgba(67,88,133,.08) !important;
+}
+
+html[data-mode="light"] #contact-main .rml-contact-split
+> :is(.rml-contact-static,.rml-contact-booking-card):hover {
+    box-shadow:
+        0 24px 52px rgba(36,56,99,.16),
+        0 8px 22px rgba(36,56,99,.08),
+        0 0 0 1px rgba(67,88,133,.06),
+        inset 0 1px 0 rgba(255,255,255,.95) !important;
+}
+
+html[data-mode="light"] #contact-main .rml-contact-profile-photo {
+    background: #edf2f8 !important;
+}
+
+html[data-mode="light"] #contact-main
+:is(.rml-contact-profile-name,.rml-contact-description,.rml-reference-direct-info,.rml-booking label,.rml-booking legend,.rml-booking h3,.rml-booking p) {
+    color: #162033 !important;
+}
+
+html[data-mode="light"] #contact-main
+:is(.rml-contact-subtitle,.rml-booking-fields > p,.rml-booking legend small,.rml-booking label small) {
+    color: rgba(22,32,51,.62) !important;
+}
+
+html[data-mode="light"] #contact-main .rml-booking-fields
+:is(input:not([type=checkbox],[type=radio]),select,textarea) {
+    background: #ffffff !important;
+    border: 1px solid rgba(67,88,133,.12) !important;
+    color: #162033 !important;
+    box-shadow:
+        inset 0 1px 2px rgba(31,47,84,.04),
+        0 1px 0 rgba(255,255,255,.7) !important;
+}
+
+html[data-mode="light"] #contact-main .rml-booking-fields
+:is(input:not([type=checkbox],[type=radio]),select,textarea)::placeholder {
+    color: rgba(22,32,51,.34) !important;
+}
+
+html[data-mode="light"] #contact-main .rml-booking-fields
+:is(input:not([type=checkbox],[type=radio]),select,textarea):focus {
+    border-color: rgb(var(--brand-rgb) / .45) !important;
+    box-shadow:
+        0 0 0 3px rgb(var(--brand-rgb) / .10),
+        inset 0 1px 2px rgba(31,47,84,.04) !important;
+}
+
+html[data-mode="light"] #contact-main .rml-contact-socials a {
+    background: linear-gradient(180deg, #ffffff, #f5f8fd) !important;
+    border: 1px solid rgba(67,88,133,.10) !important;
+    color: rgb(var(--brand-rgb)) !important;
+    box-shadow:
+        0 10px 20px rgba(36,56,99,.08),
+        inset 0 1px 0 rgba(255,255,255,.9) !important;
+}
+
+html[data-mode="light"] #contact-main .rml-booking-actions > .rml-page-button-primary {
+    background:
+        linear-gradient(180deg, #2847c7, #1f36a2) !important;
+    border: 1px solid rgba(27,49,140,.16) !important;
+    color: #fff !important;
+    box-shadow:
+        0 12px 24px rgba(40,71,199,.20),
+        inset 0 1px 0 rgba(255,255,255,.18) !important;
+}
+
+/* Prevent conflicting decorative glow */
+
+#contact-main .rml-contact-split
+> :is(.rml-contact-static,.rml-contact-booking-card)::before {
+    display: none !important;
+}
+
+@media (max-width: 680px) {
+    #contact-main .rml-contact-split {
+        gap: 30px;
+    }
+}
+
+/* END RML Strong Contact Glow */
+
+
+
+/* BEGIN RML WhatsApp Top Restore */
+
+#contact-main .rml-contact-booking-card
+.rml-contact-whatsapp {
+    display: grid;
+    grid-template-columns: 44px minmax(0,1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 15px;
+    background: #ecfdf5;
+    border: 1px solid #aee8d2;
+    color: #0a1b3a;
+    --muted-rgb: 71 85 105;
+}
+
+#contact-main .rml-contact-booking-card
+.rml-contact-whatsapp .rml-contact-chat {
+    background: #22c55e;
+    border-color: #22c55e;
+    color: #0a1b3a;
+}
+
+@media (max-width: 680px) {
+    #contact-main .rml-contact-booking-card
+    .rml-contact-whatsapp {
+        grid-template-columns: 36px minmax(0,1fr);
+        padding: 10px;
+    }
+
+    #contact-main .rml-contact-booking-card
+    .rml-contact-chat {
+        grid-column: 2;
+        justify-self: start;
+    }
+}
+
+/* END RML WhatsApp Top Restore */
+
+
+/* BEGIN RML Mobile WhatsApp Single Row */
+
+@media (max-width: 767px) {
+
+    #contact-main .rml-contact-booking-card .rml-contact-whatsapp {
+        display: grid !important;
+        grid-template-columns: 32px minmax(0,1fr) auto !important;
+        align-items: center;
+        gap: 7px;
+        padding: 10px;
+    }
+
+    #contact-main .rml-contact-whatsapp .rml-wa-avatar {
+        width: 32px;
+        height: 32px;
+    }
+
+    #contact-main .rml-contact-whatsapp strong {
+        font-size: 12px;
+    }
+
+    #contact-main .rml-contact-booking-card .rml-contact-chat {
+        grid-column: 3 !important;
+        grid-row: 1 !important;
+        justify-self: end;
+        width: auto !important;
+        min-height: 34px;
+        white-space: nowrap;
+        font-size: 11px;
+        padding: 6px 8px;
+        gap: 4px;
+    }
+
+    #contact-main .rml-contact-chat svg {
+        width: 14px;
+        height: 14px;
+    }
+}
+
+/* END RML Mobile WhatsApp Single Row */
+
+/* BEGIN RML Mobile Hide Contact Info */
+
+@media (max-width: 767px) {
+
+    #contact-main .rml-contact-split > .rml-contact-static {
+        display: none !important;
+    }
+
+    #contact-main .rml-contact-split {
+        grid-template-columns: minmax(0,1fr) !important;
+        gap: 0 !important;
+    }
+
+    #contact-main .rml-contact-booking-card {
+        width: 100% !important;
+        margin: 0 !important;
+    }
+}
+
+/* END RML Mobile Hide Contact Info */
+
+/* BEGIN RML Contact Light Visibility */
+
+/* Main text and headings */
+
+html[data-mode="light"] #contact-main .rml-contact-split
+:is(.rml-contact-static,.rml-contact-booking-card) {
+    color: rgb(var(--ink-rgb)) !important;
+    color-scheme: light;
+}
+
+html[data-mode="light"] #contact-main .rml-contact-split
+:is(h1,h2,h3,h4,h5,h6,strong,legend,label,dt,dd,.rml-contact-field-title) {
+    color: rgb(var(--ink-rgb)) !important;
+    -webkit-text-fill-color: currentColor !important;
+}
+
+/* Description and secondary text */
+
+html[data-mode="light"] #contact-main .rml-contact-split
+:is(p,li,small,.rml-contact-description,.rml-contact-subtitle,.rml-wa-status) {
+    color: rgb(var(--body-rgb)) !important;
+    -webkit-text-fill-color: currentColor !important;
+    opacity: 1;
+}
+
+/* Profile details */
+
+html[data-mode="light"] #contact-main .rml-contact-static
+.rml-contact-profile-name {
+    color: rgb(var(--ink-rgb)) !important;
+}
+
+html[data-mode="light"] #contact-main .rml-contact-split
+:is(.rml-reference-direct-info,.rml-contact-direct) a {
+    color: rgb(var(--brand-rgb)) !important;
+}
+
+/* Form fields */
+
+html[data-mode="light"] #contact-main .rml-contact-split
+.rml-booking-fields
+:is(input:not([type=checkbox],[type=radio]),select,textarea,option) {
+    color: rgb(var(--ink-rgb)) !important;
+    -webkit-text-fill-color: currentColor !important;
+    background: rgb(var(--field-bg-rgb)) !important;
+}
+
+html[data-mode="light"] #contact-main .rml-contact-split
+.rml-booking-fields :is(input,textarea)::placeholder {
+    color: rgb(var(--muted-rgb)) !important;
+    -webkit-text-fill-color: currentColor !important;
+    opacity: 1 !important;
+}
+
+/* Required field markers */
+
+html[data-mode="light"] #contact-main .rml-contact-split
+:is(label,legend) span[aria-hidden="true"] {
+    color: rgb(var(--brand-rgb)) !important;
+}
+
+/* WhatsApp information */
+
+html[data-mode="light"] #contact-main .rml-contact-split
+.rml-contact-whatsapp :is(strong,.rml-wa-status,.rml-wa-status span) {
+    color: #0a1b3a !important;
+}
+
+html[data-mode="light"] #contact-main .rml-contact-split
+.rml-contact-chat {
+    color: #0a1b3a !important;
+}
+
+/* Booking progress */
+
+html[data-mode="light"] #contact-main .rml-contact-split
+.rml-booking-steps li span {
+    background: rgb(var(--paper-rgb)) !important;
+    color: rgb(var(--ink-rgb)) !important;
+}
+
+html[data-mode="light"] #contact-main .rml-contact-split
+.rml-booking-steps li[aria-current] span {
+    background: rgb(var(--action-rgb)) !important;
+    color: rgb(var(--on-action-rgb)) !important;
+}
+
+html[data-mode="light"] #contact-main .rml-contact-split
+.rml-booking-steps li[data-completed] span {
+    background: rgb(var(--success-bg-rgb)) !important;
+    color: rgb(var(--success-text-rgb)) !important;
+}
+
+/* Calendar and time zone */
+
+html[data-mode="light"] #contact-main .rml-contact-split
+:is(.rml-booking-calendar,.rml-booking-zone-popup,.rml-booking-review) {
+    color: rgb(var(--ink-rgb)) !important;
+}
+
+html[data-mode="light"] #contact-main .rml-contact-split
+:is(.rml-booking-zone-option span,.rml-calendar-weekday,.rml-calendar-unavailable) {
+    color: rgb(var(--muted-rgb)) !important;
+}
+
+html[data-mode="light"] #contact-main .rml-contact-split
+.rml-calendar-grid button[aria-pressed="true"] {
+    color: rgb(var(--on-action-rgb)) !important;
+}
+
+/* Error and success messages */
+
+html[data-mode="light"] #contact-main .rml-contact-split
+.rml-booking-error {
+    color: rgb(var(--error-text-rgb)) !important;
+}
+
+html[data-mode="light"] #contact-main .rml-contact-split
+.rml-booking-success :is(p,strong,span) {
+    color: rgb(var(--success-text-rgb)) !important;
+}
+
+/* Buttons */
+
+html[data-mode="light"] #contact-main .rml-contact-split
+.rml-booking-actions > .rml-page-button-primary {
+    color: #ffffff !important;
+    -webkit-text-fill-color: currentColor !important;
+}
+
+html[data-mode="light"] #contact-main .rml-contact-split
+.rml-booking-actions > .rml-page-button:not(.rml-page-button-primary) {
+    color: rgb(var(--ink-rgb)) !important;
+    background: rgb(var(--surface-rgb)) !important;
+}
+
+/* Social icons */
+
+html[data-mode="light"] #contact-main .rml-contact-socials a {
+    color: rgb(var(--brand-rgb)) !important;
+}
+
+/* END RML Contact Light Visibility */
+
+/* BEGIN RML Light Contact Glow */
+
+html[data-mode="light"] #contact-main .rml-contact-split {
+    overflow: visible !important;
+}
+
+html[data-mode="light"] #contact-main .rml-contact-split
+> :is(.rml-contact-static,.rml-contact-booking-card),
+html[data-mode="light"] #contact-main .rml-contact-split
+> :is(.rml-contact-static,.rml-contact-booking-card):hover {
+
+    box-shadow:
+        16px 20px 38px rgba(30,45,75,.25),
+        -10px -10px 28px rgba(255,255,255,1),
+        0 0 32px rgb(var(--brand-rgb) / .16),
+        inset 0 1px 2px rgba(255,255,255,.95)
+        !important;
+
+    border: 1px solid rgb(var(--brand-rgb) / .10) !important;
+}
+
+/* END RML Light Contact Glow */

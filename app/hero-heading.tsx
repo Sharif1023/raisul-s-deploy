@@ -36,7 +36,7 @@ function fitHeading(heading: HTMLHeadingElement | null) {
   // Measure once at the preferred size, then apply the proportional fit in one write.
   heading.style.setProperty('--rml-hero-fit-size', `${preferredSize}px`);
   const measuredWidths = lines.map((line) => line.scrollWidth);
-  const fittedSize = fitHeroFontSize(availableWidth, preferredSize, measuredWidths);
+  const fittedSize = fitHeroFontSize(availableWidth * 0.94, preferredSize, measuredWidths);
   if (fittedSize !== preferredSize) heading.style.setProperty('--rml-hero-fit-size', `${fittedSize}px`);
 }
 

@@ -1,13 +1,12 @@
 import type { CSSProperties } from 'react';
 import NextImage from 'next/image';
-import { publicEmailComposeHref, fields, type Site } from '../lib/site';
-import { offeringBookingHref,serviceOfferingDefaults,activeServiceSectionIds,type ServiceSlug } from '../lib/service-model';
+import {  fields, type Site } from '../lib/site';
+import { serviceOfferingDefaults,activeServiceSectionIds,type ServiceSlug } from '../lib/service-model';
 import { orderedPageSections } from '../lib/page-sections';
 import { PageSections } from './page-sections';
 import { ServiceWorkCarousel } from './service-work-carousel';
 import { safeJson, SiteView } from './site-view';
 import { PageArrow, PageBackdrop } from './detail-page';
-import { GradientCard } from '../components/ui/gradient-card';
 
 const contact = '/contact';
 const titleLeads:Record<ServiceSlug,string>={
@@ -15,12 +14,6 @@ const titleLeads:Record<ServiceSlug,string>={
   'google-ads':'Google Ads',
   'web-analytics':'Web analytics',
 };
-const offeringTones=[
-  {gradient:'purple',color:'#6ea9ce'},
-  {gradient:'green',color:'#eac879'},
-  {gradient:'gray',color:'#a5c5d8'},
-  {gradient:'orange',color:'#d69856'},
-] as const;
 function HeroImage({path,alt}:{path:string;alt:string}) {
   const bundled=path.match(/^\/assets\/service\/(?:meta|google|analytics)(?:-case)?-(650|960)\.webp$/);
   const width=bundled?Number(bundled[1]):960;
@@ -38,16 +31,6 @@ export function ServiceView({site,slug,base,preview=false,editing=false}:{site:S
   const page=site.servicePages[slug];
   const offeringDefaults=serviceOfferingDefaults[slug];
   const ordered=orderedPageSections(activeServiceSectionIds,page.sectionOrder);
-  const enabled=new Set(ordered.filter((item)=>item.enabled).map((item)=>item.id));
-  const jumps=[
-    enabled.has('offerings')&&(page.offerings.some((item)=>item.visible!==false)||page.tools.length)?{href:'#service-offerings',label:page.headings.offerings}:null,
-    enabled.has('process')&&page.process.length?{href:'#srv-process',label:page.headings.process}:null,
-    enabled.has('examples')&&page.examples.length?{href:'#srv-work',label:page.headings.examples}:null,
-    enabled.has('faqs')&&page.faqs.length?{href:'#srv-faq',label:page.headings.faqs}:null,
-  ].filter((item)=>item!==null);
-  const jumpNav=jumps.length>0?<nav className="srv-jump-nav" aria-label="On this page"><ul className="rml-page-container">
-    {jumps.map((item)=><li key={item.href}><a href={item.href}>{item.label}<PageArrow direction="down"/></a></li>)}
-  </ul></nav>:null;
   const url=page.seo.canonical || new URL('/'+slug,base).href;
   const schema=preview||editing?[]:[
     {
@@ -63,7 +46,7 @@ export function ServiceView({site,slug,base,preview=false,editing=false}:{site:S
       ],
     },
   ];
-  const email=publicEmailComposeHref(site);
+
   const whatsapp=site.fields['shared.whatsapp']??fields['shared.whatsapp'].value;
   const area=(section:string)=>editing?'service:'+section:undefined;
   const field=(keys:string)=>editing?keys:undefined;
@@ -71,60 +54,160 @@ export function ServiceView({site,slug,base,preview=false,editing=false}:{site:S
   const hasLead=page.title.toLowerCase().startsWith(lead.toLowerCase())&&page.title.length>lead.length;
   return <SiteView site={site} service={slug} preview={preview} editing={editing}>
     <main id="service-main" className="rml-service" tabIndex={-1} data-service-page={slug} data-service-mode={site.appearance.mode}
-      data-start-without-hero={ordered.find((item)=>item.enabled)?.id!=='hero'||undefined} data-page-animate={editing?undefined:''}>
+      data-start-without-hero={true} data-page-animate={editing?undefined:''}>
       {schema.map((item,index)=><script key={index} type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJson(item)}}/>)}
-      <PageSections ids={activeServiceSectionIds} value={page.sectionOrder} title={page.title} titleId="srv-title" heroId="hero" afterSection={{hero:jumpNav}}>
-      <section data-page-section="hero" className="srv-hero rml-page-surface" id="service-overview" aria-labelledby="srv-title" data-editor-area={area('hero')}>
-        <PageBackdrop/>
-        <div className="rml-page-container">
-          <nav className="srv-breadcrumb" aria-label="Breadcrumb"><ol>
-            <li><a href="/">Home</a></li>
-            <li><a href="/#services">Services</a></li>
-            <li aria-current="page" data-editor-fields={field('label')}>{page.label}</li>
-          </ol></nav>
-          <div className="srv-hero-grid" data-with-image={page.heroImage?true:undefined}>
-            <div className="srv-hero-copy rml-page-intro">
-              <p className="rml-page-kicker" data-editor-fields={field('eyebrow')}>{page.eyebrow}</p>
-              <h1 className="rml-page-title" id="srv-title" data-editor-fields={field('title')}>{hasLead?
-                <><span>{page.title.slice(0,lead.length)}</span>{page.title.slice(lead.length)}</>:page.title}</h1>
-              <p className="rml-page-lede" data-editor-fields={field('intro')}>{page.intro}</p>
-              <div className="srv-actions">
-                <a href={contact} className="rml-page-button rml-page-button-primary" data-editor-fields={field('consultationLabel')}>{page.consultationLabel}<span className="rml-action-arrow"><PageArrow/></span></a>
-                {jumps.some((item)=>item.href==='#service-offerings')&&<a href="#service-offerings" className="rml-page-button">Explore the service<span className="rml-action-arrow"><PageArrow direction="down"/></span></a>}
-              </div>
+
+<PageSections
+    ids={activeServiceSectionIds}
+    value={page.sectionOrder}
+    title={page.title}
+    titleId="srv-title"
+    heroId="deliverables"
+>
+
+
+    <section
+        data-page-section="deliverables"
+        className="rml-simple-service"
+        aria-labelledby="srv-title"
+        data-editor-area={area('deliverables')}
+    >
+
+        <div className="rml-service-intro-hero srv-hero rml-page-surface">
+
+            <PageBackdrop/>
+
+            <div className="rml-page-container">
+
+                <nav className="srv-breadcrumb" aria-label="Breadcrumb">
+                    <ol>
+                        <li><a href="/">Home</a></li>
+                        <li><a href="/#services">Services</a></li>
+                        <li
+                            aria-current="page"
+                            data-editor-fields={field('label')}
+                        >
+                            {page.label}
+                        </li>
+                    </ol>
+                </nav>
+
+                <div
+                    className="srv-hero-grid"
+                    data-with-image={page.heroImage?true:undefined}
+                >
+
+                    <div className="srv-hero-copy rml-page-intro">
+
+                        {page.eyebrow&&
+                            <span
+                                className="rml-page-kicker"
+                                data-editor-fields={field('eyebrow')}
+                            >
+                                {page.eyebrow}
+                            </span>
+                        }
+
+                        <h1
+                            id="srv-title"
+                            className="rml-page-title"
+                            data-editor-fields={field('title')}
+                        >
+                            {page.title}
+                        </h1>
+
+                        <p
+                            className="rml-page-lede"
+                            data-editor-fields={field('intro')}
+                        >
+                            {page.intro}
+                        </p>
+
+                    </div>
+
+                    {page.heroImage&&
+                        <figure
+                            className="srv-hero-art rml-page-enter"
+                            data-editor-fields={field('heroImage heroAlt')}
+                        >
+                            <div
+                                className="srv-hero-frame"
+                                data-page-drift="0.035"
+                            >
+                                <div className="srv-image">
+                                    <HeroImage
+                                        path={page.heroImage}
+                                        alt={page.heroAlt}
+                                    />
+                                </div>
+                            </div>
+                        </figure>
+                    }
+
+                </div>
+
             </div>
-            {page.heroImage&&<figure className="srv-hero-art rml-page-enter" data-editor-fields={field('heroImage heroAlt')}>
-              <div className="srv-hero-frame" data-page-drift="0.035">
-                <div className="srv-image"><HeroImage path={page.heroImage} alt={page.heroAlt}/></div>
-              </div>
-            </figure>}
-          </div>
+
         </div>
-      </section>
-      {(page.offerings.some((item)=>item.visible!==false)||page.tools.length>0||editing)&&<section data-page-section="offerings" className="srv-section" id="service-offerings" aria-labelledby="srv-offerings" data-editor-area={area('offerings')}>
-        <div className="rml-page-container">
-          <Heading id="srv-offerings" edit={field('headings.offerings')}>{page.headings.offerings}</Heading>
-          <div className="srv-offering-cards">
-            {page.offerings.map((item,index)=>{
-              if(item.visible===false&&!editing)return null;
-              const tone=offeringTones[index%offeringTones.length];
-              return <article key={index} className="reveal" data-offering-hidden={item.visible===false||undefined} style={{'--srv-index':index%4} as CSSProperties}>
-                <GradientCard title={item.title} description={item.body} badgeText={item.badge??offeringDefaults.badge} badgeColor={item.badgeColor||tone.color}
-                  gradient={tone.gradient} imageUrl={item.image??offeringDefaults.image} imageAlt={item.alt??''}
-                  imageField={field(`offerings.${index}.image offerings.${index}.alt`)}
-                  badgeField={field(`offerings.${index}.badge offerings.${index}.badgeColor`)}
-                  ctaText={item.ctaLabel??page.consultationLabel} ctaHref={item.ctaHref??offeringBookingHref}
-                  ctaField={field(`offerings.${index}.ctaLabel offerings.${index}.ctaHref`)}
-                  titleField={field(`offerings.${index}.title`)} descriptionField={field(`offerings.${index}.body`)}/>
-              </article>;
-            })}
-          </div>
-          {page.tools.length>0&&<div className="srv-tools reveal" data-editor-area={area('tools')}><h3 data-editor-fields={field('headings.tools')}>{page.headings.tools}</h3>
-            <ul>{page.tools.map((item,index)=><li key={index} data-editor-fields={field(`tools.${index}`)}>{item}</li>)}</ul>
-          </div>}
+
+        <div className="rml-service-checklist">
+
+            <div className="rml-page-container">
+
+                <h2
+                    id="srv-deliverables"
+                    data-editor-fields={field('headings.deliverables')}
+                >
+                    {page.headings.deliverables}
+                </h2>
+
+                <ul className="rml-simple-service-list">
+
+                    {page.deliverables.map((item,index)=>
+                        <li key={index}>
+
+                            <svg
+                                width="18"
+                                height="18"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="3"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="m5 12 4 4L19 6"/>
+                            </svg>
+
+                            <span data-editor-fields={
+                                field('deliverables.'+index+'.title')
+                            }>
+                                {item.title}
+                            </span>
+
+                        </li>
+                    )}
+
+                </ul>
+
+                {page.deliverablesClosing&&
+                    <p
+                        className="rml-simple-service-closing"
+                        data-editor-fields={field('deliverablesClosing')}
+                    >
+                        {page.deliverablesClosing}
+                    </p>
+                }
+
+            </div>
+
         </div>
-      </section>}
-      {page.process.length>0&&<section data-page-section="process" className="srv-section srv-tinted" aria-labelledby="srv-process" data-editor-area={area('process')}>
+
+    </section>
+
+
+    {page.process.length>0&&<section data-page-section="process" className="srv-section srv-tinted" aria-labelledby="srv-process" data-editor-area={area('process')}>
         <div className="rml-page-container"><Heading id="srv-process" edit={field('headings.process')}>{page.headings.process}</Heading>
           <ol className="srv-steps">{page.process.map((item,index)=><li key={index} className="srv-step reveal" style={{'--srv-index':index%4} as CSSProperties}>
             <span className="srv-step-index" aria-hidden="true">{String(index+1).padStart(2,'0')}</span><h3 data-editor-fields={field(`process.${index}.title`)}>{item.title}</h3><p data-editor-fields={field(`process.${index}.body`)}>{item.body}</p>
@@ -152,9 +235,10 @@ export function ServiceView({site,slug,base,preview=false,editing=false}:{site:S
         <div className="rml-page-container">
           <div className="srv-contact reveal">
             <div><Heading id="srv-contact" edit={field('consultationTitle')}>{page.consultationTitle}</Heading><p data-editor-fields={field('consultationBody')}>{page.consultationBody}</p></div>
+            {/* RML Compact Service Actions */}
+        <div className="srv-contact-links">
             <a href={contact} className="rml-page-button rml-page-button-primary" data-editor-fields={field('consultationLabel')}>{page.consultationLabel}<span className="rml-action-arrow"><PageArrow/></span></a>
-            <div className="srv-contact-links">
-              {email&&<a className="rml-page-button rml-page-button-soft" href={email} target="_blank" rel="noopener noreferrer">Email me<span className="rml-action-arrow"><PageArrow/></span></a>}
+
               {whatsapp&&<a className="rml-page-button rml-page-button-soft" href={whatsapp} target="_blank" rel="noreferrer">Chat on WhatsApp<span className="rml-action-arrow"><PageArrow/></span></a>}
             </div>
           </div>

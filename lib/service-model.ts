@@ -10,11 +10,24 @@ export const serviceNames = {
 export const serviceHeadingKeys=['benefits','deliverables','offerings','tools','process','approach','examples','faqs','related'] as const;
 export const serviceProjectLimit=24;
 export const serviceSectionIds=['hero','overview','deliverables','offerings','process','approach','examples','faqs','related','contact'] as const;
-export const activeServiceSectionIds=['hero','offerings','process','examples','faqs','contact'] as const;
+export const activeServiceSectionIds=['deliverables','process','examples','faqs','contact'] as const;
 
 export function normalizeServiceSections(
     value?: readonly PageSection[] | null
 ) {
+
+    /* RML default service order */
+
+    if (value == null) {
+        value = [
+            {id:'deliverables',enabled:true},
+            ...serviceSectionIds
+                .filter(id=>id!=='deliverables')
+                .map(id=>({id,enabled:true}))
+        ];
+    }
+
+
     return orderedPageSections(
         serviceSectionIds,
         value
@@ -56,11 +69,17 @@ const example = z.object({
   image:editableImage, alt:z.string().max(240), href:projectLink,
 });
 export const servicePageSchema = z.object({
-  sectionOrder:pageSectionsSchema(serviceSectionIds).transform(normalizeServiceSections),
+  sectionOrder:pageSectionsSchema(serviceSectionIds).default(()=>normalizeServiceSections()).transform(normalizeServiceSections),
   label:short, eyebrow:short, title:short, intro:prose,
   heroImage:editableImage, heroAlt:z.string().max(240),
   overviewTitle:short, overview:prose, headings:z.record(z.enum(serviceHeadingKeys),short).default(initialServiceHeadings),
-  benefits:cardList, deliverables:cardList, offerings:z.array(offering).max(12),
+  benefits:cardList,
+    deliverables:z.array(
+        card.extend({body:z.string().trim().max(1800)})
+    ).max(12),
+    deliverablesIntro:z.string().max(1800).optional(),
+    deliverablesClosing:z.string().max(1800).optional(),
+ offerings:z.array(offering).max(12),
   tools:z.array(short).max(24), process:cardList, approach:cardList,
   examples:z.array(example).max(serviceProjectLimit), faqs:cardList,
   consultationTitle:short, consultationBody:prose, consultationLabel:short,

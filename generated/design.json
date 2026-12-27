@@ -796,7 +796,7 @@
                       "fields": {},
                       "children": [
                         [
-                          "Ensure Your Business's ",
+                          "Ensure your business's",
                           "n3.1.3.0.1.t0"
                         ],
                         {
@@ -807,7 +807,7 @@
                           "fields": {},
                           "children": [
                             [
-                              "Return on Investment",
+                              "Return on Investment (ROI)",
                               "n3.1.3.0.1.0.t0"
                             ]
                           ]
@@ -824,7 +824,7 @@
                           "fields": {},
                           "children": [
                             [
-                              "(ROI), Not Just ROAS.",
+                              "not just ROAS",
                               "n3.1.3.0.1.1.t0"
                             ]
                           ]
@@ -2430,16 +2430,16 @@
                             {
                               "tag": "img",
                               "attrs": {
-                                "src": "/assets/service-logos/meta-ads.png",
-                                "alt": "Facebook and Instagram Ads logo",
+                                "src": "/assets/service-logos/meta-social-blue.png",
+                                "alt": "Facebook and Instagram Ads",
                                 "class": "rml-service-logo-image",
-                                "width": "300",
-                                "height": "151",
+                                "width": "132",
+                                "height": "126",
                                 "loading": "lazy",
                                 "decoding": "async"
                               },
                               "fields": {
-                                "src": "home.services.meta.logo"
+                                "src": "home.services.meta.logo.social"
                               },
                               "children": []
                             }
@@ -2631,10 +2631,6 @@
                                   },
                                   "fields": {},
                                   "children": [
-                                    [
-                                      "\n        ",
-                                      null
-                                    ],
                                     {
                                       "tag": "li",
                                       "attrs": {
@@ -2643,15 +2639,11 @@
                                       "fields": {},
                                       "children": [
                                         [
-                                          "Campaign strategy and account audit",
-                                          "n3.7.1.1.4.1.0.0.0.t0"
+                                          "Current Facebook ad campaign audit",
+                                          "home.services.meta.included.1"
                                         ]
                                       ]
                                     },
-                                    [
-                                      "\n        ",
-                                      null
-                                    ],
                                     {
                                       "tag": "li",
                                       "attrs": {
@@ -2660,15 +2652,11 @@
                                       "fields": {},
                                       "children": [
                                         [
-                                          "Audience research and retargeting",
-                                          "n3.7.1.1.4.1.0.0.1.t0"
+                                          "Full-funnel Facebook ads strategy",
+                                          "home.services.meta.included.2"
                                         ]
                                       ]
                                     },
-                                    [
-                                      "\n        ",
-                                      null
-                                    ],
                                     {
                                       "tag": "li",
                                       "attrs": {
@@ -2677,15 +2665,11 @@
                                       "fields": {},
                                       "children": [
                                         [
-                                          "Campaign setup and management",
-                                          "n3.7.1.1.4.1.0.0.2.t0"
+                                          "AI optimized ad Campaign setup, management & optimization",
+                                          "home.services.meta.included.3"
                                         ]
                                       ]
                                     },
-                                    [
-                                      "\n        ",
-                                      null
-                                    ],
                                     {
                                       "tag": "li",
                                       "attrs": {
@@ -2694,32 +2678,11 @@
                                       "fields": {},
                                       "children": [
                                         [
-                                          "Creative and ad copy testing",
-                                          "n3.7.1.1.4.1.0.0.3.t0"
+                                          "Scroll-stopping ad copy and creative text",
+                                          "home.services.meta.included.4"
                                         ]
                                       ]
-                                    },
-                                    [
-                                      "\n        ",
-                                      null
-                                    ],
-                                    {
-                                      "tag": "li",
-                                      "attrs": {
-                                        "class": "relative pl-[19px] text-muted text-[11px] leading-[1.6] [&::before]:content-['✓'] [&::before]:absolute [&::before]:left-0 [&::before]:top-0 [&::before]:text-growth-dark [&::before]:font-extrabold"
-                                      },
-                                      "fields": {},
-                                      "children": [
-                                        [
-                                          "Budget optimization and reporting",
-                                          "n3.7.1.1.4.1.0.0.4.t0"
-                                        ]
-                                      ]
-                                    },
-                                    [
-                                      "\n      ",
-                                      null
-                                    ]
+                                    }
                                   ]
                                 }
                               ]
@@ -3039,10 +3002,6 @@
                                   },
                                   "fields": {},
                                   "children": [
-                                    [
-                                      "\n        ",
-                                      null
-                                    ],
                                     {
                                       "tag": "li",
                                       "attrs": {
@@ -3051,15 +3010,11 @@
                                       "fields": {},
                                       "children": [
                                         [
-                                          "Keyword research and search intent analysis",
-                                          "n3.7.1.3.4.1.0.0.0.t0"
+                                          "Current Google ad campaign audit",
+                                          "home.services.google.included.1"
                                         ]
                                       ]
                                     },
-                                    [
-                                      "\n        ",
-                                      null
-                                    ],
                                     {
                                       "tag": "li",
                                       "attrs": {
@@ -3068,15 +3023,11 @@
                                       "fields": {},
                                       "children": [
                                         [
-                                          "Search campaign setup and management",
-                                          "n3.7.1.3.4.1.0.0.1.t0"
+                                          "Multiple Google ad campaigns setup and optimized",
+                                          "home.services.google.included.2"
                                         ]
                                       ]
                                     },
-                                    [
-                                      "\n        ",
-                                      null
-                                    ],
                                     {
                                       "tag": "li",
                                       "attrs": {
@@ -3085,15 +3036,11 @@
                                       "fields": {},
                                       "children": [
                                         [
-                                          "Ad copy and campaign structure",
-                                          "n3.7.1.3.4.1.0.0.2.t0"
+                                          "ROI generated campaign strategy planning",
+                                          "home.services.google.included.3"
                                         ]
                                       ]
                                     },
-                                    [
-                                      "\n        ",
-                                      null
-                                    ],
                                     {
                                       "tag": "li",
                                       "attrs": {
@@ -3102,32 +3049,11 @@
                                       "fields": {},
                                       "children": [
                                         [
-                                          "Negative keyword optimization",
-                                          "n3.7.1.3.4.1.0.0.3.t0"
+                                          "Google Shopping & Google Merchant Center Setup",
+                                          "home.services.google.included.4"
                                         ]
                                       ]
-                                    },
-                                    [
-                                      "\n        ",
-                                      null
-                                    ],
-                                    {
-                                      "tag": "li",
-                                      "attrs": {
-                                        "class": "relative pl-[19px] text-muted text-[11px] leading-[1.6] [&::before]:content-['✓'] [&::before]:absolute [&::before]:left-0 [&::before]:top-0 [&::before]:text-growth-dark [&::before]:font-extrabold"
-                                      },
-                                      "fields": {},
-                                      "children": [
-                                        [
-                                          "Budget, bidding and performance monitoring",
-                                          "n3.7.1.3.4.1.0.0.4.t0"
-                                        ]
-                                      ]
-                                    },
-                                    [
-                                      "\n      ",
-                                      null
-                                    ]
+                                    }
                                   ]
                                 }
                               ]
@@ -3447,10 +3373,6 @@
                                   },
                                   "fields": {},
                                   "children": [
-                                    [
-                                      "\n        ",
-                                      null
-                                    ],
                                     {
                                       "tag": "li",
                                       "attrs": {
@@ -3459,15 +3381,11 @@
                                       "fields": {},
                                       "children": [
                                         [
-                                          "Google Analytics 4 (GA4) setup",
-                                          "n3.7.1.5.4.1.0.0.0.t0"
+                                          "Google Analytics 4 (GA4) setup with data streams",
+                                          "home.services.analytics.included.1"
                                         ]
                                       ]
                                     },
-                                    [
-                                      "\n        ",
-                                      null
-                                    ],
                                     {
                                       "tag": "li",
                                       "attrs": {
@@ -3476,15 +3394,11 @@
                                       "fields": {},
                                       "children": [
                                         [
-                                          "Google Tag Manager implementation",
-                                          "n3.7.1.5.4.1.0.0.1.t0"
+                                          "Google Tag Manager (GTM) setup with every event implementation",
+                                          "home.services.analytics.included.2"
                                         ]
                                       ]
                                     },
-                                    [
-                                      "\n        ",
-                                      null
-                                    ],
                                     {
                                       "tag": "li",
                                       "attrs": {
@@ -3493,15 +3407,11 @@
                                       "fields": {},
                                       "children": [
                                         [
-                                          "Meta Pixel and Conversion API setup",
-                                          "n3.7.1.5.4.1.0.0.2.t0"
+                                          "Server-side tracking setup",
+                                          "home.services.analytics.included.3"
                                         ]
                                       ]
                                     },
-                                    [
-                                      "\n        ",
-                                      null
-                                    ],
                                     {
                                       "tag": "li",
                                       "attrs": {
@@ -3510,32 +3420,11 @@
                                       "fields": {},
                                       "children": [
                                         [
-                                          "Google Ads conversion tracking",
-                                          "n3.7.1.5.4.1.0.0.3.t0"
+                                          "Google Ads conversion tracking setup",
+                                          "home.services.analytics.included.4"
                                         ]
                                       ]
-                                    },
-                                    [
-                                      "\n        ",
-                                      null
-                                    ],
-                                    {
-                                      "tag": "li",
-                                      "attrs": {
-                                        "class": "relative pl-[19px] text-muted text-[11px] leading-[1.6] [&::before]:content-['✓'] [&::before]:absolute [&::before]:left-0 [&::before]:top-0 [&::before]:text-growth-dark [&::before]:font-extrabold"
-                                      },
-                                      "fields": {},
-                                      "children": [
-                                        [
-                                          "Event testing and performance reporting",
-                                          "n3.7.1.5.4.1.0.0.4.t0"
-                                        ]
-                                      ]
-                                    },
-                                    [
-                                      "\n      ",
-                                      null
-                                    ]
+                                    }
                                   ]
                                 }
                               ]

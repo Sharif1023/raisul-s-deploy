@@ -7,7 +7,7 @@ const reviewSchema=z.object({
   quote:z.string().trim().max(1800),
   name:z.string().trim().min(1).max(100),
   role:z.string().trim().max(160),
-  rating:z.number().int().min(1).max(5),
+  rating:z.number().int().min(1).max(5).optional(),
   sample:z.boolean().default(false),
   kind:z.enum(reviewKinds).optional(),
   mediaUrl:editableImage.optional(),
@@ -87,3 +87,50 @@ export const newReviewPlaceholder='Add your client’s review here.';
 export function newClientReview():ClientReviews['items'][number] {
   return {id:crypto.randomUUID(),quote:newReviewPlaceholder,name:'Client name',role:'',rating:5,sample:true};
 }
+
+export const originalSiteReviewImports: ClientReview[] = [
+  {
+    "id": "c8c32c41-bf08-4c52-9b16-421d0e7e1201",
+    "name": "Jack Welch",
+    "role": "Listed as CEO at Mondelez International",
+    "quote": "The published testimonial describes a 35% improvement in conversion rates despite a limited advertising budget, alongside careful campaign optimization.",
+    "kind": "text",
+    "sample": false,
+    "visible": true,
+    "project": "Original website summary - unverified",
+    "href": "https://raisulsmarketinglab.com/"
+  },
+  {
+    "id": "c8c32c41-bf08-4c52-9b16-421d0e7e1202",
+    "name": "Jeffn Garzik",
+    "role": "Listed as Co-Founder at Bloq",
+    "quote": "The published feedback reports improved lead generation, reduced lead acquisition costs and more relevant audience targeting.",
+    "kind": "text",
+    "sample": false,
+    "visible": true,
+    "project": "Original website summary - unverified",
+    "href": "https://raisulsmarketinglab.com/"
+  },
+  {
+    "id": "c8c32c41-bf08-4c52-9b16-421d0e7e1203",
+    "name": "Jim Anderson",
+    "role": "Listed as CEO at Beacon Software",
+    "quote": "The website attributes improved traffic quality and a first-month return on ad spend of 6x to the Facebook advertising strategy.",
+    "kind": "text",
+    "sample": false,
+    "visible": true,
+    "project": "Original website summary - unverified",
+    "href": "https://raisulsmarketinglab.com/"
+  },
+  {
+    "id": "c8c32c41-bf08-4c52-9b16-421d0e7e1204",
+    "name": "Alicia Stump",
+    "role": "Listed as Head of Marketing at Kepler",
+    "quote": "The published review reports a 40% reduction in acquisition costs together with increased conversions.",
+    "kind": "text",
+    "sample": false,
+    "visible": true,
+    "project": "Original website summary - unverified",
+    "href": "https://raisulsmarketinglab.com/"
+  }
+];

@@ -19,6 +19,7 @@ type RuntimeWindow=Window & {
 };
 
 function publicPath(path:string){
+  if (path.startsWith('/previous-work/')) return true;
   return calculatorKinds.some(kind=>path===calculatorPath(kind))||path==='/marketing-calculator'||path==='/'||path==='/about'||path==='/contact'||path===caseStudiesPath||path==='/blog'||/^\/blog\/[a-z\d-]+$/.test(path)||isServiceSlug(path.slice(1));
 }
 function urlWithinSite(raw:string|undefined){

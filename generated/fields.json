@@ -224,20 +224,20 @@
   "n3.1.3.0.1.t0": {
     "group": "home",
     "kind": "text",
-    "value": "Ensure Your Business's",
-    "label": "Ensure Your Business's Return on Investment (ROI), Not Just ROAS."
+    "value": "Ensure your business's",
+    "label": "Ensure your business's"
   },
   "n3.1.3.0.1.0.t0": {
     "group": "home",
     "kind": "text",
-    "value": "Return on Investment",
-    "label": "Return on Investment"
+    "value": "Return on Investment (ROI)",
+    "label": "Return on Investment (ROI)"
   },
   "n3.1.3.0.1.1.t0": {
     "group": "home",
     "kind": "text",
-    "value": "(ROI) Not Just ROAS",
-    "label": "(ROI), Not Just ROAS."
+    "value": "not just ROAS",
+    "label": "not just ROAS"
   },
   "n3.1.3.0.2.t0": {
     "group": "home",
@@ -2170,5 +2170,89 @@
     "kind": "image",
     "value": "/assets/service-logos/web-analytics.png",
     "label": "Google Tag Manager and GA4 logo"
+  },
+  "home.services.meta.logo.v2": {
+    "group": "my-services",
+    "kind": "image",
+    "value": "/assets/service-logos/meta-modern.svg",
+    "label": "Meta Ads logo"
+  },
+  "home.services.meta.logo.social": {
+    "group": "my-services",
+    "kind": "image",
+    "value": "/assets/service-logos/meta-social-blue.png",
+    "label": "Facebook and Instagram Ads logo"
+  },
+  "home.services.meta.included.1": {
+    "group": "my-services",
+    "kind": "text",
+    "value": "Current Facebook ad campaign audit",
+    "label": "Facebook & Instagram Ads - item 1"
+  },
+  "home.services.meta.included.2": {
+    "group": "my-services",
+    "kind": "text",
+    "value": "Full-funnel Facebook ads strategy",
+    "label": "Facebook & Instagram Ads - item 2"
+  },
+  "home.services.meta.included.3": {
+    "group": "my-services",
+    "kind": "text",
+    "value": "AI optimized ad Campaign setup, management & optimization",
+    "label": "Facebook & Instagram Ads - item 3"
+  },
+  "home.services.meta.included.4": {
+    "group": "my-services",
+    "kind": "text",
+    "value": "Scroll-stopping ad copy and creative text",
+    "label": "Facebook & Instagram Ads - item 4"
+  },
+  "home.services.google.included.1": {
+    "group": "my-services",
+    "kind": "text",
+    "value": "Current Google ad campaign audit",
+    "label": "Google Ads - item 1"
+  },
+  "home.services.google.included.2": {
+    "group": "my-services",
+    "kind": "text",
+    "value": "Multiple Google ad campaigns setup and optimized",
+    "label": "Google Ads - item 2"
+  },
+  "home.services.google.included.3": {
+    "group": "my-services",
+    "kind": "text",
+    "value": "ROI generated campaign strategy planning",
+    "label": "Google Ads - item 3"
+  },
+  "home.services.google.included.4": {
+    "group": "my-services",
+    "kind": "text",
+    "value": "Google Shopping & Google Merchant Center Setup",
+    "label": "Google Ads - item 4"
+  },
+  "home.services.analytics.included.1": {
+    "group": "my-services",
+    "kind": "text",
+    "value": "Google Analytics 4 (GA4) setup with data streams",
+    "label": "Web Analytics - item 1"
+  },
+  "home.services.analytics.included.2": {
+    "group": "my-services",
+    "kind": "text",
+    "value": "Google Tag Manager (GTM) setup with every event implementation",
+    "label": "Web Analytics - item 2"
+  },
+  "home.services.analytics.included.3": {
+    "group": "my-services",
+    "kind": "text",
+    "value": "Server-side tracking setup",
+    "label": "Web Analytics - item 3"
+  },
+  "home.services.analytics.included.4": {
+    "group": "my-services",
+    "kind": "text",
+    "value": "Google Ads conversion tracking setup",
+    "label": "Web Analytics - item 4"
   }
 }

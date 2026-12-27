@@ -1,3 +1,5 @@
+import { applyServiceCopy } from './service-page-copy';
+import { applyReferenceServiceCopy } from './service-reference';
 import { initialServiceHeadings,normalizeServiceSections,type ServicePages } from './service-model';
 
 
@@ -172,3 +174,115 @@ export const defaultServicePages:ServicePages = {
     seo:{title:'GA4, GTM & Web Analytics Setup | Raisul’s Marketing Lab',description:'GA4 and GTM setup, e-commerce events, server-side tracking, Meta CAPI, ad pixels, Microsoft Clarity and Looker Studio reporting.',canonical:'',shareImage:hero('analytics'),index:true},
   },
 };
+
+
+// RML reference service defaults
+
+for (const slug of [
+    'facebook-ads-2',
+    'google-ads',
+    'web-analytics'
+] as const) {
+
+    defaultServicePages[slug] = applyReferenceServiceCopy(
+        defaultServicePages[slug],
+        slug
+    );
+}
+
+
+// RML Facebook Screenshot Content
+
+export function applyFacebookScreenshotCopy(
+    page: ServicePages['facebook-ads-2']
+): ServicePages['facebook-ads-2'] {
+
+    const info = {
+  "deliverablesIntro": "As a Facebook Paid Ads Specialist, I provide end-to-end advertising solutions for E-commerce, B2B, and B2C businesses. My services include compelling ad copy and creative text development, strategic AI-optimized ad campaign setup, management, and optimization ensuring every dollar you spend delivers maximum value. I focus on data-driven, result-oriented strategies so you experience measurable business growth, not just campaign performance.",
+  "deliverables": [
+    {
+      "title": "Current Facebook ad campaign audit",
+      "body": ""
+    },
+    {
+      "title": "Full-funnel Facebook ads strategy",
+      "body": ""
+    },
+    {
+      "title": "AI optimized ad Campaign setup, management & optimization",
+      "body": ""
+    },
+    {
+      "title": "Scroll-stopping ad copy and creative text",
+      "body": ""
+    },
+    {
+      "title": "A/B testing, retargeting & lookalike strategy",
+      "body": ""
+    },
+    {
+      "title": "Upsell, cross-sell, dynamic ad, ROAS bidding strategy",
+      "body": ""
+    },
+    {
+      "title": "Pixel & Conversion API setup (GTM + GA4)",
+      "body": ""
+    },
+    {
+      "title": "Facebook Shop, Commerce Manager & Catalog setup",
+      "body": ""
+    },
+    {
+      "title": "GA4 & Pixel data analysis",
+      "body": ""
+    },
+    {
+      "title": "CRM lead automation",
+      "body": ""
+    },
+    {
+      "title": "Weekly performance reports",
+      "body": ""
+    }
+  ],
+  "deliverablesClosing": "Let's make your Facebook ads work likely they should – Predictable, Profitable, and Powerful."
+};
+
+    const order = normalizeServiceSections(page.sectionOrder)
+        .filter(item => item.id !== 'deliverables');
+
+    const heroIndex = order.findIndex(item => item.id === 'hero');
+
+    order.splice(heroIndex + 1, 0, {
+        id: 'deliverables',
+        enabled: true
+    });
+
+    return {
+        ...page,
+        ...structuredClone(info),
+        headings: {
+            ...initialServiceHeadings,
+            ...page.headings,
+            deliverables: 'What You Will Get From Me'
+        },
+        sectionOrder: order
+    };
+}
+
+defaultServicePages['facebook-ads-2'] =
+    applyFacebookScreenshotCopy(
+        defaultServicePages['facebook-ads-2']
+    );
+
+
+// RML Simple Service Defaults
+
+for(const slug of [
+    'facebook-ads-2',
+    'google-ads',
+    'web-analytics'
+] as const) {
+    defaultServicePages[slug] =
+        applyServiceCopy(defaultServicePages[slug],slug);
+}

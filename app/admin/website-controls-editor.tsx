@@ -23,6 +23,62 @@ export function WebsiteControlsEditor({site,change}:Props){
  const page=calc[kind];
  const updatePage=(patch:Partial<CalculatorPageControls>)=>updateCalc({[kind]:{...page,...patch}});
  const about=site.aboutPage;
+
+        const content=page.guide;
+
+        const tocOrder:(string|null)[]=
+            content.sections.map(item=>item.id);
+
+        tocOrder.splice(
+            Math.min(
+                content.faqPosition??tocOrder.length,
+                tocOrder.length
+            ),
+            0,
+            null
+        );
+
+        function moveToc(index:number,direction:number){
+
+            const target=index+direction;
+
+            if(target<0||target>=tocOrder.length)return;
+
+            const next=[...tocOrder];
+
+            [next[index],next[target]]=[
+                next[target],next[index]
+            ];
+
+            updatePage({
+                guide:{
+                    ...content,
+                    faqPosition:next.indexOf(null),
+                    sections:next
+                        .filter((id):id is string=>id!==null)
+                        .map(id=>content.sections.find(
+                            item=>item.id===id
+                        )!)
+                }
+            });
+        }
+
+        function moveFaq(index:number,direction:number){
+
+            const target=index+direction;
+
+            if(target<0||target>=content.faqs.length)return;
+
+            const faqs=[...content.faqs];
+
+            [faqs[index],faqs[target]]=[
+                faqs[target],faqs[index]
+            ];
+
+            updatePage({
+                guide:{...content,faqs}
+            });
+        }
  const f=(key:'homeAiVisible'|'homeGrowthVisible'|'fixedConsultationVisible'|'bounceEnabled'|'pillButtons'|'carouselAuto',label:string)=><Flag key={key} label={label} value={settings[key]} onChange={v=>update({[key]:v})}/>;
  const color=(key:'green'|'greenText'|'advantageBackground'|'advantageText'|'advantageBody'|'heroHeadingDark'|'heroDescriptionDark'|'contactCardColor',label:string)=><ColorField key={key} label={label} value={settings[key]} onChange={v=>update({[key]:v})}/>;
  const num=(key:'ctaRadius'|'contactWidth'|'contactHeight'|'contactInputHeight'|'contactCardPercent'|'contactRadius'|'reviewSeconds'|'carouselSeconds'|'bounceDistance'|'bounceDuration',label:string,min:number,max:number)=><NumberField key={key} label={label} value={settings[key]} min={min} max={max} onChange={v=>update({[key]:v})}/>;
@@ -87,7 +143,54 @@ export function WebsiteControlsEditor({site,change}:Props){
     <TextField label="Table of Contents heading" value={page.guideHeading} onChange={v=>updatePage({guideHeading:v})}/>
     <a className="rml-button" href={'/preview?page=calculator&kind='+kind} target="_blank" rel="noreferrer">Preview saved {kind.toUpperCase()} draft</a>
    </section>
-   <section className="rml-panel rml-stack"><h2>Guide content</h2>{page.guide.sections.map((item,index)=>{
+   <section className="rml-panel rml-stack"><h2>Guide content</h2>
+
+        <h3>Table of Contents order</h3>
+
+        <ol className="rml-stack">
+
+            {tocOrder.map((id,index)=>
+
+                <li
+                    key={id===null?'faq-group':'guide-'+id}
+                    className="rml-head"
+                >
+
+                    <span>
+                        {index+1}. {
+                            id===null
+                            ? 'FAQs'
+                            : content.sections.find(
+                                item=>item.id===id
+                            )?.title
+                        }
+                    </span>
+
+                    <div className="rml-actions">
+
+                        <button
+                            type="button"
+                            disabled={index===0}
+                            onClick={()=>moveToc(index,-1)}
+                        >
+                            Move up
+                        </button>
+
+                        <button
+                            type="button"
+                            disabled={index===tocOrder.length-1}
+                            onClick={()=>moveToc(index,1)}
+                        >
+                            Move down
+                        </button>
+
+                    </div>
+
+                </li>
+            )}
+
+        </ol>
+        {page.guide.sections.map((item,index)=>{
      const patch=(value:Partial<typeof item>)=>updatePage({guide:{...page.guide,sections:page.guide.sections.map((row,i)=>i===index?{...row,...value}:row)}});
      return <details className="rml-group" key={item.id}><summary>{item.title}</summary><div className="rml-stack">
       <TextField label="Question / section title" value={item.title} onChange={v=>patch({title:v})}/>
@@ -99,7 +202,34 @@ export function WebsiteControlsEditor({site,change}:Props){
    })}</section>
    <section className="rml-panel rml-stack"><h2>Frequently asked questions</h2>{page.guide.faqs.map((item,index)=>{
     const patch=(value:Partial<typeof item>)=>updatePage({guide:{...page.guide,faqs:page.guide.faqs.map((row,i)=>i===index?{...row,...value}:row)}});
-    return <div className="rml-field rml-stack" key={index}><TextField label="Question" value={item.question} max={240} onChange={v=>patch({question:v})}/><TextField label="Answer" value={item.answer} max={2500} multiline onChange={v=>patch({answer:v})}/><button className="rml-danger" type="button" onClick={()=>updatePage({guide:{...page.guide,faqs:page.guide.faqs.filter((_,i)=>i!==index)}})}>Remove FAQ</button></div>;
+    return <div className="rml-field rml-stack" key={index}>
+
+        <div className="rml-head">
+
+            <strong>FAQ {index+1}</strong>
+
+            <div className="rml-actions">
+
+                <button
+                    type="button"
+                    disabled={index===0}
+                    onClick={()=>moveFaq(index,-1)}
+                >
+                    Move up
+                </button>
+
+                <button
+                    type="button"
+                    disabled={index===content.faqs.length-1}
+                    onClick={()=>moveFaq(index,1)}
+                >
+                    Move down
+                </button>
+
+            </div>
+
+        </div>
+        <TextField label="Question" value={item.question} max={240} onChange={v=>patch({question:v})}/><TextField label="Answer" value={item.answer} max={2500} multiline onChange={v=>patch({answer:v})}/><button className="rml-danger" type="button" onClick={()=>updatePage({guide:{...page.guide,faqs:page.guide.faqs.filter((_,i)=>i!==index)}})}>Remove FAQ</button></div>;
    })}<button type="button" disabled={page.guide.faqs.length>=20} onClick={()=>updatePage({guide:{...page.guide,faqs:[...page.guide.faqs,{question:'New question',answer:''}]}})}>Add FAQ</button></section>
   </>}
  </div>;

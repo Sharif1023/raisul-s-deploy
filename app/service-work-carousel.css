@@ -77,3 +77,108 @@
 @keyframes srv-work-lift { 50% { translate:0 -7%; } }
 @keyframes srv-work-appear { from { opacity:0; translate:0 14px; } }
 @keyframes srv-work-word { from { opacity:0; translate:0 4px; } }
+
+
+/* RML Work Sample Popup */
+
+.srv-work-sample-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    padding: 0;
+
+    width: min(1200px, calc(100% - 32px));
+    max-width: calc(100% - 32px);
+    max-height: 92dvh;
+
+    overflow: auto;
+    overscroll-behavior: contain;
+
+    background: rgb(var(--surface-rgb));
+    color: rgb(var(--ink-rgb));
+
+    border: 1px solid rgb(var(--line-rgb));
+    border-radius: 18px;
+}
+
+.srv-work-sample-dialog:not([open]) {
+    display: none !important;
+}
+
+.srv-work-sample-dialog::backdrop {
+    background: rgba(0,0,0,.78);
+    backdrop-filter: blur(5px);
+}
+
+.srv-work-sample-header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 12px 16px;
+
+    background: rgb(var(--surface-rgb));
+    border-bottom: 1px solid rgb(var(--line-rgb));
+}
+
+.srv-work-sample-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 10px 18px;
+
+    background: linear-gradient(
+        180deg,#0c7958,#0b6d50,#0a402f
+    );
+
+    color: #ffffff;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.srv-work-sample-close {
+    display: grid;
+    place-items: center;
+
+    width: 38px;
+    height: 38px;
+
+    border: 1px solid rgb(var(--line-rgb));
+    border-radius: 50%;
+
+    color: rgb(var(--ink-rgb));
+    background: rgb(var(--surface-raised-rgb));
+
+    font-size: 26px;
+    cursor: pointer;
+}
+
+.srv-work-sample-inner > img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    margin-inline: auto;
+    object-fit: contain;
+}
+
+html:has(.srv-work-sample-dialog[open]) {
+    overflow: hidden;
+}
+
+@media (max-width: 767px) {
+    .srv-work-sample-dialog {
+        width: calc(100% - 16px);
+        max-width: calc(100% - 16px);
+        border-radius: 12px;
+    }
+}
+
+/* End RML Work Sample Popup */

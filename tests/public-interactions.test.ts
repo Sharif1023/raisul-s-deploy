@@ -180,9 +180,9 @@ function interactions({form=false}={}) {
   };
 }
 
-test('carousel waits three seconds and pauses for hover and keyboard interaction',()=>{
+test('carousel waits two seconds and pauses for hover and keyboard interaction',()=>{
   const browser=interactions();
-  assert.deepEqual([...browser.intervals.values()].map(({delay})=>delay),[3000]);
+  assert.deepEqual([...browser.intervals.values()].map(({delay})=>delay),[2000]);
   assert.equal(browser.timing.hidden,true);
   browser.carousel.dispatchEvent({type:'pointerenter',pointerType:'mouse'});
   assert.equal(browser.intervals.size,0);

@@ -197,6 +197,7 @@ export const initialSite: Site = {
 };
 
 export function withSiteDefaults(site: Site): Site {
+
   const servicePages={...(site.servicePages||defaultServicePages)};
   for (const slug of serviceSlugs) {
     const page=servicePages[slug];

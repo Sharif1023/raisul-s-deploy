@@ -1,0 +1,222 @@
+
+
+/* RML Shared Public Button Design */
+
+:is([data-site-layout="original"], .rml-email-confirmation) :is(a,button):is(.ui-action,.rml-page-button,.rml-calc-button,.about-btn,.rml-email-confirmation-actions > button):not(.rml-about-carousel-controls *) {
+
+    --rml-cta-bg: linear-gradient(
+        180deg,
+        #0c7958 0%,
+        #0b6d50 40%,
+        #0a402f 100%
+    );
+
+    --rml-cta-edge: rgba(11,109,80,.35);
+
+    background: var(--rml-cta-bg) !important;
+    border: 1px solid var(--rml-cta-edge) !important;
+    border-radius: 999px !important;
+
+    color: #f3f6f8 !important;
+
+    box-shadow:
+        inset 0 1px 1px rgba(255,255,255,.07),
+        0 2px 5px rgba(0,0,0,.14) !important;
+
+    min-height: 44px;
+    padding: 10px 22px;
+
+    font-size: 13px;
+    font-weight: 500 !important;
+    line-height: 1.3;
+
+    text-align: center;
+    text-decoration: none !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    justify-content: center;
+}
+
+/* Second button: Blue gradient */
+
+:is([data-site-layout="original"], .rml-email-confirmation) :has(> :is(a,button):is(.ui-action,.rml-page-button,.rml-calc-button,.about-btn,.rml-email-confirmation-actions > button):not(.rml-about-carousel-controls *) ~ :is(a,button):is(.ui-action,.rml-page-button,.rml-calc-button,.about-btn,.rml-email-confirmation-actions > button):not(.rml-about-carousel-controls *)):not(:has(> :is(a,button):is(.ui-action,.rml-page-button,.rml-calc-button,.about-btn,.rml-email-confirmation-actions > button):not(.rml-about-carousel-controls *) ~ :is(a,button):is(.ui-action,.rml-page-button,.rml-calc-button,.about-btn,.rml-email-confirmation-actions > button):not(.rml-about-carousel-controls *) ~ :is(a,button):is(.ui-action,.rml-page-button,.rml-calc-button,.about-btn,.rml-email-confirmation-actions > button):not(.rml-about-carousel-controls *))) > :is(a,button):is(.ui-action,.rml-page-button,.rml-calc-button,.about-btn,.rml-email-confirmation-actions > button):not(.rml-about-carousel-controls *) ~ :is(a,button):is(.ui-action,.rml-page-button,.rml-calc-button,.about-btn,.rml-email-confirmation-actions > button):not(.rml-about-carousel-controls *) {
+
+    --rml-cta-bg: linear-gradient(
+        180deg,
+        #203fae 0%,
+        #1b369d 40%,
+        #031a5f 100%
+    );
+
+    --rml-cta-edge: rgba(32,63,174,.35);
+}
+
+/* Remove decorative arrows */
+
+:is([data-site-layout="original"], .rml-email-confirmation) :is(a,button):is(.ui-action,.rml-page-button,.rml-calc-button,.about-btn,.rml-email-confirmation-actions > button):not(.rml-about-carousel-controls *) :is(
+    .action-arrow,
+    .rml-action-arrow
+) {
+    display: none !important;
+}
+
+/* Preserve button colors on hover */
+
+:is([data-site-layout="original"], .rml-email-confirmation) :is(a,button):is(.ui-action,.rml-page-button,.rml-calc-button,.about-btn,.rml-email-confirmation-actions > button):not(.rml-about-carousel-controls *):hover {
+    color: #f3f6f8 !important;
+    filter: none !important;
+}
+
+/* Home Hero Buttons */
+
+#home .hero-actions {
+    gap: 14px !important;
+}
+
+#home .hero-actions > a.ui-action {
+    min-height: 44px !important;
+    padding: 10px 12px !important;
+    font-size: 13px !important;
+
+    flex: 0 1 auto;
+    min-width: 0;
+    width: 180px;
+}
+
+#home .hero-actions > a.ui-action ~ a.ui-action {
+    width: 160px;
+}
+
+/* Mobile Responsive */
+
+@media (max-width: 767px) {
+
+    :is([data-site-layout="original"], .rml-email-confirmation) :is(a,button):is(.ui-action,.rml-page-button,.rml-calc-button,.about-btn,.rml-email-confirmation-actions > button):not(.rml-about-carousel-controls *) {
+        padding-inline: 12px;
+        font-size: clamp(11px,3.2vw,13px);
+    }
+
+    [data-site-layout="original"] #home .hero-actions {
+
+        display: grid !important;
+
+        grid-template-columns:
+            minmax(0,1.125fr)
+            minmax(0,1fr) !important;
+
+        width: min(100%,354px) !important;
+        gap: 12px !important;
+
+        margin-inline: auto;
+    }
+
+    [data-site-layout="original"] #home .hero-actions > a.ui-action {
+
+        width: 100% !important;
+        padding: 8px 6px !important;
+        font-size: clamp(11px,3.2vw,13px) !important;
+    }
+}
+
+/* End RML Shared Public Button Design */
+
+
+/* BEGIN Dark Button Edge Fix */
+
+html[data-mode="dark"] #home .hero-actions > .ui-action {
+    border-color: transparent !important;
+    box-shadow: none !important;
+    background-clip: border-box !important;
+}
+
+html[data-mode="dark"] #home .hero-actions > .ui-action:focus-visible {
+    outline: 2px solid rgb(var(--brand-rgb));
+    outline-offset: 3px;
+}
+
+/* END Dark Button Edge Fix */
+
+/* BEGIN Hero Button Edge Cleanup */
+
+@media (min-width: 768px) {
+
+    html[data-mode="dark"] #home .hero-actions > a.ui-action {
+        border: 0 !important;
+        box-shadow: none !important;
+        background-clip: padding-box !important;
+        background-origin: padding-box !important;
+        filter: none !important;
+        overflow: hidden;
+    }
+
+    html[data-mode="dark"] #home .hero-actions > a.ui-action::before,
+    html[data-mode="dark"] #home .hero-actions > a.ui-action::after {
+        content: none !important;
+        display: none !important;
+    }
+
+    html[data-mode="dark"] #home .hero-actions > a.ui-action:focus-visible {
+        outline: 2px solid rgb(var(--brand-rgb));
+        outline-offset: 3px;
+    }
+}
+
+/* END Hero Button Edge Cleanup */
+
+/* BEGIN RML Global Button Cleanup */
+
+/* Default single button: Blue */
+
+html :is([data-site-layout="original"],.rml-email-confirmation) :is(a,button):is(.ui-action,.rml-page-button,.rml-calc-button,.about-btn,.rml-email-confirmation-actions > button):not(.rml-about-carousel-controls *) {
+
+    --rml-cta-bg: linear-gradient(
+        180deg,
+        #203fae 0%,
+        #1b369d 40%,
+        #031a5f 100%
+    );
+
+    background: var(--rml-cta-bg) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background-clip: padding-box !important;
+    filter: none !important;
+    color: #ffffff !important;
+    border-radius: 999px !important;
+}
+
+/* Two buttons: First Green */
+
+html :is([data-site-layout="original"],.rml-email-confirmation) :has(> :is(a,button):is(.ui-action,.rml-page-button,.rml-calc-button,.about-btn,.rml-email-confirmation-actions > button):not(.rml-about-carousel-controls *) ~ :is(a,button):is(.ui-action,.rml-page-button,.rml-calc-button,.about-btn,.rml-email-confirmation-actions > button):not(.rml-about-carousel-controls *)):not(:has(> :is(a,button):is(.ui-action,.rml-page-button,.rml-calc-button,.about-btn,.rml-email-confirmation-actions > button):not(.rml-about-carousel-controls *) ~ :is(a,button):is(.ui-action,.rml-page-button,.rml-calc-button,.about-btn,.rml-email-confirmation-actions > button):not(.rml-about-carousel-controls *) ~ :is(a,button):is(.ui-action,.rml-page-button,.rml-calc-button,.about-btn,.rml-email-confirmation-actions > button):not(.rml-about-carousel-controls *))) > :is(a,button):is(.ui-action,.rml-page-button,.rml-calc-button,.about-btn,.rml-email-confirmation-actions > button):not(.rml-about-carousel-controls *):has(~ :is(a,button):is(.ui-action,.rml-page-button,.rml-calc-button,.about-btn,.rml-email-confirmation-actions > button):not(.rml-about-carousel-controls *)) {
+
+    --rml-cta-bg: linear-gradient(
+        180deg,
+        #0c7958 0%,
+        #0b6d50 40%,
+        #0a402f 100%
+    );
+}
+
+/* Remove unwanted bottom edges */
+
+html :is([data-site-layout="original"],.rml-email-confirmation) :is(a,button):is(.ui-action,.rml-page-button,.rml-calc-button,.about-btn,.rml-email-confirmation-actions > button):not(.rml-about-carousel-controls *)::before,
+html :is([data-site-layout="original"],.rml-email-confirmation) :is(a,button):is(.ui-action,.rml-page-button,.rml-calc-button,.about-btn,.rml-email-confirmation-actions > button):not(.rml-about-carousel-controls *)::after {
+    content: none !important;
+    display: none !important;
+    box-shadow: none !important;
+    border: 0 !important;
+}
+
+html :is([data-site-layout="original"],.rml-email-confirmation) :is(a,button):is(.ui-action,.rml-page-button,.rml-calc-button,.about-btn,.rml-email-confirmation-actions > button):not(.rml-about-carousel-controls *):hover {
+    border: 0 !important;
+    box-shadow: none !important;
+    filter: none !important;
+    color: #ffffff !important;
+}
+
+html :is([data-site-layout="original"],.rml-email-confirmation) :is(a,button):is(.ui-action,.rml-page-button,.rml-calc-button,.about-btn,.rml-email-confirmation-actions > button):not(.rml-about-carousel-controls *):focus-visible {
+    outline: 2px solid rgb(var(--brand-rgb));
+    outline-offset: 3px;
+}
+
+/* END RML Global Button Cleanup */
