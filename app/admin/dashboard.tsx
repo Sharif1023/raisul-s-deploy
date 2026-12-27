@@ -1,14 +1,13 @@
 'use client';
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { withSiteDefaults, type Site, type User } from '../../lib/site';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { withSiteDefaults, palettesFor, type Site, type User } from '../../lib/site';
 import { can, draftPermissions, editPermissions, type Permission } from '../../lib/permissions';
-import { isServiceSlug } from '../../lib/service-model';
 import { api,date } from './api';
 import { AppearanceEditor, SeoEditor, TrackingEditor } from './editor';
 import { Account, Analytics, Audit, History, MediaLibrary, PageVisitReport, TeamManager } from './operations';
 import { ImageUploadContext } from './image-input';
-import { contentSelection, type ContentSelection } from './content-selection';
+import { contentHash, contentHashParts, contentPagePaths, contentPageLabel, contentSelection, type ContentSelection } from './content-selection';
 import { AdminIcon } from './icons';
 import { LockKeyhole, Mail } from 'lucide-react';
 import { Overview } from './overview';
@@ -20,11 +19,11 @@ const ContentWorkspace=dynamic(()=>import('./content-workspace').then((module)=>
 const BookingEmailEditor=dynamic(()=>import('./booking-email').then((module)=>module.BookingEmailEditor));
 const navigation=[
   { id:'overview',label:'Overview',group:'Workspace',access:['analytics'] },
-  { id:'content',label:'Pages & content',group:'Workspace',access:['content','seo','appearance','publish'] },
-  { id:'website-controls',label:'Website controls',group:'Workspace',access:['content'] },
+  { id:'content',label:'Website pages',group:'Workspace',access:['content','seo','appearance','publish'] },
+  { id:'website-controls',label:'Global controls',group:'Workspace',access:['content'] },
   { id:'appearance',label:'Appearance',group:'Workspace',access:['appearance'] },
   { id:'media',label:'Media library',group:'Workspace',access:['media'] },
-  { id:'seo',label:'SEO and form',group:'Workspace',access:['seo'] },
+  { id:'seo',label:'SEO & forms',group:'Workspace',access:['seo'] },
   { id:'leads',label:'Enquiries',group:'Activity',access:['enquiries'] },
   { id:'analytics',label:'Analytics',group:'Activity',access:['analytics'] },
   { id:'email',label:'Email Settings',group:'Settings',access:[] },
@@ -32,7 +31,7 @@ const navigation=[
   { id:'history',label:'Revisions',group:'Settings',access:['revisions'] },
   { id:'team',label:'Team',group:'Settings',access:[] },
   { id:'audit',label:'Audit log',group:'Settings',access:['audit'] },
-  { id:'account',label:'Account',group:'Settings',access:[] },
+  { id:'account',label:'Account & security',group:'Settings',access:[] },
 ] as const satisfies readonly { id:string;label:string;group:string;access:readonly Permission[] }[];
 type Tab=typeof navigation[number]['id'];
 const editable:Tab[]=['content','website-controls','appearance','seo','tracking'];
@@ -44,7 +43,6 @@ const olderContent:Record<string,ContentSelection>={
   services:{page:'facebook-ads-2',mode:'fields'},contact:{page:'contact',mode:'fields'},
   footer:{page:'home',mode:'fields'},
 };
-const contentHash=({page,mode}:ContentSelection)=>'#content/'+page+'/'+mode;
 
 function Login({onLogin,notice}:{onLogin:(user:User)=>void;notice:string}) {
   const [error,setError]=useState('');
@@ -96,7 +94,7 @@ function Login({onLogin,notice}:{onLogin:(user:User)=>void;notice:string}) {
 export default function Dashboard({checkSession}:{checkSession:boolean}) {
   const [user,setUser]=useState<User>();
   const [ready,setReady]=useState(!checkSession);
-  const [tab,setTab]=useState<Tab>('overview');
+  const [tab,setTab]=useState<Tab>('content');
   const [selection,setSelection]=useState<ContentSelection>({page:'home',mode:'visual'});
   const [menuOpen,setMenuOpen]=useState(false);
   const [draft,setDraft]=useState<Draft>();
@@ -108,14 +106,14 @@ export default function Dashboard({checkSession}:{checkSession:boolean}) {
   const [factorEnabled,setFactorEnabled]=useState(false);
 
   const enter=useCallback((current:User)=>{
-    const [locationTab,page,mode]=location.hash.slice(1).split('/');
+    const {tab:locationTab,page,mode}=contentHashParts(location.hash);
     const legacy=Object.hasOwn(olderContent,locationTab)?olderContent[locationTab]:undefined;
     const tabs=visibleTabs(current);
     const retiredSecurity=['security','security-center'].includes(locationTab);
     const target=tabs.find((item)=>item.id===(retiredSecurity?'account':legacy?'content':locationTab));
     if(retiredSecurity)history.replaceState(history.state,'','#account/2fa');
     setSelection(contentSelection(current,legacy?.page||page,legacy?.mode||mode));
-    setUser(current);setTab(target?.id||tabs[0].id);setNotice('');setError('');setMenuOpen(false);
+    setUser(current);setTab(target?.id||tabs.find(item=>item.id==='content')?.id||tabs[0].id);setNotice('');setError('');setMenuOpen(false);
   },[]);
   useEffect(()=>{
     if(!checkSession)return;
@@ -198,18 +196,16 @@ export default function Dashboard({checkSession}:{checkSession:boolean}) {
   if(!ready)return <main className="rml-admin rml-login"><p role="status">Loading administration…</p></main>;
   if(!user)return <Login onLogin={enter} notice={notice}/>;
   const tabs=visibleTabs(user);
-  const title=tabs.find((item)=>item.id===tab)?.label||'Admin';
   const uploading=uploadCount>0;
   const currentContent=contentSelection(user,selection.page,selection.mode);
+  const title=tab==='content'?contentPageLabel(currentContent.page):tabs.find(item=>item.id===tab)?.label||'Admin';
   const editorOpen=editable.includes(tab)&&!!draft&&(tab!=='content'||currentContent.mode!=='email');
-  const detailPage=tab==='content'&&currentContent.page!=='home';
-  const livePath=detailPage?'/'+currentContent.page:'/';
-  const previewPath=detailPage
-    ? (isServiceSlug(currentContent.page)?'/preview?service=':'/preview?page=')+currentContent.page
-    : '/preview';
+  const {live:livePath,preview:previewPath}=contentPagePaths(tab==='content'?currentContent.page:'home');
   const publisher=can(user,'publish');
   const canEdit=can(user,...editPermissions);
-  return <div className="rml-admin rml-shell">
+  const colors=draft?palettesFor(draft.site.appearance)[draft.site.appearance.theme].modes.light.colors:undefined;
+  const adminTheme=colors?{'--rml-blue':colors.brand,'--rml-blue-dark':colors['brand-dark'],'--rml-accent':colors.tint}:undefined;
+  return <div className="rml-admin rml-shell" style={adminTheme as CSSProperties|undefined}>
     <aside className="rml-sidebar" data-menu-open={menuOpen}>
       <div className="rml-sidebar-brand">
         <a className="rml-wordmark" href="/">Raisul’s Marketing Lab</a>

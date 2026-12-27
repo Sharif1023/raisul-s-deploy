@@ -83,6 +83,8 @@ export const servicePageSchema = z.object({
   tools:z.array(short).max(24), process:cardList, approach:cardList,
   examples:z.array(example).max(serviceProjectLimit), faqs:cardList,
   consultationTitle:short, consultationBody:prose, consultationLabel:short,
+  consultationHref:editableLink.optional(),
+  whatsappLabel:z.string().trim().max(160).optional(),whatsappVisible:z.boolean().optional(),
   seo:z.object({
     title:short, description:z.string().trim().min(1).max(320),
     canonical:z.union([originUrl,z.literal('')]), shareImage:editableImage,index:z.boolean(),

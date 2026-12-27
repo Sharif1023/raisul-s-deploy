@@ -24,7 +24,7 @@ function AboutCardIcon({index}:{index:number}) {
 
 function ContactAction({page,editing}:{page:AboutPage;editing:boolean}) {
   if(!page.ctaHref)return null;
-  return <a href={page.ctaHref} className="rml-page-button rml-page-button-primary" data-editor-fields={editing?'ctaLabel ctaHref':undefined}>
+  return <a href={page.ctaHref} className="rml-page-button rml-page-button-primary" data-editor-area={editing?'about:contact':undefined} data-editor-fields={editing?'ctaLabel ctaHref':undefined}>
     {page.ctaLabel}<span className="rml-action-arrow"><PageArrow/></span>
   </a>;
 }

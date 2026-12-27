@@ -24,8 +24,9 @@ function closeServices(menu:HTMLDetailsElement|null,restoreFocus=false) {
   if (restoreFocus) menu.querySelector('summary')?.focus({preventScroll:true});
 }
 
-export function AnimatedMenuBar({caseStudiesLabel,serviceLabels,calculatorSettings=defaultWebsiteControls().calculators}:{
+export function AnimatedMenuBar({caseStudiesLabel,serviceLabels,mobileLabels={},calculatorSettings=defaultWebsiteControls().calculators}:{
   caseStudiesLabel:string;serviceLabels:Record<ServiceSlug,string>;calculatorSettings?:CalculatorControls;
+  mobileLabels?:Partial<Record<'home'|'services'|'about'|'blog'|'contact',string>>;
 }) {
   const path=usePathname()??'';
   const [hash,setHash]=useState('');
@@ -81,7 +82,11 @@ export function AnimatedMenuBar({caseStudiesLabel,serviceLabels,calculatorSettin
     };
   },[]);
 
-  const links=items.filter(item=>item.href!=='/marketing-calculator'||enabledCalculators(calculatorSettings).length>0);
+  const labelKeys=['home','services','about','blog',undefined,'contact'] as const;
+  const links=items.map((item,index)=>{
+    const key=labelKeys[index];
+    return key?{...item,label:mobileLabels[key]??item.label,ariaLabel:mobileLabels[key]===''?item.label:item.ariaLabel}:item;
+  }).filter(item=>item.href!=='/marketing-calculator'||enabledCalculators(calculatorSettings).length>0);
 
   if(caseStudiesLabel.trim()) links.splice(3,0,{
     label:caseStudiesLabel,

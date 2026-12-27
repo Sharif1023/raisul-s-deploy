@@ -38,7 +38,7 @@ export function ContactEditor({site,change,section}:{site:Site;change:(site:Site
     {(!section||section==='socials')&&<section className="rml-panel rml-stack">
       <h2>Social profiles</h2>
       <label>Section heading<input value={page.socialHeading} maxLength={120} onChange={(event)=>edit({socialHeading:event.target.value})}/></label>
-      <p className="rml-muted">Add your profile URLs. Leave a URL empty to hide that profile from the Contact page.</p>
+      <small>Leave a URL blank to hide its profile.</small>
       {socialKeys.map((key)=><label key={key}>{socialPlatforms[key]} URL
         <input type="url" value={page.socials[key]} maxLength={500} placeholder="https://…" onChange={(event)=>edit({socials:{...page.socials,[key]:event.target.value.trim()}})}/>
       </label>)}
@@ -49,7 +49,7 @@ export function ContactEditor({site,change,section}:{site:Site;change:(site:Site
       <HomeField site={site} change={change} fieldId="shared.whatsapp"/>
       <label>Floating card heading<input value={whatsapp.title} maxLength={120} onChange={(event)=>editWhatsApp({title:event.target.value})}/></label>
       <label>Contact card heading<input value={whatsapp.bookingTitle} maxLength={120} onChange={(event)=>editWhatsApp({bookingTitle:event.target.value})}/></label>
-      <p className="rml-muted">Profile image follows the Home Hero image automatically. Change the Hero image on Home and publish.</p>
+      <small>Uses the Home hero portrait.</small>
       <div className="rml-grid">
         <label>Availability label<input value={whatsapp.status} maxLength={90} onChange={(event)=>editWhatsApp({status:event.target.value})}/></label>
         <label>Reply time label<input value={whatsapp.response} maxLength={90} onChange={(event)=>editWhatsApp({response:event.target.value})}/></label>
@@ -69,7 +69,6 @@ export function ContactEditor({site,change,section}:{site:Site;change:(site:Site
       <label>Form separator text<input value={page.bookingPrompt} maxLength={120} onChange={(event)=>edit({bookingPrompt:event.target.value})}/></label>
       <div className="rml-stack">
         <h3>Consultation questions</h3>
-        <p className="rml-muted">Visitors enter their details first, then choose a time and review before submitting. Saved enquiries retain the question wording used when they were sent.</p>
         {page.questions.map((question,index)=><div key={question.id} className="rml-panel rml-stack">
           <label>Question {index+1}<input value={question.label} maxLength={180} onChange={(event)=>editQuestion(question.id,{label:event.target.value})}/></label>
           <div className="rml-grid">

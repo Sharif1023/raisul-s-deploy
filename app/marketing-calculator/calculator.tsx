@@ -2,7 +2,7 @@
 import { defaultWebsiteControls, type CalculatorControls } from '../../lib/website-controls';
 import { CurrencyPicker } from './currency-picker';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Calculator,
   Copy,
@@ -32,10 +32,12 @@ type Field = keyof typeof initial;
 
 
 
-export function MarketingCalculator({kind, settings=defaultWebsiteControls().calculators}:{kind:CalculatorKind;settings?:CalculatorControls}) {
+export function MarketingCalculator({kind, settings=defaultWebsiteControls().calculators, editing=false}:{kind:CalculatorKind;settings?:CalculatorControls;editing?:boolean}) {
   const isRoas = kind === 'roas';
+  const labels = settings[kind].labels;
 
   const [currency, setCurrency] = useState<string>(settings.defaultCurrency);
+  useEffect(() => setCurrency(settings.defaultCurrency), [settings.defaultCurrency]);
   const [values, setValues] = useState(initial);
   const [mode, setMode] = useState<'total' | 'breakdown'>('total');
   const [message, setMessage] = useState('');
@@ -93,42 +95,42 @@ export function MarketingCalculator({kind, settings=defaultWebsiteControls().cal
   const metrics = isRoas
     ? [
       {
-        label: 'ROAS Percentage',
+        label: labels.metricOne,
         value: roas ? number(roas.percentage) + '%' : '\u2014',
-        help: 'Revenue as a percentage of ad spend'
+        help: labels.metricOneHelp
       },
       {
-        label: 'Revenue After Ad Spend',
+        label: labels.metricTwo,
         value: roas ? money(roas.afterAds) : '\u2014',
-        help: 'Before other costs; not net profit'
+        help: labels.metricTwoHelp
       },
       {
-        label: 'Ad Spend Share',
+        label: labels.metricThree,
         value: roas?.spendShare != null
           ? number(roas.spendShare) + '%'
           : '\u2014',
-        help: 'Ad spend as a percentage of revenue'
+        help: labels.metricThreeHelp
       }
     ]
     : [
       {
-        label: 'Net Profit / Loss',
+        label: labels.metricOne,
         value: roi ? money(roi.profit) : '\u2014',
-        help: 'Revenue minus all entered costs'
+        help: labels.metricOneHelp
       },
       {
-        label: 'Total Investment',
+        label: labels.metricTwo,
         value: investment !== null
           ? money(investment)
           : '\u2014',
-        help: 'Combined investment cost'
+        help: labels.metricTwoHelp
       },
       {
-        label: 'Profit Margin',
+        label: labels.metricThree,
         value: roi?.margin != null
           ? number(roi.margin) + '%'
           : '\u2014',
-        help: 'Profit as a percentage of revenue'
+        help: labels.metricThreeHelp
       }
     ];
 
@@ -257,14 +259,14 @@ export function MarketingCalculator({kind, settings=defaultWebsiteControls().cal
   const maximum = Math.max(revenue ?? 0, base ?? 0, 1);
 
   return (
-    <div id="marketing-calculator-inputs" className="rml-calc-workspace">
+    <div id="marketing-calculator-inputs" className="rml-calc-workspace" data-editor-area={editing?'calculator:calculator':undefined}>
 
       <section className="rml-calc-card">
 
         <div className="rml-calc-card-head">
           <div>
-            <span className="rml-calc-step">01 / INPUTS</span>
-            <h2>Campaign Details</h2>
+            <span className="rml-calc-step">{labels.inputStep}</span>
+            <h2>{labels.inputHeading}</h2>
           </div>
 
           <CurrencyPicker value={currency} onChange={code=>{setCurrency(code);setMessage('');}}/>
@@ -275,14 +277,14 @@ export function MarketingCalculator({kind, settings=defaultWebsiteControls().cal
         <div className="rml-calc-fields">
           {field(
             'revenue',
-            'Total Revenue',
-            'Campaign revenue after discounts and refunds.'
+            labels.revenue,
+            labels.revenueHelp
           )}
 
           {isRoas ? field(
             'spend',
-            'Total Ad Spend',
-            'Total amount spent on advertising.'
+            labels.spend,
+            labels.spendHelp
           ) : (
             <>
               <div className="rml-calc-mode">
@@ -294,7 +296,7 @@ export function MarketingCalculator({kind, settings=defaultWebsiteControls().cal
                     setMessage('');
                   }}
                 >
-                  Total Investment
+                  {labels.totalMode}
                 </button>
 
                 <button
@@ -305,21 +307,21 @@ export function MarketingCalculator({kind, settings=defaultWebsiteControls().cal
                     setMessage('');
                   }}
                 >
-                  Cost Breakdown
+                  {labels.breakdownMode}
                 </button>
               </div>
 
               {mode === 'total'
                 ? field(
                   'investment',
-                  'Total Investment',
-                  'Include advertising, product, fees and other costs.'
+                  labels.investment,
+                  labels.investmentHelp
                 )
                 : (
                   <>
-                    {field('spend', 'Advertising Cost', 'Enter 0 if none.')}
-                    {field('product', 'Product & Fulfillment Cost', 'Product and delivery expenses.', true)}
-                    {field('other', 'Other Expenses', 'Agency fees, payment fees and other costs.', true)}
+                    {field('spend', labels.spend, labels.spendHelp)}
+                    {field('product', labels.product, labels.productHelp, true)}
+                    {field('other', labels.other, labels.otherHelp, true)}
                   </>
                 )}
             </>
@@ -332,7 +334,7 @@ export function MarketingCalculator({kind, settings=defaultWebsiteControls().cal
             className="rml-calc-button"
             onClick={example}
           >
-            <Calculator size={16}/> Try Example
+            <Calculator size={16}/> {labels.example}
           </button>
 
           <button
@@ -340,7 +342,7 @@ export function MarketingCalculator({kind, settings=defaultWebsiteControls().cal
             className="rml-calc-button"
             onClick={reset}
           >
-            <RotateCcw size={16}/> Reset
+            <RotateCcw size={16}/> {labels.reset}
           </button>
         </div>
 
@@ -354,20 +356,18 @@ export function MarketingCalculator({kind, settings=defaultWebsiteControls().cal
 
         <div className="rml-calc-card-head">
           <div>
-            <span className="rml-calc-step">02 / LIVE RESULTS</span>
-            <h2>Your Performance</h2>
+            <span className="rml-calc-step">{labels.resultStep}</span>
+            <h2>{labels.resultHeading}</h2>
           </div>
 
           <span className="rml-calc-live">
-            <i/> Live
+            <i/> {labels.live}
           </span>
         </div>
 
         <div className="rml-calc-primary">
           <span>
-            {isRoas
-              ? 'Return on Ad Spend'
-              : 'Return on Investment'}
+            {labels.result}
           </span>
 
           <output aria-live="polite" aria-atomic="true">
@@ -375,17 +375,15 @@ export function MarketingCalculator({kind, settings=defaultWebsiteControls().cal
           </output>
 
           <small>
-            {isRoas
-              ? 'Revenue generated per unit of ad spend'
-              : 'Net return as a percentage of investment'}
+            {labels.resultHelp}
           </small>
 
           <ArrowUpRight size={24} aria-hidden="true"/>
         </div>
 
         <div className="rml-calc-metrics">
-          {metrics.map(item => (
-            <div className="rml-calc-metric" key={item.label}>
+          {metrics.map((item,index) => (
+            <div className="rml-calc-metric" key={index}>
               <span>{item.label}</span>
               <strong>{item.value}</strong>
               <small>{item.help}</small>
@@ -396,10 +394,10 @@ export function MarketingCalculator({kind, settings=defaultWebsiteControls().cal
         {valid && revenue !== null && base !== null && (
           <div className="rml-calc-bars">
             {[
-              { label: 'Revenue', value: revenue },
-              { label: isRoas ? 'Ad Spend' : 'Investment', value: base }
+              { label: labels.revenueBar, value: revenue },
+              { label: labels.costBar, value: base }
             ].map((item, index) => (
-              <div className="rml-calc-bar" key={item.label}>
+              <div className="rml-calc-bar" key={index}>
                 <div>
                   <span>{item.label}</span>
                   <strong>{money(item.value)}</strong>
@@ -426,7 +424,7 @@ export function MarketingCalculator({kind, settings=defaultWebsiteControls().cal
           <span>{status}</span>
         </div>
 
-        <div className="rml-calc-copy-actions">
+        <div className="rml-calc-copy-actions" data-editor-area={editing?'calculator:shared':undefined}>
         {settings.copyEnabled&&<button
           type="button"
           className="rml-calc-button rml-calc-copy"

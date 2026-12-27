@@ -1,110 +1,34 @@
-
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { SiteView } from '../../site-view';
-import { ServiceWorkCarousel } from '../../service-work-carousel';
-import { publicSite } from '../../../lib/server-api';
-import { defaultServicePages } from '../../../lib/service-content';
-import type { ServiceSlug } from '../../../lib/service-model';
-import imported from '../../../lib/previous-work-data.json';
-import '../../service.css';
-import './previous-work.css';
+import { publicSite, siteOrigin } from '../../../lib/server-api';
+import { isPreviousWorkCategory, previousWorkPath } from '../../../lib/previous-work';
+import { PreviousWorkView } from '../previous-work-view';
 
 export const dynamic = 'force-dynamic';
+type Props={params:Promise<{category:string}>};
 
-const categories = {
-    'facebook-ads': {
-        service: 'facebook-ads-2',
-        title: 'Facebook Ads Works'
-    },
-    'google-ads': {
-        service: 'google-ads',
-        title: 'Google Ads Works'
-    },
-    'web-analytics': {
-        service: 'web-analytics',
-        title: 'Web Analytics Works'
-    }
-} as const;
-
-type Props = {
-    params: Promise<{ category: string }>;
-};
-
-function categoryFor(value: string) {
-    if (!Object.prototype.hasOwnProperty.call(categories, value)) {
-        notFound();
-    }
-    return categories[value as keyof typeof categories];
+async function pageData({params}:Props) {
+  const {category}=await params;
+  if(!isPreviousWorkCategory(category))notFound();
+  const site=await publicSite();
+  if(!site.previousWork.categories[category].enabled)notFound();
+  return {site,category,page:site.previousWork.categories[category]};
 }
 
-export async function generateMetadata({
-    params
-}: Props): Promise<Metadata> {
-
-    const { category } = await params;
-    const selected = categoryFor(category);
-
-    return {
-        title: selected.title + " | Raisul's Marketing Lab",
-        description: 'Explore previous projects and campaign work samples.'
-    };
+export async function generateMetadata(props:Props):Promise<Metadata> {
+  const {site,category,page}=await pageData(props);
+  const {title,description,canonical:customCanonical,shareImage}=page.seo;
+  const canonical=customCanonical||new URL(previousWorkPath(category),siteOrigin()).href;
+  const index=site.seo.index&&page.seo.index;
+  const image=shareImage||site.seo.shareImage;
+  return {
+    metadataBase:new URL(siteOrigin()),title,description,alternates:{canonical},robots:{index,follow:index},
+    openGraph:{type:'website',url:canonical,title,description,images:image?[image]:[]},
+    twitter:{card:image?'summary_large_image':'summary',title,description,images:image?[image]:[]},
+  };
 }
 
-export default async function PreviousWorkPage({
-    params
-}: Props) {
-
-    const { category } = await params;
-    const selected = categoryFor(category);
-
-    const site = await publicSite();
-    const slug: ServiceSlug = selected.service;
-
-    const saved = site.servicePages[slug].examples;
-
-    const projects = [
-        ...(saved.length
-            ? saved
-            : defaultServicePages[slug].examples)
-    ];
-
-    for (const item of imported[slug]) {
-
-        const exists = projects.some(project =>
-            project.title.trim().toLowerCase() ===
-                item.title.trim().toLowerCase() ||
-            (project.href && project.href === item.href)
-        );
-
-        if (!exists) projects.push(item);
-    }
-
-    return (
-        <SiteView
-            site={site}
-            previousWorkPage
-            routeVariant={'previous-work/' + category}
-        >
-            <main
-                id="previous-work-main"
-                className="rml-previous-work-page"
-            >
-                <div className="rml-page-container">
-
-                    <h1 className="rml-previous-work-title">
-                        {selected.title}
-                    </h1>
-
-                    <ServiceWorkCarousel
-                        label={selected.title}
-                        projects={projects}
-                        fallbackImage="/assets/previous-work/unavailable.svg"
-                        autoplay={true}
-                    />
-
-                </div>
-            </main>
-        </SiteView>
-    );
+export default async function PreviousWorkPage(props:Props) {
+  const {site,category}=await pageData(props);
+  return <PreviousWorkView site={site} category={category}/>;
 }

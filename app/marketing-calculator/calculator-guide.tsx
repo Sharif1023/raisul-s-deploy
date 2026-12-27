@@ -1,7 +1,7 @@
 import type { CalculatorKind } from '../../lib/marketing-calculator';
 import type { CalculatorPageControls } from '../../lib/website-controls';
 
-export function CalculatorGuide({ kind, settings }: { kind: CalculatorKind; settings: CalculatorPageControls }) {
+export function CalculatorGuide({ kind, settings, editing=false }: { kind: CalculatorKind; settings: CalculatorPageControls; editing?:boolean }) {
   const data = settings.guide;
   const faqId = kind + '-faqs';
 
@@ -21,12 +21,13 @@ export function CalculatorGuide({ kind, settings }: { kind: CalculatorKind; sett
             id={faqId}
             name={'calculator-guide-' + kind}
             className="rml-calc-accordion-item"
+            data-editor-area={editing?'calculator:faqs':undefined}
           >
             <summary>
               <span className="rml-calc-accordion-dot"/>
 
               <span className="rml-calc-accordion-title">
-                FAQs
+                {settings.faqHeading}
               </span>
 
               <span
@@ -38,9 +39,9 @@ export function CalculatorGuide({ kind, settings }: { kind: CalculatorKind; sett
             <div className="rml-calc-answer">
 
               <div className="rml-calc-faq-list">
-                {data.faqs.map(item => (
+                {data.faqs.filter(item=>item.enabled!==false).map((item,index) => (
                   <details
-                    key={item.question}
+                    key={index}
                     className="rml-calc-faq"
                   >
                     <summary>
@@ -62,7 +63,7 @@ export function CalculatorGuide({ kind, settings }: { kind: CalculatorKind; sett
         );
 
   return (
-    <div className="rml-calc-guide rml-calc-guide-accordion">
+    <div className="rml-calc-guide rml-calc-guide-accordion" data-editor-area={editing?'calculator:guide':undefined}>
 
       <section
         className="rml-calc-toc"
@@ -74,7 +75,7 @@ export function CalculatorGuide({ kind, settings }: { kind: CalculatorKind; sett
 
         <div className="rml-calc-accordion-list">
 
-          {items.map(section => section===null ? faq : (
+          {items.map(section => section===null ? (data.faqs.some(item=>item.enabled!==false)?faq:null) : section.enabled===false ? null : (
             <details
               key={section.id}
               id={section.id}
@@ -102,22 +103,22 @@ export function CalculatorGuide({ kind, settings }: { kind: CalculatorKind; sett
 
                 {section.formula && (
                   <div className="rml-calc-guide-formula">
-                    <small>CALCULATION FORMULA</small>
+                    <small>{settings.formulaLabel}</small>
                     <strong>{section.formula}</strong>
                   </div>
                 )}
 
                 {section.example && (
                   <div className="rml-calc-guide-example">
-                    <small>EXAMPLE</small>
+                    <small>{settings.exampleLabel}</small>
                     <strong>{section.example}</strong>
                   </div>
                 )}
 
-                {section.points && (
+                {!!section.points?.length && (
                   <ul className="rml-calc-guide-points">
-                    {section.points.map(point => (
-                      <li key={point}>{point}</li>
+                    {section.points.map((point,index) => (
+                      <li key={index}>{point}</li>
                     ))}
                   </ul>
                 )}
@@ -127,7 +128,7 @@ export function CalculatorGuide({ kind, settings }: { kind: CalculatorKind; sett
                     className="rml-calc-text-link"
                     href="#marketing-calculator-inputs"
                   >
-                    Try the {kind.toUpperCase()} Calculator
+                    {settings.guideTryLabel}
                     <span aria-hidden="true">&#8593;</span>
                   </a>
                 )}

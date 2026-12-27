@@ -2,18 +2,11 @@ import type { CSSProperties } from 'react';
 import NextImage from 'next/image';
 import {  fields, type Site } from '../lib/site';
 import { serviceOfferingDefaults,activeServiceSectionIds,type ServiceSlug } from '../lib/service-model';
-import { orderedPageSections } from '../lib/page-sections';
 import { PageSections } from './page-sections';
 import { ServiceWorkCarousel } from './service-work-carousel';
 import { safeJson, SiteView } from './site-view';
 import { PageArrow, PageBackdrop } from './detail-page';
 
-const contact = '/contact';
-const titleLeads:Record<ServiceSlug,string>={
-  'facebook-ads-2':'Facebook & Instagram Ads',
-  'google-ads':'Google Ads',
-  'web-analytics':'Web analytics',
-};
 function HeroImage({path,alt}:{path:string;alt:string}) {
   const bundled=path.match(/^\/assets\/service\/(?:meta|google|analytics)(?:-case)?-(650|960)\.webp$/);
   const width=bundled?Number(bundled[1]):960;
@@ -30,7 +23,6 @@ function Heading({id,children,edit}:{id:string;children:React.ReactNode;edit?:st
 export function ServiceView({site,slug,base,preview=false,editing=false}:{site:Site;slug:ServiceSlug;base:string;preview?:boolean;editing?:boolean}) {
   const page=site.servicePages[slug];
   const offeringDefaults=serviceOfferingDefaults[slug];
-  const ordered=orderedPageSections(activeServiceSectionIds,page.sectionOrder);
   const url=page.seo.canonical || new URL('/'+slug,base).href;
   const schema=preview||editing?[]:[
     {
@@ -50,8 +42,8 @@ export function ServiceView({site,slug,base,preview=false,editing=false}:{site:S
   const whatsapp=site.fields['shared.whatsapp']??fields['shared.whatsapp'].value;
   const area=(section:string)=>editing?'service:'+section:undefined;
   const field=(keys:string)=>editing?keys:undefined;
-  const lead=titleLeads[slug];
-  const hasLead=page.title.toLowerCase().startsWith(lead.toLowerCase())&&page.title.length>lead.length;
+  const consultationHref=page.consultationHref??'/contact';
+  const whatsappLabel=page.whatsappLabel??'Chat on WhatsApp';
   return <SiteView site={site} service={slug} preview={preview} editing={editing}>
     <main id="service-main" className="rml-service" tabIndex={-1} data-service-page={slug} data-service-mode={site.appearance.mode}
       data-start-without-hero={true} data-page-animate={editing?undefined:''}>
@@ -217,7 +209,7 @@ export function ServiceView({site,slug,base,preview=false,editing=false}:{site:S
       {page.examples.length>0&&<section data-page-section="examples" className="srv-section srv-tinted" aria-labelledby="srv-work" data-editor-area={area('examples')}>
         <div className="rml-page-container"><Heading id="srv-work" edit={field('headings.examples')}>{page.headings.examples}</Heading>
           <ServiceWorkCarousel label={page.headings.examples} projects={page.examples} fallbackImage={offeringDefaults.image}
-            editing={editing} autoplay={!editing&&!preview}/>
+            editing={editing} autoplay={!editing&&!preview&&site.websiteControls.carouselAuto} autoplaySeconds={site.websiteControls.carouselSeconds}/>
         </div>
       </section>}
       {page.faqs.length>0&&<section data-page-section="faqs" className="srv-section" aria-labelledby="srv-faq" data-editor-area={area('faqs')}>
@@ -237,9 +229,9 @@ export function ServiceView({site,slug,base,preview=false,editing=false}:{site:S
             <div><Heading id="srv-contact" edit={field('consultationTitle')}>{page.consultationTitle}</Heading><p data-editor-fields={field('consultationBody')}>{page.consultationBody}</p></div>
             {/* RML Compact Service Actions */}
         <div className="srv-contact-links">
-            <a href={contact} className="rml-page-button rml-page-button-primary" data-editor-fields={field('consultationLabel')}>{page.consultationLabel}<span className="rml-action-arrow"><PageArrow/></span></a>
+            {consultationHref&&<a href={consultationHref} className="rml-page-button rml-page-button-primary" data-editor-fields={field('consultationLabel consultationHref')}>{page.consultationLabel}<span className="rml-action-arrow"><PageArrow/></span></a>}
 
-              {whatsapp&&<a className="rml-page-button rml-page-button-soft" href={whatsapp} target="_blank" rel="noreferrer">Chat on WhatsApp<span className="rml-action-arrow"><PageArrow/></span></a>}
+              {whatsapp&&whatsappLabel&&page.whatsappVisible!==false&&<a className="rml-page-button rml-page-button-soft" href={whatsapp} target="_blank" rel="noreferrer" data-editor-fields={field('whatsappLabel whatsappVisible')}>{whatsappLabel}<span className="rml-action-arrow"><PageArrow/></span></a>}
             </div>
           </div>
         </div>

@@ -12,7 +12,6 @@ export function PageSectionEditor<Id extends string>({ids,labels,value,onChange}
   }
   return <section className="rml-panel rml-stack">
     <h2>Section order and visibility</h2>
-    <p className="rml-muted">Choose which sections appear and move them into your preferred order. Hidden sections keep their content.</p>
     <ol className="rml-stack">{items.map((item,index)=><li key={item.id} className="rml-head">
       <label className="rml-inline"><input type="checkbox" checked={item.enabled}
         onChange={(event)=>onChange(items.map((entry)=>entry.id===item.id?{...entry,enabled:event.target.checked}:entry))}/>{labels[item.id]}</label>

@@ -2,12 +2,13 @@ import { AnimatedTestimonials } from '../components/ui/animated-testimonials';
 import type { ServicePage } from '../lib/service-model';
 import './service-work-carousel.css';
 
-export function ServiceWorkCarousel({projects,label,fallbackImage,editing=false,autoplay=false}:{
+export function ServiceWorkCarousel({projects,label,fallbackImage,editing=false,autoplay=false,autoplaySeconds=2}:{
   projects:ServicePage['examples'];
   label:string;
   fallbackImage:string;
   editing?:boolean;
   autoplay?:boolean;
+  autoplaySeconds?:number;
 }) {
   const testimonials=projects.map((item,index)=>{
     const src=item.image||fallbackImage;
@@ -19,5 +20,5 @@ export function ServiceWorkCarousel({projects,label,fallbackImage,editing=false,
       fieldPath:editing?'examples.'+index:undefined,
     };
   });
-  return <AnimatedTestimonials testimonials={testimonials} label={label} autoplay={autoplay}/>;
+  return <AnimatedTestimonials testimonials={testimonials} label={label} autoplay={autoplay} autoplaySeconds={autoplaySeconds}/>;
 }

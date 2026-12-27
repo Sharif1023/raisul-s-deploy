@@ -101,10 +101,3 @@ html:has(.rml-gallery-dialog[open]) { overflow:hidden; }
 }
 
 
-/* BEGIN RML Slow Reviews */
-
-#reviews {
-    --rml-managed-review-seconds: 6s;
-}
-
-/* END RML Slow Reviews */

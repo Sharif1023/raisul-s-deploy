@@ -59,7 +59,7 @@ test('Case Studies has page fields, visual controls and scoped SEO access',()=>{
     return renderToStaticMarkup(createElement(ContentWorkspace,{site:initialSite,change,user,disabled:false,
       selection:contentSelection(user,'case-studies','fields'),onSelect:()=>{}}));
   };
-  assert.match(workspace(['content']),/<option value="case-studies" selected="">Case Studies<\/option>/);
+  assert.match(workspace(['content']),/<button[^>]*aria-current="page"[^>]*>Case Studies<\/button>/);
   assert.match(workspace(['content']),/Section order and visibility/);
   assert.doesNotMatch(workspace(['content']),/Meta description/);
   assert.match(workspace(['seo']),/Case Studies page SEO/);
@@ -87,8 +87,9 @@ test('Home field list and visual inspector omit retired controls and keep the li
   }));
   for(const markup of [fieldsEditor,visualEditor]) {
     assert.match(markup,/id="n3\.1\.3\.1\.2\.0\.src"/);
-    assert.match(markup,/id="home\.hero\.video"/);
-    assert.match(markup,/id="home\.hero\.videoLabel"/);
+    assert.match(markup,/id="home\.hero\.caseStudyLabel"/);
+    assert.match(markup,/id="home\.hero\.caseStudyHref"/);
+    assert.doesNotMatch(markup,/id="home\.hero\.video(?:Label)?"/);
     assert.doesNotMatch(markup,/Saved legacy note|Saved legacy hero eyebrow|Business-focused growth|Decisions backed by data/);
   }
   assert.equal(visibleContentField('n2.0.1.1.href'),false);
@@ -118,7 +119,7 @@ test('Blog and Contact content editors show the live controls without the retire
 
 test('Footer editor keeps content and the shared logo available after removing theme controls',()=>{
   const markup=renderToStaticMarkup(createElement(FooterEditor,{site:initialSite,change:()=>{}}));
-  const expected=['shared.logo',...Object.keys(fields).filter((key)=>fields[key].group==='footer'&&!key.startsWith('n4.0.1.1.')&&key!=='n4.0.0.3.1.href')];
+  const expected=['shared.logo',...Object.keys(fields).filter((key)=>fields[key].group==='footer'&&visibleContentField(key))];
   assert.ok(expected.length>1);
   for(const fieldId of expected)assert.ok(markup.includes('id="'+fieldId+'"'),fieldId);
   const home=renderToStaticMarkup(createElement(WebsiteEditor,{site:initialSite,change:()=>{},initialTab:'footer'}));

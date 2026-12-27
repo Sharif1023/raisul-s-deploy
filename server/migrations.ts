@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { initialSite } from '../lib/site';
 import { pool, tidb } from './db';
+import { migratePreviousWorkContent } from './previous-work-migration';
 
 export type Migration = { version: number; name: string; sql: string };
 export type MigrationOptions = { migrations?: readonly Migration[]; lockTimeoutSeconds?: number };
@@ -163,6 +164,10 @@ export async function applyMigrations(connection: MigrationConnection, migration
         for (const statement of migration.statements) {
           currentStatement = statement;
           await connection.query(statement);
+        }
+        if (migration.version===16&&migration.name==='previous_work_content') {
+          currentStatement='Previous Work content backfill (transactional)';
+          await migratePreviousWorkContent(connection,tidb);
         }
         await connection.execute('UPDATE schema_migrations SET applied_at=UTC_TIMESTAMP() WHERE version=?', [migration.version]);
       } catch (error) {

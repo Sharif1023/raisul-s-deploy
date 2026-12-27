@@ -2,73 +2,33 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { MousePointerClick, X } from 'lucide-react';
-import type { ServicePage, ServiceSlug } from '../lib/service-model';
+import { previousWorkCategories, type PreviousWork, type PreviousWorkCategory } from '../lib/previous-work';
 import { ServiceWorkCarousel } from './service-work-carousel';
 import './home-previous-work.css';
 
-import imported from '../lib/previous-work-data.json';
-const importedProjects: Partial<Record<ServiceSlug, ServicePage['examples']>> = imported;
-
-const categories = [
-    {
-        slug: 'facebook-ads-2',
-        title: 'Facebook ads works',
-        logo: '/assets/images/meta-ads-ecommerce.png',
-        fallback: '/assets/service/meta-case-960.webp',
-        meta: true
-    },
-    {
-        slug: 'google-ads',
-        title: 'Google ads works',
-        logo: '/assets/service-logos/google-ads.png',
-        fallback: '/assets/service/google-case-960.webp',
-        meta: false
-    },
-    {
-        slug: 'web-analytics',
-        title: 'Web Analytics works',
-        logo: '/assets/service-logos/web-analytics.png',
-        fallback: '/assets/service/analytics-case-960.webp',
-        meta: false
-    }
-] as const;
-
 export function HomePreviousWork({
-    projects,
+    settings,
     editing = false,
-    autoplay = false
+    autoplay = false,
+    autoplaySeconds = 2
 }: {
-    projects: Record<ServiceSlug, ServicePage['examples']>;
+    settings: PreviousWork;
     editing?: boolean;
     autoplay?: boolean;
+    autoplaySeconds?: number;
 }) {
 
     const [selected, setSelected] =
-        useState<ServiceSlug | null>(null);
+        useState<PreviousWorkCategory | null>(null);
 
     const dialog = useRef<HTMLDialogElement>(null);
     const trigger = useRef<HTMLButtonElement | null>(null);
 
-    const active = categories.find(
-        item => item.slug === selected
-    );
-
-    const work = active
-        ? [...projects[active.slug]]
-        : [];
-
-    if (active) {
-        for (const item of importedProjects[active.slug] || []) {
-
-            const exists = work.some(project =>
-                project.title.trim().toLowerCase() ===
-                    item.title.trim().toLowerCase() ||
-                (project.href && project.href === item.href)
-            );
-
-            if (!exists) work.push(item);
-        }
-    }
+    const categories = previousWorkCategories
+        .filter(category => settings.categories[category].enabled && settings.categories[category].homeVisible)
+        .map(category => ({...settings.categories[category], slug:category, meta:category==='facebook-ads'}));
+    const active = categories.find(item => item.slug === selected);
+    const work = active?.projects.filter(project => project.visible) || [];
 
     useEffect(() => {
         if (selected && dialog.current && !dialog.current.open) {
@@ -85,8 +45,8 @@ export function HomePreviousWork({
         >
             <div className="rml-page-container">
 
-                <h2 id="rml-prev-title">
-                    Explore My Previous Work
+                <h2 id="rml-prev-title" data-editor-fields={editing?'heading':undefined}>
+                    {settings.heading}
                 </h2>
 
                 <div className="rml-prev-grid">
@@ -96,6 +56,7 @@ export function HomePreviousWork({
                             key={item.slug}
                             type="button"
                             className="rml-prev-choice"
+                            data-editor-fields={editing?'previous-work.'+item.slug:undefined}
                             aria-haspopup="dialog"
                             aria-controls="rml-prev-dialog"
                             onClick={event => {
@@ -117,11 +78,11 @@ export function HomePreviousWork({
                             </span>
 
                             <span className="rml-prev-label">
-                                {item.title}
+                                {item.homeTitle}
                             </span>
 
                             <span className="rml-prev-click">
-                                CLICK <MousePointerClick size={15}/>
+                                {settings.actionLabel} <MousePointerClick size={15}/>
                             </span>
 
                         </button>
@@ -133,6 +94,7 @@ export function HomePreviousWork({
                     id="rml-prev-dialog"
                     ref={dialog}
                     className="rml-prev-dialog"
+                    data-editor-fields={editing&&active?'previous-work.'+active.slug:undefined}
                     aria-labelledby="rml-prev-dialog-title"
                     onClose={() => {
                         setSelected(null);
@@ -151,7 +113,7 @@ export function HomePreviousWork({
                         <header className="rml-prev-dialog-header">
 
                             <h2 id="rml-prev-dialog-title">
-                                {active?.title || 'Previous Work'}
+                                {active?.homeTitle || settings.heading}
                             </h2>
 
                             <button
@@ -169,13 +131,14 @@ export function HomePreviousWork({
                             work.length > 0
                                 ? <ServiceWorkCarousel
                                     key={active.slug}
-                                    label={active.title}
+                                    label={active.homeTitle}
                                     projects={work}
-                                    fallbackImage={active.fallback}
+                                    fallbackImage={active.fallbackImage}
                                     autoplay={autoplay}
+                                    autoplaySeconds={autoplaySeconds}
                                 />
                                 : <p className="rml-prev-empty">
-                                    No work samples available.
+                                    {settings.emptyMessage}
                                 </p>
                         )}
 

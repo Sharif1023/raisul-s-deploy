@@ -1,5 +1,7 @@
 import { CalculatorPageView } from '../marketing-calculator/calculator-page-view';
 import { isCalculatorKind } from '../../lib/marketing-calculator';
+import { isPreviousWorkCategory } from '../../lib/previous-work';
+import { PreviousWorkView } from '../previous-work/previous-work-view';
 import '../service.css';
 import '../contact/contact.css';
 import '../hero-heading.css';
@@ -28,6 +30,7 @@ export default async function Preview({searchParams}:{searchParams:Promise<{serv
   if (!site) return <p className="p-10" data-rml-reveal-item="">Preview unavailable. Check that the site API is running.</p>;
   const {service,page,kind,post:slug,month,category}=await searchParams;
   if(page==='calculator'){if(!kind||!isCalculatorKind(kind))notFound();return <CalculatorPageView site={site} kind={kind} preview/>;}
+  if(page==='previous-work'){if(!category||!isPreviousWorkCategory(category))notFound();return <PreviousWorkView site={site} category={category} preview/>;}
   if(page==='blog') {
     const post=slug?site.blog.posts.find((item)=>item.slug===slug):undefined;
     if(slug&&!post)notFound();

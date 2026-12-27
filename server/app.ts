@@ -1,3 +1,4 @@
+import { previousWorkContent, previousWorkSeo, previousWorkCategories, previousWorkPath } from '../lib/previous-work';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import cookieParser from 'cookie-parser';
@@ -88,9 +89,9 @@ function assertContentAccess(site: Site, stored: State['draft'], user: User) {
   const caseStudiesContent = ({seo:_seo,...content}:Site['caseStudiesPage']) => content;
   const settingsByPermission = (value: Site) => ({
     content: [value.fields, value.layout, value.blocks, value.reviews, value.contactPage, aboutContent(value.aboutPage),
-      caseStudiesContent(value.caseStudiesPage), serviceValues(value, false), blogContent(value.blog)],
+      caseStudiesContent(value.caseStudiesPage), previousWorkContent(value.previousWork), serviceValues(value, false), blogContent(value.blog)],
     appearance: value.appearance,
-    seo: [value.seo, value.consultation, value.aboutPage.seo, value.caseStudiesPage.seo, serviceValues(value, true), blogSeo(value.blog)],
+    seo: [value.seo, value.consultation, value.aboutPage.seo, value.caseStudiesPage.seo, previousWorkSeo(value.previousWork), serviceValues(value, true), blogSeo(value.blog)],
     tracking: value.tracking,
   });
   const before = settingsByPermission(current);
@@ -119,7 +120,9 @@ function enquiryFilters({status,q,from,to}:z.infer<typeof enquiryFilterSchema>) 
   return { where:where.length?'WHERE '+where.join(' AND '):'',params };
 }
 function publicPageKeys(site:Site) {
-  return ['home','about',...serviceSlugs,caseStudiesKey,'contact','blog',...calculatorKinds.map(kind=>calculatorPath(kind).slice(1)),...publishedBlogPosts(site.blog).map((post)=>'blog/'+post.slug)];
+  return ['home','about',...serviceSlugs,caseStudiesKey,'contact','blog',
+    ...previousWorkCategories.filter(category=>site.previousWork.categories[category].enabled).map(category=>previousWorkPath(category).slice(1)),
+    ...calculatorKinds.map(kind=>calculatorPath(kind).slice(1)),...publishedBlogPosts(site.blog).map((post)=>'blog/'+post.slug)];
 }
 
 export function csvCell(value: unknown) {

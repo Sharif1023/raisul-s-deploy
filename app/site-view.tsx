@@ -10,7 +10,7 @@ import design from '../generated/design.json';
 import { caseStudiesHomeDestination, caseStudiesKey, caseStudiesPath } from '../lib/case-studies';
 import { publicEmailComposeHref, enquirySubmitField, enquirySubmitLabel, fields, fonts, palettesFor, safeLink, type Site } from '../lib/site';
 import { enquiryEndpoint } from '../lib/enquiry-form';
-import { homeHeroCaseStudiesLinkField, homeHeroEyebrowField, visibleContentField } from '../lib/site-content-fields';
+import { homeHeroCaseStudiesLinkField, homeHeroEyebrowField, homeCaseStudyLabelField, homeCaseStudyHrefField, mobileNavigationFields, visibleContentField } from '../lib/site-content-fields';
 
 import { PublicRuntime } from './tracking';
 import { isServiceSlug, serviceSlugs, type ServiceSlug } from '../lib/service-model';
@@ -77,13 +77,10 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
     )) return null;
 
     return <HomePreviousWork key={key}
-      projects={{
-        'facebook-ads-2': site.servicePages['facebook-ads-2'].examples,
-        'google-ads': site.servicePages['google-ads'].examples,
-        'web-analytics': site.servicePages['web-analytics'].examples,
-      }}
+      settings={site.previousWork}
       editing={!!editing}
-      autoplay={!editing && !preview}
+      autoplay={!editing && !preview && site.websiteControls.carouselAuto}
+      autoplaySeconds={site.websiteControls.carouselSeconds}
     />;
   }
 
@@ -149,6 +146,7 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
     props.srcSet='/assets/optimized/portrait-320.webp 320w, /assets/optimized/portrait-480.webp 480w, /assets/optimized/portrait-640.webp 640w, /assets/optimized/portrait-960.webp 960w';
     props.sizes=node.fields.src==='n3.1.3.1.2.0.src'?'(max-width: 767px) min(355px, 90vw), (max-width: 1100px) 47vw, 510px':'(max-width: 767px) 45vw, 440px';
   }
+  if (node.tag==='img'&&!props.src) return null;
   if (node.tag==='img' && typeof props.src==='string') {
     const source=props.src;
     if(source==='/assets/images/logo.png')props.src='/assets/optimized/logo-394.webp';
@@ -255,7 +253,7 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
     props.target='_blank';
     props.rel='noopener noreferrer';
   }
-  if ('data-cap-carousel' in node.attrs) {props['data-rml-autoplay']=site.websiteControls.carouselAuto?'on':'off';props['data-rml-autoplay-ms']=2000;}
+  if ('data-cap-carousel' in node.attrs) {props['data-rml-autoplay']=site.websiteControls.carouselAuto?'on':'off';props['data-rml-autoplay-ms']=site.websiteControls.carouselSeconds*1000;}
   if (node.section && !site.layout.find((item) => item.id === node.section)?.enabled) props.style = { display:'none' };
   if (editing) {
     const area=node.section || (node.tag==='header'||node.tag==='footer'?node.tag:undefined) ||
@@ -271,12 +269,16 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
   }
   // RML hero case study CTA
   if (node.fields.href === homeHeroCaseStudiesLinkField) {
+    const label=site.fields[homeCaseStudyLabelField]??fields[homeCaseStudyLabelField].value;
+    const href=site.fields[homeCaseStudyHrefField]??fields[homeCaseStudyHrefField].value;
+    if(!label||!href)return null;
     return <a
       key={key}
-      href={caseStudiesPath}
+      href={href}
       className={String(props.className || '')}
       data-case-studies-link=""
-    >View case study</a>;
+      data-editor-fields={editing?homeCaseStudyLabelField+' '+homeCaseStudyHrefField:undefined}
+    >{label}</a>;
   }
   const heroFieldIds=['n3.1.3.0.1.t0','n3.1.3.0.1.0.t0','n3.1.3.0.1.1.t0'] as const;
   if (node.tag==='h1'&&node.children.some((child)=>Array.isArray(child)&&child[1]===heroFieldIds[0])) {
@@ -349,6 +351,8 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
         <div
           key="hero-ai-links"
           className="rml-home-hero-ai"
+          data-editor-area={editing?'controls:home':undefined}
+          data-editor-fields={editing?'homeAiVisible homeAiTitle':undefined}
         >
           <AboutAiLinks heroTitle={site.websiteControls.homeAiTitle} hero
             page={site.aboutPage}
@@ -484,6 +488,8 @@ function renderNode(node: Node, site: Site, key: string, options:RenderOptions):
         key="home-growth-cta"
         id="home-growth-cta"
         aria-labelledby="home-growth-title"
+        data-editor-area={editing?'controls:home':undefined}
+        data-editor-fields={editing?'homeGrowthTitle homeGrowthBody homeGrowthLabel homeGrowthHref':undefined}
       >
         <div className="rml-home-growth-card">
 
@@ -577,6 +583,10 @@ export function SiteView({site, preview=false, service, contactPage, aboutPage, 
         )}
 
         {!editing&&!preview&&<AnimatedMenuBar calculatorSettings={site.websiteControls.calculators} caseStudiesLabel={site.caseStudiesPage.mobileNavLabel}
+      mobileLabels={{home:site.fields[mobileNavigationFields.home]??fields[mobileNavigationFields.home].value,
+        services:site.fields[mobileNavigationFields.services]??fields[mobileNavigationFields.services].value,
+        about:site.fields[mobileNavigationFields.about]??fields[mobileNavigationFields.about].value,
+        contact:site.fields[mobileNavigationFields.contact]??fields[mobileNavigationFields.contact].value,blog:site.blog.navLabel}}
       serviceLabels={Object.fromEntries(serviceSlugs.map(slug=>[slug,site.servicePages[slug].label])) as Record<ServiceSlug,string>}/>}
     </div>
     {!editing&&<PublicPageRuntime detail={!!detailPage} routeKey={[service,contactPage,aboutPage,blogPage,blogSlug,caseStudiesPage,calculatorPage,previousWorkPage,routeVariant].join(':')}/>}

@@ -8,7 +8,10 @@ import { ContactView } from '../../contact/contact-view';
 import { AboutView } from '../../about/about-view';
 import { BlogView } from '../../blog/blog-view';
 import { CaseStudiesView } from '../../case-studies/case-studies-view';
-import type { ContentPage } from '../content-selection';
+import { CalculatorPageView } from '../../marketing-calculator/calculator-page-view';
+import { PreviousWorkView } from '../../previous-work/previous-work-view';
+import { isServiceSlug } from '../../../lib/service-model';
+import { calculatorKindForPage, workCategoryForPage, pages, type ContentPage } from '../content-selection';
 import './visual-canvas.css';
 
 export type CanvasSelection = { area: string; keys: string[] };
@@ -27,7 +30,8 @@ export function VisualCanvas({initialSite,base}:{initialSite:Site;base:string}) 
   const previous=useRef({page:state.page,jump:state.jump});
   useEffect(()=>{
     function receive(event: MessageEvent<CanvasState>) {
-      if (event.origin===location.origin && event.source===window.parent && event.data?.type==='rml:render') setState(event.data);
+      if (event.origin===location.origin && event.source===window.parent && event.data?.type==='rml:render'&&
+        pages.includes(event.data.page)&&event.data.site&&event.data.selection) setState(event.data);
     }
     function select(event: MouseEvent) {
       const target=event.target;
@@ -70,7 +74,7 @@ export function VisualCanvas({initialSite,base}:{initialSite:Site;base:string}) 
     document.querySelectorAll('[data-editor-current]').forEach((element)=>element.removeAttribute('data-editor-current'));
     const area=[...document.querySelectorAll('[data-editor-area]')].find((element)=>element.getAttribute('data-editor-area')===state.selection.area);
     const matches=state.selection.keys.length
-      ? [...document.querySelectorAll('[data-editor-fields]')].filter((element)=>
+      ? [...(area??document).querySelectorAll('[data-editor-fields]')].filter((element)=>
         element.getAttribute('data-editor-fields')?.split(' ').some((key)=>state.selection.keys.includes(key)))
       : [];
     for (const element of matches.length?matches:area?[area]:[]) element.setAttribute('data-editor-current','');
@@ -78,9 +82,13 @@ export function VisualCanvas({initialSite,base}:{initialSite:Site;base:string}) 
     else if (previous.current.jump!==state.jump) area?.scrollIntoView({block:'start'});
     previous.current={page:state.page,jump:state.jump};
   },[state]);
+  const kind=calculatorKindForPage(state.page);
+  const category=workCategoryForPage(state.page);
   return <div className="rml-canvas-page">
     {state.page==='home'?<SiteView site={state.site} preview editing/>:state.page===caseStudiesKey?<CaseStudiesView site={state.site} preview editing/>:
       state.page==='blog'?<BlogView site={state.site} preview editing/>:state.page==='about'?<AboutView site={state.site} preview editing/>:state.page==='contact'?
-      <ContactView site={state.site} preview editing/>:<ServiceView key={state.page} site={state.site} slug={state.page} base={base} preview editing/>}
+      <ContactView site={state.site} preview editing/>:kind?<CalculatorPageView key={state.page} site={state.site} kind={kind} preview editing/>:
+      category?<PreviousWorkView key={state.page} site={state.site} category={category} preview editing/>:
+      isServiceSlug(state.page)?<ServiceView key={state.page} site={state.site} slug={state.page} base={base} preview editing/>:null}
   </div>;
 }

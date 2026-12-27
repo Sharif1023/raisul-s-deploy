@@ -15,10 +15,11 @@ export type Testimonial={
   fieldPath?:string;
 };
 
-export function AnimatedTestimonials({testimonials,label='Testimonials',autoplay=false,className}:{
+export function AnimatedTestimonials({testimonials,label='Testimonials',autoplay=false,autoplaySeconds=2,className}:{
   testimonials:Testimonial[];
   label?:string;
   autoplay?:boolean;
+  autoplaySeconds?:number;
   className?:string;
 }) {
   const [selection,setSelection]=useState(0);
@@ -53,6 +54,7 @@ export function AnimatedTestimonials({testimonials,label='Testimonials',autoplay
   const active=selection<count?selection:0;
   const current=testimonials[active];
   const canAutoplay=autoplay&&count>1&&!reduceMotion;
+  const autoplayDelay=Math.round(Math.min(20,Math.max(1,Number.isFinite(autoplaySeconds)?autoplaySeconds:2))*1000);
 
   useEffect(()=>{
     if(!canAutoplay)return;
@@ -71,9 +73,9 @@ export function AnimatedTestimonials({testimonials,label='Testimonials',autoplay
 
   useEffect(()=>{
     if(!canAutoplay||paused||sample||hovered||focused||!visible||hidden)return;
-    const timer=setTimeout(()=>{setStepped(true);setSelection((active+1)%count);},2000);
+    const timer=setTimeout(()=>{setStepped(true);setSelection((active+1)%count);},autoplayDelay);
     return ()=>clearTimeout(timer);
-  },[active,canAutoplay,count,focused,hidden,hovered,paused,visible,sample]);
+  },[active,autoplayDelay,canAutoplay,count,focused,hidden,hovered,paused,visible,sample]);
 
   function select(index:number){
     const next=(index+count)%count;

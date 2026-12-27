@@ -1,5 +1,6 @@
 import { defaultWebsiteControls, managedWebsiteControls, websiteControlsSchema } from './website-controls';
-import { managedHomeLayout, managedBlockAnchors } from './site-content-fields';
+import { managedHomeLayout, managedBlockAnchors, managedContentFields } from './site-content-fields';
+import { createPreviousWork, previousWorkSchema } from './previous-work';
 import { z } from 'zod';
 import { editableImage as image, editableLink as link, originUrl } from './urls';
 import { initialServiceHeadings, servicePagesSchema, normalizeServiceSections, serviceSlugs } from './service-model';
@@ -20,6 +21,7 @@ import rawPalettes from '../generated/palettes.json';
 
 type Field = { group: string; kind: 'text' | 'link' | 'image' | 'video'; value: string; label: string };
 const additionalFields: Record<string, Field> = {
+  ...managedContentFields,
   'shared.contactEmail': {
     group:'branding',
     kind:'text',
@@ -96,6 +98,7 @@ const blockSchema = z.object({
   after: z.string().refine((s) => Object.hasOwn(sections, s)), enabled: z.boolean(),
 });
 export const siteSchema = z.object({
+  previousWork: previousWorkSchema.optional(),
   websiteControls: websiteControlsSchema.optional(),
   fields: z.record(z.string(), text),
   layout: z.array(layoutItemSchema).transform(withReviewsLayout).pipe(z.array(layoutItemSchema).length(Object.keys(sections).length)),
@@ -145,7 +148,7 @@ export const siteSchema = z.object({
       ctx.addIssue({ code: 'custom', path: ['appearance', 'colors', key], message: 'Unknown palette token.' });
     }
   }
-}).transform(site=>({...site,websiteControls:site.websiteControls??defaultWebsiteControls(),layout:managedHomeLayout(site.layout,!site.websiteControls),blocks:managedBlockAnchors(site.blocks)}));
+}).transform(site=>({...site,previousWork:site.previousWork??createPreviousWork(site.servicePages),websiteControls:site.websiteControls??defaultWebsiteControls(),layout:managedHomeLayout(site.layout,!site.websiteControls),blocks:managedBlockAnchors(site.blocks)}));
 
 export type Site = z.infer<typeof siteSchema>;
 
@@ -176,6 +179,7 @@ export function withPublicContactEmail(site:Site, address:string|null) {
 }
 
 export const initialSite: Site = {
+  previousWork: createPreviousWork(defaultServicePages),
   websiteControls: defaultWebsiteControls(),
   fields: {},
   servicePages: defaultServicePages,
@@ -206,7 +210,7 @@ export function withSiteDefaults(site: Site): Site {
   const aboutPage=site.aboutPage??initialAboutPage;
   const contactPage=upgradeContactPage(site.contactPage) as ContactPage|undefined;
   return {
-    ...site,websiteControls:managedWebsiteControls(site.websiteControls),blocks:managedBlockAnchors(site.blocks),servicePages,aboutPage:{...aboutPage,ai:withAboutAiDefaults(aboutPage.ai),sectionOrder:orderedPageSections(aboutSectionIds,aboutPage.sectionOrder)},
+    ...site,previousWork:site.previousWork??createPreviousWork(servicePages),websiteControls:managedWebsiteControls(site.websiteControls),blocks:managedBlockAnchors(site.blocks),servicePages,aboutPage:{...aboutPage,ai:withAboutAiDefaults(aboutPage.ai),sectionOrder:orderedPageSections(aboutSectionIds,aboutPage.sectionOrder)},
     caseStudiesPage:withCaseStudiesDefaults(site.caseStudiesPage),
     tracking:{...site.tracking,pageViews:site.tracking.pageViews??true},
     blog:withBlogDefaults(site.blog),
@@ -227,7 +231,7 @@ export const leadSchema = z.object({
 });
 export const events = ['page_view', 'contact_click', 'whatsapp_click', 'portfolio_view', 'lead_submit'] as const;
 export const eventSchema = z.object({
-  event: z.enum(events), context: z.string().max(120).regex(/^(?:[a-z0-9_-]*|blog\/[a-z0-9-]+|marketing-calculator\/(?:roas|roi))$/).default(''),
+  event: z.enum(events), context: z.string().max(120).regex(/^(?:[a-z0-9_-]*|blog\/[a-z0-9-]+|marketing-calculator\/(?:roas|roi)|previous-work\/(?:facebook-ads|google-ads|web-analytics))$/).default(''),
   campaign: z.string().max(64).regex(/^[a-zA-Z0-9_.-]*$/).default(''),
   viewId:z.uuid().optional(),
 });

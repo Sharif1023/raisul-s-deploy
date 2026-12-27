@@ -80,12 +80,10 @@ export function AboutEditor({site,change,section,canEditContent,canEditSeo}:{
       <h2>My story</h2>
       <label>Story heading<input value={page.storyTitle} maxLength={180} onChange={(event)=>update({storyTitle:event.target.value})}/></label>
       <label>My story<textarea value={page.storyBody} rows={8} maxLength={6000} onChange={(event)=>update({storyBody:event.target.value})}/></label>
-      <p className="rml-muted">Start a new line for each paragraph.</p>
     </section>}
     {(['expertise','process'] as const).map((group)=>show(group)&&<section className="rml-panel rml-stack" key={group}>
       <h2>{aboutEditorSections[group]}</h2>
       <label>Section heading<input value={page[group+'Title' as 'expertiseTitle'|'processTitle']} maxLength={180} onChange={(event)=>update({[group+'Title']:event.target.value})}/></label>
-      <label>Section introduction<textarea value={page[group+'Intro' as 'expertiseIntro'|'processIntro']} rows={3} maxLength={650} onChange={(event)=>update({[group+'Intro']:event.target.value})}/></label>
       {page[group].map((item,index)=><div className="rml-field" key={index}>
         <label>Heading<input value={item.title} maxLength={160} onChange={(event)=>update({[group]:page[group].map((row,i)=>i===index?{...row,title:event.target.value}:row)})}/></label>
         <label>Description<textarea value={item.body} maxLength={1400} rows={3} onChange={(event)=>update({[group]:page[group].map((row,i)=>i===index?{...row,body:event.target.value}:row)})}/></label>
