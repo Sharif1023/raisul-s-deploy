@@ -1,11 +1,14 @@
+# Dependencies and generated output
 node_modules/
 .next/
 .vercel/
+*.tsbuildinfo
+
+# Environment and private backups
 .env
 .env.*
 !.env.example
-*.tsbuildinfo
-
-.vercel
-.env*
 .raisul-backups/
+
+# Test output
+coverage/

@@ -8,44 +8,6 @@ export const apiOrigin = () => process.env.INTERNAL_API_URL || `http://127.0.0.1
 export { siteOrigin };
 
 export const publicSite = cache(async (): Promise<Site> => {
-  if (
-    process.env.NODE_ENV === 'development' &&
-    !functionRuntime &&
-    process.env.RML_LOCAL_LIVE_URL
-  ) {
-    const origin = new URL(process.env.RML_LOCAL_LIVE_URL);
-
-    const response = await fetch(
-      new URL('/api/site', origin),
-      {
-        cache: 'no-store',
-        redirect: 'error',
-        signal: AbortSignal.timeout(10000)
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error(`Live content request failed: HTTP ${response.status}`);
-    }
-
-    const data = await response.json() as { site?: Site };
-
-    if (!data.site || typeof data.site !== 'object') {
-      throw new Error('Live API returned invalid site content.');
-    }
-
-    const site = withSiteDefaults(data.site);
-
-    return JSON.parse(
-      JSON.stringify(site, (_key, value) =>
-        typeof value === 'string' &&
-        value.startsWith('/api/media/')
-          ? `${origin.origin}${value}`
-          : value
-      )
-    ) as Site;
-  }
-
   try {
     if (functionRuntime) return await (await import('../server/site-state')).published();
     const response = await fetch(`${apiOrigin()}/api/site`, {

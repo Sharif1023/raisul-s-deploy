@@ -35,7 +35,7 @@ Existing installations receive the previously effective review timing (6 seconds
 
 ## Local setup
 
-Use Node.js 22.13 or newer and MySQL 8.4, or the documented TiDB configuration. Install the exact dependencies from the lockfile:
+Use Node.js 22.13 or newer with a separately installed MySQL server for local development. Docker is not required. Keep local and production databases independent. Install the exact dependencies from the lockfile:
 
 ```bash
 npm ci
@@ -49,7 +49,7 @@ npm run db:admin
 npm run dev
 ```
 
-`db:admin` is for initial account setup. An ordinary existing-install update only needs the migration command after applying source changes. Do not reset a database or remove Docker volumes to apply a content update.
+`db:admin` is for initial account setup. An ordinary existing-install update only needs the migration command after applying source changes. Do not reset or overwrite a database to apply a source or content update.
 
 For production:
 
@@ -58,7 +58,7 @@ npm run build
 npm start
 ```
 
-Detailed environment, Docker, TLS and email settings remain in [DEPLOYMENT.md](DEPLOYMENT.md). Use [TIDB-SETUP.md](TIDB-SETUP.md) for TiDB and [VERCEL-DEPLOY.md](VERCEL-DEPLOY.md) for function deployment.
+Detailed environment, Node hosting, TLS and email settings remain in [DEPLOYMENT.md](DEPLOYMENT.md). Use [TIDB-SETUP.md](TIDB-SETUP.md) for TiDB and [VERCEL-DEPLOY.md](VERCEL-DEPLOY.md) for function deployment.
 
 ## Repository map
 
@@ -71,7 +71,7 @@ Detailed environment, Docker, TLS and email settings remain in [DEPLOYMENT.md](D
 - `scripts/`: startup and asset maintenance tools.
 - `tests/`: existing regressions plus CMS persistence, permissions and migration coverage.
 
-The old one-time import builders, historical source backups, Lighthouse HTML reports, retired components and one duplicate root image have been removed. Runtime assets, operational migrations and saved content are retained.
+This cleaned project excludes Docker files, historical patch installers and unused root-level images. Frontend, backend, CMS, Blog SEO, runtime assets, migrations and tests are preserved. Localhost and production use independent database configurations.
 
 ## Verification
 

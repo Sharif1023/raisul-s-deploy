@@ -2,7 +2,7 @@
 
 ## Current status
 
-The uploaded project has been adapted for one Next.js Vercel project. Frontend routes render with the existing App Router. The same-origin Node API runs the existing Express application at `/api/*`. A separate Express process is still available for Docker and conventional Node hosting.
+The uploaded project has been adapted for one Next.js Vercel project. Frontend routes render with the existing App Router. The same-origin Node API runs the existing Express application at `/api/*`. A separate Express process remains available for conventional Node.js hosting.
 
 No public deployment, paid plan, cloud database, scheduler, or object store was created. The connected Vercel team is on Hobby. The existing site advertises marketing services and accepts bookings. Vercel treats advertising the sale of services as commercial use and requires Pro or Enterprise for that use. A public demo of the existing commercial site therefore needs an eligible team or a different host. A transient free trial is outside the no-charge requirement. [Vercel Fair Use Guidelines](https://vercel.com/docs/limits/fair-use-guidelines)
 
@@ -78,12 +78,12 @@ Check `/api/health`, public routes and direct URL refresh. Verify the admin can 
 
 - New enquiries, bookings and verification resends can start a bounded drain after the HTTP response. The database keeps pending jobs, retries and stable sender snapshots across cold starts.
 - `vercel.json` runs `GET /api/tasks/maintenance` once daily for retention, security checks and background queues. For dependable short-interval retry and critical-mail delivery, schedule `POST /api/tasks/email` around once per minute with `Authorization: Bearer <CRON_SECRET>` using an approved scheduler. Vercel Hobby’s built-in Cron is limited to daily precision, so it cannot provide the minute retry schedule. Export/import and setup use no paid background services. [Vercel Cron limits](https://vercel.com/docs/schedules/cron-jobs/usage-and-pricing)
-- In Node/Docker mode the existing interval workers still run. Vercel blocks outgoing SMTP on port 25. Verify live provider connections on the configured supported port before enabling delivery. [Vercel SMTP notes](https://vercel.com/kb/guide/serverless-functions-and-smtp)
+- In conventional Node.js server mode the existing interval workers still run. Vercel blocks outgoing SMTP on port 25. Verify live provider connections on the configured supported port before enabling delivery. [Vercel SMTP notes](https://vercel.com/kb/guide/serverless-functions-and-smtp)
 - Media is durable in SQL. The server stages upload parts on disk-independent database rows and only publishes validated, complete media. Abandoned uploads expire. Retrieval streams large videos and supports byte ranges on existing URLs. [Vercel Functions body limits](https://vercel.com/docs/functions/limitations)
 
 ## Redeployment and rollback
 
-Take a verified database snapshot before applying a new migration. For a compatible release, redeploy the last good Vercel build or previous branch revision using the Vercel dashboard. A Vercel rollback changes app code, so the database state and published edits remain. Keep the database in place when switching between Vercel and the updated Node/Docker runner.
+Take a verified database snapshot before applying a new migration. For a compatible release, redeploy the last good Vercel build or previous branch revision using the Vercel dashboard. A Vercel rollback changes app code, so the database state and published edits remain. Keep the database in place when switching between compatible Vercel and conventional Node.js deployments.
 
 For releases preceding migration 014, the old code cannot serve media whose bytes are stored only in parts. Keep a compatible version available as the rollback target. For a full pre-014 recovery, restore the pre-migration snapshot into an isolated database, review and export the newer records first, and only then perform an approved restoration or reconciliation. Never run destructive schema changes on the live database as part of a deployment rollback.
 
