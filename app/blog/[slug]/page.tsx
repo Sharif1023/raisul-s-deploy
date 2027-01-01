@@ -3,13 +3,14 @@ import { notFound } from 'next/navigation';
 import { publicSite,siteOrigin } from '../../../lib/server-api';
 import { palettesFor } from '../../../lib/site';
 import { BlogView } from '../blog-view';
+import { blogPostLive } from '../../../lib/blog';
 import { blogMetadata } from '../metadata';
 import '../../service.css';
 
 export const dynamic='force-dynamic';
 async function article(slug:string) {
   const site=await publicSite();
-  const post=site.blog.posts.find((item)=>item.slug===slug&&item.published);
+  const post=site.blog.posts.find((item)=>item.slug===slug&&blogPostLive(item));
   if(!post)notFound();
   return {site,post};
 }

@@ -5,7 +5,17 @@ const config: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
   outputFileTracingIncludes: {'/api/**/*':['./server/data/*.mmdb'] },
-  images: { minimumCacheTTL: 86400, qualities:[75,85], localPatterns: [{pathname:'/api/media/*',search:''},{pathname:'/assets/**',search:''}] },
+  images: { minimumCacheTTL: 86400, qualities:[75,85],
+    remotePatterns:
+      process.env.NODE_ENV === 'development' &&
+      process.env.RML_LOCAL_LIVE_URL
+        ? [{
+            protocol: 'https' as const,
+            hostname: new URL(process.env.RML_LOCAL_LIVE_URL).hostname,
+            pathname: '/api/media/**'
+          }]
+        : [],
+    localPatterns: [{pathname:'/api/media/**',search:''},{pathname:'/assets/**',search:''}] },
   async redirects() {
     return [
       {source:'/admin/security-center',destination:'/admin#account/2fa',permanent:false},

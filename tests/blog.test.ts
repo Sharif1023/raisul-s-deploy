@@ -43,7 +43,7 @@ test('Blog defaults show the preview articles and sections with independent edit
   const reading=renderToStaticMarkup(createElement(BlogView,{site:initialSite,post,base:'https://example.com'}));
   assert.match(reading,/class="rml-page-backdrop"/);
   for (const copy of ['Sample article','Recent articles','Archive','Related articles','Preview editorial team']) assert.ok(reading.includes(copy));
-  assert.deepEqual(blogMetadata(initialSite,'https://example.com',post).robots,{index:false,follow:false});
+  assert.deepEqual(blogMetadata(initialSite,'https://example.com',post).robots,{index:false,follow:true});
 });
 
 test('old blank installs gain samples once and customized or emptied Blogs remain editable',()=>{
@@ -214,9 +214,11 @@ test('Blog metadata uses article fallbacks, canonical, social images and index c
   post.seo={...post.seo,title:'SEO title',description:'SEO description',canonical:'https://canonical.example/article',index:false};
   metadata=blogMetadata(site,'https://example.com',post);
   assert.equal(metadata.title,'SEO title');
-  assert.deepEqual(metadata.robots,{index:false,follow:false});
+  assert.deepEqual(metadata.robots,{index:false,follow:true});
+  post.seo.follow=false;
+  assert.deepEqual(blogMetadata(site,'https://example.com',post).robots,{index:false,follow:false});
   site.blog.seo.index=false;
-  assert.deepEqual(blogMetadata(site,'https://example.com').robots,{index:false,follow:false});
+  assert.deepEqual(blogMetadata(site,'https://example.com').robots,{index:false,follow:true});
 });
 
 test('formatted titles and excerpts fit the cards and article formatting survives the publish schema',()=>{

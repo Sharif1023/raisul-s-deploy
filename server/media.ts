@@ -15,7 +15,10 @@ const imageTypes=['image/png','image/jpeg','image/webp','image/gif','image/avif'
 const videoTypes=['video/mp4','video/webm','application/octet-stream'];
 type Media = { bytes:Buffer; mime:string; width:number; height:number };
 type Upload = { id:string; name:string; mime_type:string; size_bytes:number; upload_pending:number };
-const mediaUrl=(id:string)=>({id,url:'/api/media/'+id});
+const mediaUrl=(id:string,width=0,height=0,name='')=>{
+  const filename=name.toLowerCase().normalize('NFKD').replace(/\.[^.]+$/,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,90)||'image';
+  return {id,url:'/api/media/'+id+(width&&height?'/'+filename+'.webp':''),width,height};
+};
 
 async function prepareImage(file:unknown):Promise<Media> {
   if (!Buffer.isBuffer(file)) throw new HttpError(415,'Upload a JPEG, PNG, WebP, AVIF or GIF image.');
@@ -52,7 +55,7 @@ async function saveMedia(name:string,media:Media,actor:number) {
     if (media.bytes.length>mediaPartSize) await insertParts(id,media.bytes,db);
     await audit(actor,media.mime.startsWith('video/')?'review_video_uploaded':'media_uploaded',id,db);
   });
-  return mediaUrl(id);
+  return mediaUrl(id,media.width,media.height,name);
 }
 async function lockUpload(id:string,user:number,db:PoolConnection) {
   const [upload]=await rows<Upload>(`SELECT id,name,mime_type,size_bytes,upload_pending FROM media_files
@@ -129,7 +132,8 @@ export function mediaUploadRouter() {
         await audit(user,'media_uploaded',id,db);
       }
     });
-    res.status(201).json(mediaUrl(id));
+    const [dimensions]=await rows<{width:number;height:number;name:string}>('SELECT width,height,name FROM media_files WHERE id=?',[id]);
+    res.status(201).json(mediaUrl(id,dimensions?.width||0,dimensions?.height||0,dimensions?.name||''));
   });
   router.delete('/uploads/:id',manageMedia,async(req,res)=>{
     await execute('DELETE FROM media_files WHERE id=? AND upload_user_id=? AND upload_pending=TRUE',

@@ -6,7 +6,8 @@ import express, { type ErrorRequestHandler, type Request, type Response } from '
 import helmet from 'helmet';
 import { z, ZodError } from 'zod';
 import { eventSchema, leadSchema, leadStates, roles, siteSchema, withSiteDefaults, type Site, type User } from '../lib/site';
-import { blogContent, blogSeo, publishedBlogPosts } from '../lib/blog';
+import { blogContent, blogSeo, publishedBlogPosts, publishBlogState, blogPostLive } from '../lib/blog';
+import { reviewBlogSeo } from '../lib/blog-seo-audit';
 import { serviceSlugs } from '../lib/service-model';
 import { calculatorKinds, calculatorPath } from '../lib/marketing-calculator';
 import { caseStudiesKey } from '../lib/case-studies';
@@ -325,7 +326,7 @@ export function createApp({verifyGmail=verifyGmailConnection,bookingSmtp}:{
       [input.event,context,input.campaign,input.event==='page_view'?input.viewId??null:null,country]);
     res.sendStatus(204);
   });
-  app.get('/api/media/:id',serveMedia);
+  app.get(['/api/media/:id','/api/media/:id/:filename'],serveMedia);
 
   mountAdminLogin(app);
   app.use('/api/admin', auth);
@@ -413,16 +414,30 @@ export function createApp({verifyGmail=verifyGmailConnection,bookingSmtp}:{
   app.post('/api/admin/publish', requirePermission('publish'), async (req, res) => {
     const { version, site } = publishSchema.parse(req.body);
     const result = await transaction(async (db) => {
-      const [state] = await rows<State>('SELECT version,draft FROM site_state WHERE id=1 FOR UPDATE', [], db);
+      const [state] = await rows<State>('SELECT version,draft,published FROM site_state WHERE id=1 FOR UPDATE', [], db);
       if (state?.version !== version) throw new HttpError(409, 'The draft changed. Reload before publishing.');
       const draft = site ?? siteSchema.parse(jsonFromDb(state.draft));
       if (site) assertContentAccess(site, state.draft, actor(req));
-      const data = JSON.stringify(draft);
+      const previous=withSiteDefaults(jsonFromDb<Site>(state.published));
+      const date=new Date();
+      const revised=publishBlogState(draft.blog,previous.blog,date);
+      const finalSite={...draft,blog:revised};
+      const before=new Map(previous.blog.posts.map(item=>[item.id,item]));
+      for(const post of revised.posts){
+        if(post.sample||(!blogPostLive(post,date.getTime())&&post.status!=='scheduled'))continue;
+        const old=before.get(post.id);
+        if(old&&blogPostLive(old,date.getTime()))continue; // Legacy published articles are unaffected.
+        const report=reviewBlogSeo(post,revised);
+        if(report.critical.length)throw new HttpError(422,'Blog "'+post.title+'" has missing publishing requirements: '+report.critical.map(item=>item.label).join(', '));
+      }
+      const data = JSON.stringify(finalSite);
       const snapshot = await execute('INSERT INTO site_revisions (snapshot,user_id) VALUES (?,?)', [data, actor(req).id], db);
       await execute('UPDATE site_state SET draft=?, published=?, version=version+1, published_at=UTC_TIMESTAMP() WHERE id=1', [data, data], db);
       await audit(actor(req).id, 'published', String(snapshot.insertId), db);
+      if(JSON.stringify(previous.blog.redirects)!==JSON.stringify(revised.redirects))
+        await audit(actor(req).id,'blog_redirects_published',String(revised.redirects.length),db);
       const [updated] = await rows<Pick<State, 'published_at'>>('SELECT published_at FROM site_state WHERE id=1', [], db);
-      return { site: draft, version: version + 1, publishedAt: updated.published_at, changed: false };
+      return { site: finalSite, version: version + 1, publishedAt: updated.published_at, changed: false };
     });
     invalidatePublished();
     res.json(result);

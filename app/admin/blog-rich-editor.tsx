@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect,useId,useMemo,useRef,useState,type ReactNode} from 'react';
+import {useContext,useEffect,useId,useMemo,useRef,useState,type ReactNode} from 'react';
 import {Editor,Extension,Mark,Node} from '@tiptap/core';
 import Highlight from '@tiptap/extension-highlight';
 import TextAlign from '@tiptap/extension-text-align';
@@ -11,14 +11,30 @@ import {EditorContent,useEditor,useEditorState} from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import {
   AlignCenter,AlignJustify,AlignLeft,AlignRight,Bold,Droplets,Eraser,Highlighter,Italic,Link2,List,ListOrdered,
-  Palette,Redo2,Strikethrough,TextQuote,Underline,Undo2,
+  Palette,Redo2,Strikethrough,TextQuote,Underline,Undo2,ImagePlus,Table2,
 } from 'lucide-react';
 import {blogRichPlainText,legacyBlogDocument,type BlogRichDocument} from '../../lib/blog-rich-text';
 import {safeLink} from '../../lib/urls';
+import {ImageUploadContext,uploadImage,imageAccept} from './image-input';
 import '../blog/blog.css';
 import './blog-rich-editor.css';
 
-const headings=[1,2,3,4] as const;
+const headings=[2,3,4] as const;
+const linkAttributes=Extension.create({name:'blogLinkOptions',addGlobalAttributes(){return [{types:['link'],attributes:{
+  rel:{default:null,parseHTML:element=>element.getAttribute('rel'),renderHTML:attrs=>attrs.rel?{rel:attrs.rel}:{}},
+  target:{default:null,parseHTML:element=>element.getAttribute('target'),renderHTML:attrs=>attrs.target?{target:attrs.target}:{}},
+}}];}});
+const editorImage=Node.create({name:'image',group:'block',atom:true,draggable:true,
+  addAttributes(){return {src:{default:''},alt:{default:''},title:{default:''},width:{default:null},height:{default:null}};},
+  parseHTML(){return [{tag:'img[src]'}];},renderHTML({HTMLAttributes}){return ['img',HTMLAttributes];},
+});
+const editorTable=Node.create({name:'table',group:'block',content:'tableRow+',parseHTML(){return [{tag:'table'}];},
+  renderHTML(){return ['table',['tbody',0]];}});
+const editorTableRow=Node.create({name:'tableRow',content:'tableCell+',parseHTML(){return [{tag:'tr'}];},
+  renderHTML(){return ['tr',0];}});
+const editorTableCell=Node.create({name:'tableCell',content:'paragraph+',parseHTML(){return [{tag:'td'}];},
+  renderHTML(){return ['td',0];}});
+
 const alignments=[['left',AlignLeft],['center',AlignCenter],['right',AlignRight],['justify',AlignJustify]] as const;
 const fontSizes=[12,14,16,18,20,24,28,32,36,42,48];
 const lineHeights=['1.2','1.4','1.6','1.8','2'];
@@ -109,8 +125,13 @@ function EditingToolbar({editor,inline,label}:{editor:Editor;inline:boolean;labe
   const [panel,setPanel]=useState<Panel|null>(null);
   const [value,setValue]=useState('');
   const [radius,setRadius]=useState(1.5);
+  const [linkRel,setLinkRel]=useState('');
+  const [linkNewTab,setLinkNewTab]=useState(false);
   const [error,setError]=useState('');
   const inputRef=useRef<HTMLInputElement>(null);
+  const mediaRef=useRef<HTMLInputElement>(null);
+  const {canUpload}=useContext(ImageUploadContext);
+  const [mediaError,setMediaError]=useState('');
   const controlsId=useId();
   const status=useEditorState({editor,selector:({editor:current})=>({
     bold:current.isActive('bold'),italic:current.isActive('italic'),underline:current.isActive('underline'),
@@ -121,7 +142,7 @@ function EditingToolbar({editor,inline,label}:{editor:Editor;inline:boolean;labe
     lineHeight:current.getAttributes('paragraph').lineHeight??current.getAttributes('heading').lineHeight??'',
     fontSize:current.getAttributes('textStyle').fontSize??'',color:current.getAttributes('textStyle').color,
     highlight:current.getAttributes('highlight').color,blur:current.getAttributes('blur').radius,
-    href:current.getAttributes('link').href,
+    href:current.getAttributes('link').href,rel:current.getAttributes('link').rel,target:current.getAttributes('link').target,
     canLink:!current.state.selection.empty||current.isActive('link'),canUndo:current.can().undo(),canRedo:current.can().redo(),
   })});
 
@@ -137,6 +158,7 @@ function EditingToolbar({editor,inline,label}:{editor:Editor;inline:boolean;labe
     setValue(next==='link'?status.href||'':next==='highlight'?hexColor(status.highlight||'')||highlights[0][1]:
       hexColor(status.color||'')||textColors[0][1]);
     if(next==='blur')setRadius(status.blur??1.5);
+    if(next==='link'){setLinkRel(status.rel||'');setLinkNewTab(status.target==='_blank');}
     setPanel(next);
   }
 
@@ -168,7 +190,7 @@ function EditingToolbar({editor,inline,label}:{editor:Editor;inline:boolean;labe
       }
       const chain=editor.chain().focus();
       if(editor.state.selection.empty)chain.extendMarkRange('link');
-      chain.setLink({href}).run();
+      chain.setLink({href,rel:linkRel||null,target:linkNewTab?'_blank':null}).run();
     }
     setPanel(null);
   }
@@ -198,6 +220,22 @@ function EditingToolbar({editor,inline,label}:{editor:Editor;inline:boolean;labe
     }).run();
   }
 
+  async function insertImage(file:File){
+    setMediaError('');
+    try {const result=await uploadImage(file); const alt=window.prompt('Image ALT text (describe the actual image)',file.name.replace(/\.[^.]+$/,'').replace(/[-_]/g,' '));
+      if(alt===null)return;
+      editor.chain().focus().insertContent({type:'image',attrs:{src:result.url,alt:alt.slice(0,240),title:'',width:result.width||undefined,height:result.height||undefined}}).run();
+    }catch(error){setMediaError((error as Error).message);}
+  }
+  function insertTable(){
+    const cell=()=>({type:'tableCell',content:[{type:'paragraph'}]});
+    editor.chain().focus().insertContent({type:'table',content:Array.from({length:3},()=>({type:'tableRow',content:[cell(),cell(),cell()]}))}).run();
+  }
+  function editAlt(){
+    const attrs=editor.getAttributes('image');
+    const next=window.prompt('Image ALT text',String(attrs.alt||''));
+    if(next!==null)editor.chain().focus().updateAttributes('image',{alt:next.slice(0,240)}).run();
+  }
   const colorPanel=panel==='color'||panel==='highlight';
   const panelLabel=panel==='color'?'Text color':panel==='highlight'?'Highlight':panel==='blur'?'Blur':'Link';
   return <>
@@ -247,6 +285,12 @@ function EditingToolbar({editor,inline,label}:{editor:Editor;inline:boolean;labe
           <FormatButton label="Numbered list" active={status.orderedList} action={()=>editor.chain().focus().toggleOrderedList().run()}><ListOrdered/></FormatButton>
           <FormatButton label="Blockquote" active={status.blockquote} action={()=>editor.chain().focus().toggleBlockquote().run()}><TextQuote/></FormatButton>
           <FormatButton label="Link" active={Boolean(status.href)} expanded={panel==='link'} disabled={!status.canLink&&panel!=='link'} action={()=>open('link')}><Link2/></FormatButton>
+          {canUpload&&<><FormatButton label="Upload article image" action={()=>mediaRef.current?.click()}><ImagePlus/></FormatButton>
+            <input ref={mediaRef} aria-label="Upload inline image" type="file" hidden accept={imageAccept} onChange={event=>{
+              const file=event.currentTarget.files?.[0];event.currentTarget.value='';if(file)void insertImage(file);
+            }}/></>}
+          <FormatButton label="Insert 3-column table" action={insertTable}><Table2/></FormatButton>
+          <FormatButton label="Edit selected image ALT text" disabled={!editor.isActive('image')} action={editAlt}><ImagePlus/></FormatButton>
         </div>
       </>}
       <div className="rml-blog-toolbar-group">
@@ -255,6 +299,7 @@ function EditingToolbar({editor,inline,label}:{editor:Editor;inline:boolean;labe
         <FormatButton label="Redo" disabled={!status.canRedo} action={()=>editor.chain().focus().redo().run()}><Redo2/></FormatButton>
       </div>
     </div>
+    {mediaError&&<small role="alert" className="rml-blog-format-error">{mediaError}</small>}
     {panel&&<div className="rml-blog-format-panel" role="group" aria-label={panelLabel} onKeyDown={event=>{
       if(event.key==='Escape'){event.preventDefault();close();}
       if(event.key==='Enter'&&event.target instanceof HTMLInputElement){event.preventDefault();apply();}
@@ -275,6 +320,13 @@ function EditingToolbar({editor,inline,label}:{editor:Editor;inline:boolean;labe
       {panel==='link'&&<label className="rml-blog-link">Link address<input ref={inputRef} value={value} maxLength={1800}
         inputMode="url" spellCheck={false} aria-invalid={Boolean(error)} aria-describedby={error?controlsId:undefined}
         placeholder="https://example.com" onChange={event=>{setValue(event.target.value);setError('');}}/></label>}
+      {panel==='link'&&<>
+        <label>Link relationship<select value={linkRel} onChange={e=>setLinkRel(e.target.value)}>
+          <option value="">Standard link</option><option value="nofollow">nofollow</option>
+          <option value="sponsored">sponsored</option><option value="ugc">ugc</option>
+        </select></label>
+        <label className="rml-inline"><input type="checkbox" checked={linkNewTab} onChange={e=>setLinkNewTab(e.target.checked)}/> Open in new tab</label>
+      </>}
       <div className="rml-blog-toolbar-group">
         <button type="button" className="rml-primary" onClick={apply}>Apply</button>
         <button type="button" onClick={remove}>Remove</button>
@@ -300,8 +352,8 @@ export function BlogRichEditor({label,labelId,plain,document,inline=false,disabl
       link:inline?false:{openOnClick:false,autolink:false,linkOnPaste:false,isAllowedUri:safeLink,
         HTMLAttributes:{target:null,rel:null,class:null}},
     }),
-    ...(inline?[inlineDocument]:[TextAlign.configure({types:blockTypes}),lineHeight,FontSize]),
-    TextStyle,Color,Highlight.configure({multicolor:true}),blur,editingLimits(maxLength,inline),
+    ...(inline?[inlineDocument]:[TextAlign.configure({types:blockTypes}),lineHeight,FontSize,editorImage,editorTable,editorTableRow,editorTableCell]),
+    TextStyle,Color,Highlight.configure({multicolor:true}),blur,linkAttributes,editingLimits(maxLength,inline),
   ],[inline,maxLength]);
 
   const editor=useEditor({

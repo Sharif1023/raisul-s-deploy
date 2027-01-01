@@ -1,4 +1,4 @@
-import { safeLink } from './urls';
+import { safeLink, editableImage } from './urls';
 
 // The editor and API share this document format. Rendering interprets only the
 // supported nodes, marks and attributes through the allowlist below.
@@ -12,7 +12,7 @@ export type BlogRichDocument = {
 type BlogRichMark = {type:string;attrs?:Record<string,unknown>};
 
 const formats = new Set(['bold','italic','underline','strike']);
-const blockTypes = new Set(['paragraph','heading','blockquote','bulletList','orderedList']);
+const blockTypes = new Set(['paragraph','heading','blockquote','bulletList','orderedList','table','image']);
 const alignments = new Set(['left','center','right','justify']);
 const maxDepth = 20;
 const maxNodes = 6000;
@@ -35,11 +35,14 @@ function cleanMark(value: unknown, inline: boolean): BlogRichMark | undefined {
   const {type,attrs} = record(value);
   if (typeof type !== 'string') return undefined;
   if (formats.has(type)) return {type};
-  const {href,color:rawColor,fontSize,radius} = record(attrs);
+  const {href,color:rawColor,fontSize,radius,rel,target} = record(attrs);
   const safeColor = color(rawColor);
   switch (type) {
     case 'link':
-      return !inline && typeof href === 'string' && href && href.length <= 1800 && safeLink(href) ? {type,attrs:{href}} : undefined;
+      return !inline && typeof href === 'string' && href && href.length <= 1800 && safeLink(href) ? {type,attrs:{href,
+        ...(typeof rel==='string'&&/^(?:nofollow|sponsored|ugc)(?: (?:nofollow|sponsored|ugc))*$/.test(rel)?{rel}:{}),
+        ...(target==='_blank'?{target}:{}),
+      }} : undefined;
     case 'textStyle': {
       const validSize = !inline && typeof fontSize === 'string' && /^(?:1[2-9]|[2-4]\d)px$/.test(fontSize);
       return safeColor || validSize ? {type,attrs:{...(safeColor&&{color:safeColor}),...(validSize&&{fontSize})}} : undefined;
@@ -56,7 +59,7 @@ function cleanMark(value: unknown, inline: boolean): BlogRichMark | undefined {
 function blockAttributes(type: string, value: unknown) {
   const {level,textAlign,lineHeight,start} = record(value);
   const attrs: Record<string, unknown> = {};
-  if (type === 'heading') attrs.level = typeof level === 'number' && [1,2,3,4].includes(level) ? level : 2;
+  if (type === 'heading') attrs.level = typeof level === 'number' && [2,3,4].includes(level) ? level : 2;
   if (type === 'paragraph' || type === 'heading') {
     if (typeof textAlign === 'string' && alignments.has(textAlign)) attrs.textAlign = textAlign;
     if (typeof lineHeight === 'string' && /^(?:1(?:\.\d)?|2(?:\.[0-5])?)$/.test(lineHeight)) attrs.lineHeight = lineHeight;
@@ -90,13 +93,21 @@ export function sanitizeBlogDocument(input: unknown, inline = false): BlogRichDo
       }
       return {type,text:inline?text.replace(/[\r\n]+/g,' '):text,...(cleaned.size&&{marks:[...cleaned.values()]})};
     }
+    if(!inline && type==='image' && parent==='doc'){
+      const {src,alt,title,width,height}=record(attrs);
+      if(typeof src!=='string'||!editableImage.safeParse(src).success||!src)return undefined;
+      return {type:'image',attrs:{src,alt:typeof alt==='string'?alt.slice(0,240):'',
+        title:typeof title==='string'?title.slice(0,180):'',width:typeof width==='number'&&width>0&&width<=8000?width:undefined,
+        height:typeof height==='number'&&height>0&&height<=8000?height:undefined}};
+    }
     if (inlineParent) return undefined;
     const inList = parent === 'bulletList' || parent === 'orderedList';
-    if (inline ? type !== 'paragraph' : inList ? type !== 'listItem' : !blockTypes.has(type)) return undefined;
+    if(inline ? type!=='paragraph' : parent==='table'?type!=='tableRow':parent==='tableRow'?type!=='tableCell':
+      parent==='tableCell'?type!=='paragraph':inList?type!=='listItem':!blockTypes.has(type)) return undefined;
     const validAttrs = inline ? undefined : blockAttributes(type,attrs);
     const children = childrenOf(content,type,depth+1);
-    if ((inList || type === 'blockquote') && !children.length) return undefined;
-    if (type === 'listItem' && children[0]?.type !== 'paragraph') children.unshift({type:'paragraph'});
+    if ((inList || ['blockquote','table','tableRow'].includes(type)) && !children.length) return undefined;
+    if (['listItem','tableCell'].includes(type) && children[0]?.type !== 'paragraph') children.unshift({type:'paragraph'});
     if ((type === 'bulletList' || type === 'orderedList') && !children.length) return undefined;
     return {type,...(validAttrs&&{attrs:validAttrs}),...(children.length&&{content:children})};
   }

@@ -1,6 +1,6 @@
 import { mediaPartSize,mediaUploadLimit,type MediaKind } from '../../lib/media-upload';
 
-type Uploaded = { id:string;url:string };
+type Uploaded = { id:string;url:string;width:number;height:number };
 const root='/api/admin/media';
 async function request<T>(path:string,method:string,body?:BodyInit,type='application/json'):Promise<T> {
   const response=await fetch(root+path,{method,...(body?{headers:{'Content-Type':type},body}:{})});

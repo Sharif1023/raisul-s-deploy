@@ -4,6 +4,8 @@ import { useEffect,useId,useState } from 'react';
 import { activeBlogListingSectionIds,blogPostPath,blogSectionLabels,newBlogPost,type Blog,type BlogPost } from '../../lib/blog';
 import type { BlogRichDocument } from '../../lib/blog-rich-text';
 import type { Site } from '../../lib/site';
+import { blogSlug } from '../../lib/blog';
+import { reviewBlogSeo } from '../../lib/blog-seo-audit';
 import { ImageInput } from './image-input';
 import { PageSectionEditor } from './page-section-editor';
 import { BlogLayoutEditor,BlogPartnersEditor } from './blog-layout-editor';
@@ -32,8 +34,19 @@ function SeoFields({value,change,article=false}:{value:Seo;change:(patch:Partial
     <label>Page title<input value={value.title} maxLength={150} onChange={(event)=>change({title:event.target.value})}/></label>
     <label>Meta description<textarea value={value.description} maxLength={320} rows={3} onChange={(event)=>change({description:event.target.value})}/></label>
     <label>Canonical URL<input value={value.canonical} maxLength={500} placeholder="Leave blank for the website address" onChange={(event)=>change({canonical:event.target.value.trim()})}/></label>
-    <ImageInput label="Sharing image" value={value.shareImage} onChange={(shareImage)=>change({shareImage})}/>
+    <ImageInput label="Sharing image (default)" value={value.shareImage} onChange={(shareImage)=>change({shareImage})}/>
+    {article&&<>
+      <label>Focus keyword<input value={value.focusKeyword||''} maxLength={120} onChange={e=>change({focusKeyword:e.target.value})}/></label>
+      <label>Secondary keywords (comma separated)<textarea rows={2} value={(value.secondaryKeywords||[]).join(', ')}
+        onChange={e=>change({secondaryKeywords:e.target.value.split(',').map(v=>v.trim()).filter(Boolean).slice(0,20)})}/></label>
+      <h3>Social sharing overrides</h3>
+      <p className="rml-muted">Optional: leave blank to use the SEO title, meta description and featured image for Facebook, LinkedIn and X.</p>
+      <label>Social title<input value={value.socialTitle||''} maxLength={150} onChange={e=>change({socialTitle:e.target.value})}/></label>
+      <label>Social description<textarea rows={2} value={value.socialDescription||''} maxLength={320} onChange={e=>change({socialDescription:e.target.value})}/></label>
+      <ImageInput label="Social image override" value={value.socialImage||''} onChange={socialImage=>change({socialImage})}/>
+    </>}
     <label className="rml-inline"><input type="checkbox" checked={value.index} onChange={(event)=>change({index:event.target.checked})}/> Allow search engines to index {article?'this article':'the Blog and its articles'}</label>
+    <label className="rml-inline"><input type="checkbox" checked={value.follow??true} onChange={(event)=>change({follow:event.target.checked})}/> Allow following links (nofollow when off)</label>
   </div>;
 }
 
@@ -54,6 +67,8 @@ export function BlogEditor({site,change,section,canEditContent,canEditSeo,disabl
   const update=(patch:Partial<Blog>)=>change({...site,blog:{...page,...patch}});
   const editListing=(patch:Partial<Blog['listing']>)=>update({listing:{...page.listing,...patch}});
   const editPost=(patch:Partial<BlogPost>)=>post&&update({posts:page.posts.map((item)=>item.id===post.id?{...item,...patch}:item)});
+  const score=post?reviewBlogSeo(post,page):null;
+  const displayStatus=post?.status||(post?.published?'published':'draft');
   const show=(area:BlogEditorSection)=>canEditContent&&(section?section===area:
     area==='posts'?tab==='posts':area==='reading'?tab==='reading':tab==='content');
   function move(delta:number) {
@@ -98,12 +113,17 @@ export function BlogEditor({site,change,section,canEditContent,canEditSeo,disabl
           <button type="button" disabled={index===page.posts.length-1} onClick={()=>move(1)}>Move article down</button>
           <button type="button" className="rml-danger" onClick={()=>update({posts:page.posts.filter((item)=>item.id!==post.id)})}>Remove article</button></div>
         <ArticleTextField label="Article title" plain={post.title} document={post.titleRich} inline disabled={disabled} maxLength={180}
-          change={(title,titleRich)=>editPost({title,titleRich})}/>
+          change={(title,titleRich)=>editPost({title,titleRich,...(post.slug.startsWith('new-article-')||post.slug===blogSlug(post.title)?{slug:blogSlug(title)}:{})})}/>
         <label>Article slug<input value={post.slug} maxLength={100} aria-invalid={!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(post.slug)||page.posts.some((item)=>item.id!==post.id&&item.slug===post.slug)} onChange={(event)=>editPost({slug:event.target.value.toLowerCase().replace(/\s+/g,'-')})}/></label>
         <small className="rml-muted">Article address: {blogPostPath(post)}. Use a unique slug with lower-case letters, numbers and hyphens.</small>
         <ArticleTextField label="Excerpt" plain={post.excerpt} document={post.excerptRich} inline disabled={disabled} maxLength={600}
           change={(excerpt,excerptRich)=>editPost({excerpt,excerptRich})}/>
-        <ImageInput label="Article cover" value={post.image} onChange={(image)=>editPost({image})}/>
+        <ImageInput label="Article cover (auto WebP)" fileName={post.slug} value={post.image} onChange={(image,width,height)=>editPost({image,
+          ...(width&&height?{imageWidth:width,imageHeight:height}:{imageWidth:0,imageHeight:0})})}/>
+        <p className="rml-muted">Recommended image: 1200 × 675 pixels (16:9). Upload a relevant image, then describe its actual content.</p>
+        <div className="rml-grid"><label>Image title<input value={post.imageTitle||''} maxLength={180} onChange={e=>editPost({imageTitle:e.target.value})}/></label>
+          <label>Image caption<input value={post.imageCaption||''} maxLength={500} onChange={e=>editPost({imageCaption:e.target.value})}/></label></div>
+        {Boolean(post.imageWidth&&post.imageHeight)&&<small>Detected image dimensions: {post.imageWidth} × {post.imageHeight}</small>}
         <label>Cover image description<input value={post.imageAlt} maxLength={240} onChange={(event)=>editPost({imageAlt:event.target.value})}/></label>
         <ArticleTextField label="Article text" plain={post.body} document={post.bodyRich} disabled={disabled} maxLength={40000}
           change={(body,bodyRich)=>editPost({body,bodyRich})}/>
@@ -118,9 +138,29 @@ export function BlogEditor({site,change,section,canEditContent,canEditSeo,disabl
         <div className="rml-grid"><label>Author<input value={post.author} maxLength={120} onChange={(event)=>editPost({author:event.target.value})}/></label>
           <label>Publication date<input type="date" value={post.publishedAt} onChange={(event)=>editPost({publishedAt:event.target.value})}/></label>
           <label>Article category<input value={post.category} maxLength={80} onChange={(event)=>editPost({category:event.target.value})}/></label>
+          <label>Author profile URL<input value={post.authorUrl||''} maxLength={1800} onChange={e=>editPost({authorUrl:e.target.value})}/></label>
           <ImageInput label="Article author photo" value={post.authorPhoto} onChange={(authorPhoto)=>editPost({authorPhoto})}/>
         </div>
         <label>Article author bio<textarea value={post.authorBio} rows={3} maxLength={1200} onChange={(event)=>editPost({authorBio:event.target.value})}/></label>
+        <label>Article tags (comma separated)<textarea value={(post.tags||[]).join(', ')} rows={2}
+          onChange={e=>editPost({tags:e.target.value.split(',').map(value=>value.trim()).filter(Boolean).slice(0,20)})}/></label>
+        <div className="rml-grid"><label>Publication status<select value={displayStatus} onChange={e=>{
+          const status=e.target.value as NonNullable<BlogPost['status']>;
+          editPost({status,published:status==='published'});
+        }}><option value="draft">Draft</option><option value="published">Published (after site publish)</option>
+        <option value="scheduled">Scheduled</option><option value="archived">Archived</option></select></label>
+          {displayStatus==='scheduled'&&<label>Schedule publication (your local time)<input type="datetime-local" value={post.scheduledAt?new Date(post.scheduledAt).toLocaleString('sv-SE').replace(' ','T').slice(0,16):''}
+            onChange={e=>editPost({scheduledAt:e.target.value?new Date(e.target.value).toISOString():''})}/></label>}
+          {post.updatedAt&&<small>Last meaningful update: {post.updatedAt}</small>}
+        </div>
+        {canEditSeo&&score&&<section className="rml-blog-seo-report" aria-label="SEO readiness">
+          <h3>SEO readiness: {score.score}% — {score.label}</h3>
+          <progress max={100} value={score.score} aria-label="SEO checklist percentage"/>
+          <p className="rml-muted">{score.note}</p>
+          <details><summary>{score.missing.length} checks need attention (click to review)</summary><ul>
+            {score.missing.map(check=><li key={check.id}><strong>{check.group}:</strong> {check.label}. {check.tip}</li>)}
+          </ul></details>
+        </section>}
         {page.posts.length>1&&<fieldset className="rml-field rml-stack">
           <legend>Related articles</legend><p className="rml-muted">Choose up to four articles or leave this blank to use the category and recent articles.</p>
           {page.posts.filter((item)=>item.id!==post.id).map((item)=>{
@@ -131,7 +171,7 @@ export function BlogEditor({site,change,section,canEditContent,canEditSeo,disabl
           })}
         </fieldset>}
         <label className="rml-inline"><input type="checkbox" checked={post.sample??false} onChange={(event)=>editPost({sample:event.target.checked})}/> Mark as a sample article</label>
-        <label className="rml-inline"><input type="checkbox" checked={post.published} onChange={(event)=>editPost({published:event.target.checked})}/> Show this article after publishing</label>
+        <p className="rml-muted">Drafts are not public. Scheduled posts become public after the set UTC instant, once website changes are published.</p>
         <a className="rml-button" href={'/preview?page=blog&post='+encodeURIComponent(post.slug)} target="_blank" rel="noopener noreferrer">Preview saved article</a>
       </div>:<p className="rml-muted">No articles yet. Add an article to start writing.</p>}
     </section>}
@@ -147,7 +187,24 @@ export function BlogEditor({site,change,section,canEditContent,canEditSeo,disabl
     {!section&&canEditSeo&&tab==='seo'&&<>
       <section className="rml-panel rml-stack"><h2>Blog page SEO</h2><SeoFields value={page.seo} change={(patch)=>update({seo:{...page.seo,...patch}})}/></section>
       <section className="rml-panel rml-stack"><h2>Article SEO</h2>{chooser()}
-        {post?<><h3>{post.title}</h3><SeoFields article value={post.seo} change={(patch)=>editPost({seo:{...post.seo,...patch}})}/></>:<p className="rml-muted">Article SEO settings appear after an article is added.</p>}
+        {post?<><h3>{post.title}</h3><SeoFields article value={post.seo} change={(patch)=>editPost({seo:{...post.seo,...patch}})}/>
+          <div className="rml-blog-social-preview"><strong>Social share preview</strong><p>{post.seo.socialTitle||post.seo.title||post.title}</p>
+            <small>{post.seo.socialDescription||post.seo.description||post.excerpt}</small></div>
+          {score&&<section className="rml-blog-seo-report"><h3>SEO checklist — {score.score}% ({score.label})</h3><progress value={score.score} max={100}/>
+            <p className="rml-muted">{score.note}</p>
+            {(['Technical SEO','Content & quality','Images & sharing'] as const).map(group=><details key={group} open><summary>{group}</summary>
+              <ul>{score.checks.filter(check=>check.group===group).map(check=><li key={check.id}>
+                {check.ok?'✓':'○'} {check.label} {!check.ok&&<small> — {check.tip}</small>}</li>)}</ul>
+            </details>)}</section>}</>:<p className="rml-muted">Article SEO settings appear after an article is added.</p>}
+      </section>
+      <section className="rml-panel rml-stack"><h2>301 blog redirects</h2>
+        <p className="rml-muted">Changing a published article slug creates a redirect on site publish. Manage existing redirects here. Sources must not be active article slugs.</p>
+        {(page.redirects||[]).map((item,index)=><div className="rml-grid" key={index}>
+          <label>Old slug<input value={item.from} onChange={e=>update({redirects:page.redirects.map((x,i)=>i===index?{...x,from:blogSlug(e.target.value)}:x)})}/></label>
+          <label>Current slug<input value={item.to} onChange={e=>update({redirects:page.redirects.map((x,i)=>i===index?{...x,to:blogSlug(e.target.value)}:x)})}/></label>
+          <button type="button" onClick={()=>update({redirects:page.redirects.filter((_,i)=>i!==index)})}>Remove redirect</button>
+        </div>)}
+        <button type="button" disabled={(page.redirects||[]).length>=250||!post} onClick={()=>post&&update({redirects:[...page.redirects,{from:'old-'+crypto.randomUUID().slice(0,8),to:post.slug}]})}>Add manual redirect</button>
       </section>
     </>}
   </div>;

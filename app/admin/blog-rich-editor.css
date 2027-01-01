@@ -221,3 +221,13 @@
     min-height:44px;
   }
 }
+
+.rml-blog-editor-content .tiptap img{max-width:100%;height:auto;border-radius:9px;margin:12px 0;}
+.rml-blog-editor-content .tiptap table{width:100%;border-collapse:collapse;}
+.rml-blog-editor-content .tiptap td{border:1px solid #bfc9d8;padding:8px;min-width:90px;vertical-align:top;}
+
+.rml-blog-seo-report,.rml-blog-social-preview{padding:15px;border:1px solid var(--rml-line);border-radius:10px;background:var(--rml-paper);}
+.rml-blog-seo-report progress{display:block;width:100%;height:12px;margin:10px 0;accent-color:var(--rml-blue);}
+.rml-blog-seo-report summary{cursor:pointer;font-weight:700;margin:10px 0;}
+.rml-blog-seo-report li{margin:5px 0;line-height:1.55;}
+.rml-blog-social-preview p{font-weight:700;}

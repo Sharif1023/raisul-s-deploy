@@ -2,8 +2,19 @@ import { randomBytes } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminEntrySchema, defaultAdminEntry, reservedEntryPaths } from './lib/admin-entry';
 import { adminEntryStatus } from './lib/server-admin-entry';
+import { resolveBlogRedirect } from './lib/blog';
 
 export async function proxy(request:NextRequest) {
+  const slug=request.nextUrl.pathname.match(/^\/blog\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/)?.[1];
+  if(slug){
+    try {
+      const {published}=await import('./server/site-state');
+      const to=resolveBlogRedirect((await published()).blog,slug);
+      if(to){const destination=request.nextUrl.clone();destination.pathname='/blog/'+to;
+        return NextResponse.redirect(destination,301);}
+    }catch(error){console.error('Blog redirect lookup failed:',error instanceof Error?error.name:'unknown');}
+    return NextResponse.next();
+  }
   if (request.nextUrl.pathname==='/admin/canvas' || request.nextUrl.pathname.startsWith('/admin/access/')) return administrationPage(request);
   const entry=request.nextUrl.pathname.slice(1).replace(/\/$/,'');
   if (reservedEntryPaths.has(entry)||!adminEntrySchema.safeParse(entry).success) return NextResponse.next();
@@ -50,4 +61,4 @@ function administrationPage(request:NextRequest,destination?:URL) {
   return destination?NextResponse.rewrite(destination,options):NextResponse.next(options);
 }
 
-export const config = { matcher:['/:entry([a-z0-9-]+)','/admin/canvas','/admin/access/:entry'] };
+export const config = { matcher:['/:entry([a-z0-9-]+)','/admin/canvas','/admin/access/:entry','/blog/:slug'] };

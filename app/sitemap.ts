@@ -21,7 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(aboutPage.seo.index?[{url:aboutPage.seo.canonical||new URL('/about',base).href}]:[]),
     ...(blog.seo.index?[
       {url:blog.seo.canonical||new URL('/blog',base).href},
-      ...publishedBlogPosts(blog).filter((post)=>post.seo.index&&!post.sample).map((post)=>({url:post.seo.canonical||new URL(blogPostPath(post),base).href,...(post.publishedAt?{lastModified:post.publishedAt}:{})})),
+      ...publishedBlogPosts(blog).filter((post)=>post.seo.index&&!post.sample&&(!post.seo.canonical||post.seo.canonical===new URL(blogPostPath(post),base).href)).map((post)=>({url:post.seo.canonical||new URL(blogPostPath(post),base).href,...((post.updatedAt||post.publishedAt)?{lastModified:post.updatedAt||post.publishedAt}:{})})),
     ]:[]),
     ...serviceSlugs.filter((slug)=>servicePages[slug].seo.index).map((slug)=>({url:servicePages[slug].seo.canonical||new URL('/'+slug,base).href})),
   ];

@@ -66,8 +66,13 @@ export const defaultBlogArticleLayout:z.infer<typeof articleLayoutSchema>={
 export const blogSeoSchema=z.object({
   title:z.string().trim().max(150),description:z.string().trim().max(320),
   canonical:z.union([originUrl,z.literal('')]),shareImage:editableImage,index:z.boolean(),
+  follow:z.boolean().default(true),focusKeyword:label(120).default(''),
+  secondaryKeywords:z.array(label(120)).max(20).default([]),
+  socialTitle:label(150).default(''),socialDescription:label(320).default(''),
+  socialImage:editableImage.default(''),
 });
-export const defaultBlogSeo={title:'',description:'',canonical:'',shareImage:'',index:true};
+export const defaultBlogSeo={title:'',description:'',canonical:'',shareImage:'',index:true,follow:true,
+  focusKeyword:'',secondaryKeywords:[] as string[],socialTitle:'',socialDescription:'',socialImage:''};
 const richDocument=(inline:boolean)=>z.unknown().transform((input,ctx)=>{
   const document=sanitizeBlogDocument(input,inline);
   if(document)return document;
@@ -81,7 +86,12 @@ export const blogPostSchema=z.object({
   image:editableImage,imageAlt:z.string().trim().max(240),body:z.string().trim().max(40000),
   titleRich:richDocument(true),excerptRich:richDocument(true),bodyRich:richDocument(false),
   author:label(),authorBio:label(1200).default(''),authorPhoto:editableImage.default(''),
-  category:label(80).default(''),relatedIds:z.array(z.uuid()).max(4).refine((ids)=>new Set(ids).size===ids.length).default([]),
+  category:label(80).default(''),tags:z.array(label(70)).max(20).default([]),
+  authorUrl:editableLink.default(''),imageTitle:label(180).default(''),imageCaption:label(500).default(''),
+  imageWidth:z.number().int().min(0).max(8000).default(0),imageHeight:z.number().int().min(0).max(8000).default(0),
+  status:z.enum(['draft','published','scheduled','archived']).optional(),
+  scheduledAt:z.union([z.iso.datetime({offset:true}),z.literal('')]).default(''),
+  updatedAt:z.union([z.iso.date(),z.literal('')]).default(''),relatedIds:z.array(z.uuid()).max(4).refine((ids)=>new Set(ids).size===ids.length).default([]),
   sample:z.boolean().optional(),published:z.boolean(),publishedAt:z.union([z.iso.date(),z.literal('')]),
   seo:blogSeoSchema.default(()=>({...defaultBlogSeo})),
 }).transform((post)=>({
@@ -106,10 +116,17 @@ const blogFieldsSchema=z.object({
   listing:listingSchema.default(()=>structuredClone(defaultBlogListing)),
   articleLayout:articleLayoutSchema.default(()=>({...defaultBlogArticleLayout})),
   sectionOrder:z.preprocess(upgradeBlogSections,pageSectionsSchema(blogSectionIds)).transform(normalizeBlogSections),posts:z.array(blogPostSchema).max(50),seo:blogSeoSchema,
+  redirects:z.array(z.object({from:z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(100),to:z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(100)})).max(250).default([]),
 }).superRefine((blog,ctx)=>{
   if(new TextEncoder().encode(JSON.stringify(blog)).byteLength>blogMaxBytes) {
     ctx.addIssue({code:'custom',path:['posts'],message:'Keep the total Blog content below 2 MB. Shorten articles or remove older articles before saving.'});
   }
+  for (const post of blog.posts) {
+    if(post.status==='scheduled'&&!post.scheduledAt)ctx.addIssue({code:'custom',path:['posts'],message:'Scheduled articles need a valid future publication time.'});
+  }
+  const slugs=new Set(blog.posts.map(post=>post.slug));
+  if(blog.redirects.some(({from,to})=>from===to||slugs.has(from))||new Set(blog.redirects.map(item=>item.from)).size!==blog.redirects.length)
+    ctx.addIssue({code:'custom',path:['redirects'],message:'Redirect sources must be unique and must not be active article slugs.'});
   for(const key of ['id','slug'] as const) {
     if(new Set(blog.posts.map((post)=>post[key])).size!==blog.posts.length) {
       ctx.addIssue({code:'custom',path:['posts'],message:`Article ${key==='id'?'IDs':'slugs'} must be unique.`});
@@ -123,7 +140,7 @@ const previousBlog:Omit<Blog,'starterInitialized'>={
   intro:'Practical perspectives on clearer campaigns, reliable measurement and meaningful business growth.',
   emptyTitle:'Fresh insights are on the way.',emptyBody:'New articles will appear here as they are published.',
   ctaTitle:'Ready to discuss your next stage of growth?',ctaBody:'Tell me what you’re working on and the outcome you want to improve.',
-  ctaLabel:'Let’s talk',ctaHref:'/contact',sectionOrder:normalizeBlogSections(),posts:[],
+  ctaLabel:'Let’s talk',ctaHref:'/contact',sectionOrder:normalizeBlogSections(),posts:[],redirects:[],
   listing:structuredClone(defaultBlogListing),articleLayout:{...defaultBlogArticleLayout},
   seo:{...defaultBlogSeo,title:'Blog | Raisul’s Marketing Lab',description:'Ideas on advertising strategy, conversion tracking and business growth from Raisul’s Marketing Lab.'},
 };
@@ -172,19 +189,56 @@ export const initialBlog=addBlogStarterContent({...previousBlog,starterInitializ
 
 export function newBlogPost():BlogPost {
   const id=crypto.randomUUID();
-  return {id,slug:'new-article-'+id.slice(0,8),title:'New article',excerpt:'',image:'',imageAlt:'',body:'',author:'',authorBio:'',authorPhoto:'',category:'',relatedIds:[],published:false,publishedAt:'',seo:{...defaultBlogSeo}};
+  return {id,slug:'new-article-'+id.slice(0,8),title:'New article',excerpt:'',image:'',imageAlt:'',body:'',author:'',authorBio:'',authorUrl:'',authorPhoto:'',category:'',tags:[],imageTitle:'',imageCaption:'',imageWidth:0,imageHeight:0,relatedIds:[],published:false,scheduledAt:'',updatedAt:'',publishedAt:'',seo:{...defaultBlogSeo}};
 }
 export function withBlogDefaults(saved:Blog|undefined):Blog {
   if (!saved) return structuredClone(initialBlog);
   const blog=upgradeBlogStarter(saved) as Blog;
   const sectionOrder=upgradeBlogSections(blog.sectionOrder);
-  return {...blog,starterInitialized:true,
+  return {...blog,starterInitialized:true,redirects:blog.redirects??[],
     listing:blog.listing??structuredClone(defaultBlogListing),articleLayout:blog.articleLayout??{...defaultBlogArticleLayout},
     sectionOrder:normalizeBlogSections(Array.isArray(sectionOrder)?sectionOrder:undefined),
-    posts:blog.posts.map((post)=>({...post,authorBio:post.authorBio??'',authorPhoto:post.authorPhoto??'',category:post.category??'',relatedIds:post.relatedIds??[]})),
+    posts:blog.posts.map((post)=>({...post,authorBio:post.authorBio??'',authorPhoto:post.authorPhoto??'',
+      authorUrl:post.authorUrl??'',category:post.category??'',tags:post.tags??[],imageTitle:post.imageTitle??'',imageCaption:post.imageCaption??'',
+      imageWidth:post.imageWidth??0,imageHeight:post.imageHeight??0,updatedAt:post.updatedAt??'',scheduledAt:post.scheduledAt??'',
+      relatedIds:post.relatedIds??[],seo:{...defaultBlogSeo,...post.seo}})),
   };
 }
-export function publishedBlogPosts(blog:Blog) { return blog.posts.filter((post)=>post.published); }
+export function blogPostLive(post:BlogPost,now=Date.now()) {
+  if(post.sample)return Boolean(post.published);
+  if(post.status==='archived'||post.status==='draft')return false;
+  if(post.status==='scheduled')return Boolean(post.scheduledAt)&&new Date(post.scheduledAt).getTime()<=now;
+  return post.published;
+}
+export function publishedBlogPosts(blog:Blog) { return blog.posts.filter((post)=>blogPostLive(post)); }
+export function blogSlug(title:string) { return title.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,100)||'article'; }
+export function resolveBlogRedirect(blog:Blog,slug:string) {
+  const redirect=blog.redirects?.find(item=>item.from===slug);
+  return redirect&&publishedBlogPosts(blog).some(item=>item.slug===redirect.to)?redirect.to:undefined;
+}
+export function publishBlogState(next:Blog,previous:Blog,now=new Date()):Blog {
+  const date=now.toISOString().slice(0,10);
+  const former=new Map(previous.posts.map(item=>[item.id,item]));
+  const posts=next.posts.map(post=>{
+    const old=former.get(post.id);
+    const live=blogPostLive(post,now.getTime());
+    const wasLive=old&&blogPostLive(old,now.getTime());
+    const meaningful=!old||['title','excerpt','body','bodyRich','image','imageAlt'].some(key=>
+      JSON.stringify(post[key as keyof BlogPost])!==JSON.stringify(old[key as keyof BlogPost]));
+    return {...post,publishedAt:post.publishedAt||(post.status==='scheduled'&&post.scheduledAt?post.scheduledAt.slice(0,10):live?date:''),
+      updatedAt:live&&meaningful?(wasLive?date:post.publishedAt||date):post.updatedAt};
+  });
+  const kept=new Set(posts.map(item=>item.slug));
+  const oldRedirects=previous.redirects??[];
+  const changed=posts.flatMap(post=>{const old=former.get(post.id);return old&&old.slug!==post.slug&&blogPostLive(old,now.getTime())?[{from:old.slug,to:post.slug}]:[];});
+  const targets=new Map([...oldRedirects,...next.redirects,...changed].map(item=>[item.from,item.to]));
+  const redirects=[...targets].flatMap(([from,destination])=>{
+    let to=destination;const seen=new Set([from]);
+    while(targets.has(to)&&!seen.has(to)){seen.add(to);to=targets.get(to)!;}
+    return seen.has(to)||from===to||kept.has(from)||!kept.has(to)?[]:[{from,to}];
+  });
+  return {...next,posts,redirects:redirects.slice(-250)};
+}
 export function blogPostPath(post:Pick<BlogPost,'slug'>) { return '/blog/'+post.slug; }
 export function blogFilters({month,category}:{month?:string|string[];category?:string|string[]}) {
   return {
@@ -214,11 +268,11 @@ export function relatedBlogPosts(posts:readonly BlogPost[],post:BlogPost,limit:n
   const same=post.category?other.filter((item)=>item.category.toLowerCase()===post.category.toLowerCase()):[];
   return [...same,...other.filter((item)=>!same.includes(item))].slice(0,limit);
 }
-export function blogContent({seo:_seo,posts,...content}:Blog) {
+export function blogContent({seo:_seo,redirects:_redirects,posts,...content}:Blog) {
   return {...content,posts:posts.map(({seo:_postSeo,...post})=>post)};
 }
 export function blogSeo(blog:Blog) {
-  return {page:blog.seo,posts:Object.fromEntries(blog.posts.filter((post)=>
-    Object.entries(defaultBlogSeo).some(([key,value])=>post.seo[key as keyof typeof defaultBlogSeo]!==value))
+  return {page:blog.seo,redirects:blog.redirects,posts:Object.fromEntries(blog.posts.filter((post)=>
+    Object.entries(defaultBlogSeo).some(([key,value])=>JSON.stringify(post.seo[key as keyof typeof defaultBlogSeo]??value)!==JSON.stringify(value)))
     .map((post)=>[post.id,post.seo]))};
 }

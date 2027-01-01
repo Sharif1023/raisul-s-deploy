@@ -25,7 +25,7 @@ export const blogStarterTestimonial: Blog['listing']['testimonial'] = {
   href:'',
 };
 
-const articles: Array<Omit<BlogPost,'author'|'authorBio'|'authorPhoto'|'published'|'sample'|'seo'>> = [
+const articles: Array<Omit<BlogPost,'author'|'authorBio'|'authorPhoto'|'published'|'sample'|'seo'|'authorUrl'|'tags'|'imageTitle'|'imageCaption'|'imageWidth'|'imageHeight'|'scheduledAt'|'updatedAt'>> = [
   {
     id:"e7f4d460-0638-587b-8826-83c0d02974ef",
     slug:"build-a-measurement-plan",
@@ -147,6 +147,7 @@ export const blogStarterArticles = articles.map((article)=>({
   author:'Preview editorial team',
   authorBio:'This sample author profile demonstrates the layout for a guest contributor.',
   authorPhoto:'/assets/optimized/portrait-320.webp',
+  authorUrl:'',tags:[],imageTitle:'',imageCaption:'',imageWidth:0,imageHeight:0,scheduledAt:'',updatedAt:'',
   published:true,
   sample:true,
 }));

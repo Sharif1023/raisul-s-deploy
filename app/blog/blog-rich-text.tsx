@@ -13,7 +13,7 @@ function renderNode(node: BlogRichDocument, key: number, allowLinks: boolean): R
         case 'italic': return <em>{contents}</em>;
         case 'underline': return <u>{contents}</u>;
         case 'strike': return <s>{contents}</s>;
-        case 'link': return allowLinks ? <a href={String(values.href)}>{contents}</a> : contents;
+        case 'link': return allowLinks ? <a href={String(values.href)} rel={[String(values.rel||''),...(values.target==='_blank'?['noopener noreferrer']:[])].filter(Boolean).join(' ')||undefined} target={values.target==='_blank'?'_blank':undefined}>{contents}</a> : contents;
         case 'highlight': return <mark style={values.color?{backgroundColor:String(values.color)}:undefined}>{contents}</mark>;
         case 'blur': return <span className="rml-blog-text-effect" style={{filter:`blur(${values.radius}px)`}}>{contents}</span>;
         case 'textStyle': return <span style={{color:values.color as string|undefined,fontSize:values.fontSize as string|undefined}}>{contents}</span>;
@@ -36,6 +36,12 @@ function renderNode(node: BlogRichDocument, key: number, allowLinks: boolean): R
     case 'bulletList': return <ul key={key}>{children}</ul>;
     case 'orderedList': return <ol key={key} start={attrs.start as number|undefined}>{children}</ol>;
     case 'listItem': return <li key={key}>{children}</li>;
+    case 'image': return <figure key={key} className="rml-blog-inline-image"><img
+      src={String(attrs.src)} alt={String(attrs.alt??'')} title={String(attrs.title??'')||undefined}
+      width={Number(attrs.width)||1200} height={Number(attrs.height)||675} loading="lazy" decoding="async"/></figure>;
+    case 'table': return <div key={key} className="rml-blog-table-scroll"><table><tbody>{children}</tbody></table></div>;
+    case 'tableRow': return <tr key={key}>{children}</tr>;
+    case 'tableCell': return <td key={key}>{children}</td>;
     case 'hardBreak': return <br key={key}/>;
     default: return <Fragment key={key}>{children}</Fragment>;
   }

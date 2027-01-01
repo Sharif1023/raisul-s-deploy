@@ -6,9 +6,9 @@ import { editableImage } from '../../lib/urls';
 export const imageAccept = 'image/jpeg,image/png,image/webp,image/avif,image/gif,.jpg,.jpeg,.png,.webp,.avif,.gif';
 export const ImageUploadContext = createContext({ canUpload: false, uploading: (_value: boolean) => {} });
 
-export const uploadImage = (file:File) => uploadMedia(file,'image');
+export const uploadImage = (file:File,name?:string) => uploadMedia(name?new File([file],name+'.webp',{type:file.type}):file,'image');
 
-export function ImageInput({id, label, value, onChange}: {id?: string; label: string; value: string; onChange: (image: string)=>void}) {
+export function ImageInput({id, label, value, onChange,fileName}: {id?: string; label: string; value: string; fileName?:string; onChange: (image: string,width?:number,height?:number)=>void}) {
   const inputId = useId();
   const {canUpload, uploading} = useContext(ImageUploadContext);
   const [pending, setPending] = useState(false);
@@ -19,8 +19,8 @@ export function ImageInput({id, label, value, onChange}: {id?: string; label: st
   async function choose(file: File) {
     setPending(true); setError(''); setUploaded(false); uploading(true);
     try {
-      const {url} = await uploadImage(file);
-      onChange(url); setUploaded(true);
+      const {url,width,height} = await uploadImage(file,fileName);
+      onChange(url,width,height); setUploaded(true);
     } catch (error) {
       setError((error as Error).message);
     } finally {

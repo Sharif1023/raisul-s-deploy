@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import Image from 'next/image';
 import type { BlogPost } from '../../lib/blog';
 import { blogArchive,blogFilters,blogPostPath,publishedBlogPosts,recentBlogPosts,relatedBlogPosts,withBlogDefaults } from '../../lib/blog';
 import type { BlogRichDocument } from '../../lib/blog-rich-text';
@@ -28,6 +29,44 @@ function ArticleExcerpt({post}:{post:BlogPost}) {
   return <BlogRichText document={post.excerptRich} fallback={post.excerpt} inline/>;
 }
 
+// Resolve the Next image component across module formats.
+const OptimizedBlogImage: typeof Image = (() => {
+  let component: unknown = Image;
+
+  for (let depth = 0; depth < 4; depth++) {
+    if (
+      typeof component === 'function' ||
+      (
+        typeof component === 'object' &&
+        component !== null &&
+        '$$typeof' in component
+      )
+    ) {
+      return component as typeof Image;
+    }
+
+    component =
+      typeof component === 'object' &&
+      component !== null &&
+      'default' in component
+        ? (component as { default?: unknown }).default
+        : null;
+  }
+
+  return 'img' as unknown as typeof Image;
+})();
+function BlogImage({post,cover=false}:{post:BlogPost;cover?:boolean}){
+  if(!post.image)return null;
+  const alt=cover?post.imageAlt:'';
+  const internal=post.image.startsWith('/api/media/')||post.image.startsWith('/assets/');
+  const width=post.imageWidth||1200,height=post.imageHeight||675;
+  const photo=internal?<OptimizedBlogImage src={post.image} alt={alt} width={width} height={height}
+    sizes={cover?'(max-width: 900px) 100vw, 760px':'(max-width: 680px) 100vw, (max-width: 980px) 50vw, 33vw'}
+    loading={cover?'eager':'lazy'} fetchPriority={cover?'high':undefined} title={post.imageTitle||undefined}/>:
+    <img src={post.image} alt={alt} width={width} height={height} loading={cover?'eager':'lazy'}
+      fetchPriority={cover?'high':undefined} title={post.imageTitle||undefined} decoding="async"/>;
+  return cover?<figure className="rml-blog-cover-wrap">{photo}{post.imageCaption&&<figcaption>{post.imageCaption}</figcaption>}</figure>:photo;
+}
 function ArticleIcon() {
   return <svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" focusable="false"><path d="M12 6h18l7 7v29H12V6Z"/><path d="M29 6v9h8M19 23h11M19 29h11M19 35h7"/></svg>;
 }
@@ -88,7 +127,7 @@ function ArticleGrid({page,posts,links,filters,editing}:{page:Site['blog'];posts
       return <article className="rml-blog-card reveal" key={post.id} data-blog-month={post.publishedAt.slice(0,7)}
         data-blog-category={post.category} data-editor-fields={editing?`posts.${index}.image posts.${index}.title posts.${index}.category`:undefined}>
         <a href={links.post(post)} className="rml-blog-card-image" tabIndex={-1} aria-hidden="true">
-          {post.image?<img src={post.image} alt="" width="800" height="500" loading="lazy" decoding="async"/>:<span className="rml-blog-card-placeholder"><ArticleIcon/></span>}
+          {post.image?<BlogImage post={post}/>:<span className="rml-blog-card-placeholder"><ArticleIcon/></span>}
         </a>
         <div className="rml-blog-card-copy">
           <div className="rml-blog-card-title"><h2><a href={links.post(post)}><ArticleTitle post={post}/></a></h2>
@@ -116,7 +155,7 @@ function authorProfile(site:Site,post:BlogPost) {
   const defaultName=layout.authorName||site.aboutPage.name;
   const guest=Boolean(post.author&&!sameCategory(post.author,defaultName));
   return {name:post.author||defaultName,bio:post.authorBio||(guest?'':layout.authorBio||site.aboutPage.intro),
-    photo:post.authorPhoto||(guest?'':layout.authorPhoto||site.aboutPage.image),href:guest?'':layout.authorHref,guest};
+    photo:post.authorPhoto||(guest?'':layout.authorPhoto||site.aboutPage.image),href:post.authorUrl||(guest?'':layout.authorHref),guest};
 }
 
 function AuthorProfile({profile,children}:{profile:ReturnType<typeof authorProfile>;children?:ReactNode}) {
@@ -146,6 +185,7 @@ function ArticleView({site,post,posts,links,preview,canonical}:{
         <div className="rml-blog-byline">
           {layout.showCategory&&post.category&&<a href={links.list({category:post.category})}>{post.category}</a>}
           {layout.showDate&&<DateLabel date={post.publishedAt}/>}
+          {layout.showDate&&post.updatedAt&&post.updatedAt!==post.publishedAt&&<span className="rml-blog-update">Updated <DateLabel date={post.updatedAt}/></span>}
           {layout.showByline&&profile.name&&<span>By {profile.name}</span>}
         </div>
         {layout.showExcerpt&&post.excerpt&&<p className="rml-page-lede"><ArticleExcerpt post={post}/></p>}
@@ -153,8 +193,9 @@ function ArticleView({site,post,posts,links,preview,canonical}:{
     </header>
     <div className="rml-blog-reading rml-page-container" data-author={layout.showAuthor||undefined} data-sidebar={Boolean(recent.length||archive.length)||undefined}>
       <article className="rml-blog-article" aria-label={post.title}>
-        {layout.showCover&&post.image&&<img className="rml-blog-cover" src={post.image} alt={post.imageAlt} width="1200" height="750" fetchPriority="high" decoding="async"/>}
+        {layout.showCover&&post.image&&<BlogImage post={post} cover/>}
         {post.body?<BlogBody body={post.body} document={post.bodyRich}/>:<p className="rml-blog-empty-copy">This draft has no article text yet.</p>}
+        {Boolean(post.tags?.length)&&<div className="rml-blog-tags" aria-label="Article tags">{post.tags.map(tag=><span key={tag}>{tag}</span>)}</div>}
         {layout.showShare&&fullUrl&&<section className="rml-blog-share" aria-label={layout.shareTitle||'Share this article'}>
           <h2>{layout.shareTitle}</h2><ul>
             <li><a href={'https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(canonical)} target="_blank" rel="noopener noreferrer">Facebook</a></li>
@@ -204,13 +245,27 @@ export function BlogView({site,post,preview=false,editing=false,base='',filters=
   const entry=post?page.posts.find((item)=>item.id===post.id)??post:undefined;
   const canonical=entry?(entry.seo.canonical||(base?new URL(blogPostPath(entry),base).href:blogPostPath(entry))):'';
   const author=entry?.author||page.articleLayout.authorName||site.aboutPage.name;
+  const origin=base?new URL('/',base).href:'';
   const schema=entry&&base&&!drafts?{
-    '@context':'https://schema.org','@type':'BlogPosting',headline:entry.title,description:entry.excerpt,
-    mainEntityOfPage:{'@type':'WebPage','@id':canonical},url:canonical,
-    ...(author?{author:{'@type':'Person',name:author}}:{}),
-    ...(entry.category?{articleSection:entry.category}:{}),
-    ...(entry.publishedAt?{datePublished:entry.publishedAt}:{}),
-    ...(entry.image?{image:[new URL(entry.image,base).href]}:{}),
+    '@context':'https://schema.org','@graph':[
+      {'@type':'BlogPosting','@id':canonical+'#article',headline:entry.title,description:entry.excerpt,
+        mainEntityOfPage:{'@type':'WebPage','@id':canonical},url:canonical,
+        ...(author?{author:{'@type':'Person',name:author,
+          ...((entry.authorUrl||page.articleLayout.authorHref)?{url:new URL(entry.authorUrl||page.articleLayout.authorHref,base).href}:{})}}:{}),
+        publisher:{'@type':'Organization','@id':origin+'#organization',name:'Raisuls Marketing Lab',url:origin},
+        ...(entry.category?{articleSection:entry.category}:{}),
+        ...(entry.publishedAt?{datePublished:entry.publishedAt}:{}),
+        ...((entry.updatedAt||entry.publishedAt)?{dateModified:entry.updatedAt||entry.publishedAt}:{}),
+        ...(entry.image?{image:[new URL(entry.image,base).href]}:{})},
+      {'@type':'BreadcrumbList','@id':canonical+'#breadcrumb','itemListElement':[
+        {'@type':'ListItem',position:1,name:'Home',item:origin},
+        {'@type':'ListItem',position:2,name:'Blog',item:new URL('/blog',base).href},
+        {'@type':'ListItem',position:3,name:entry.title,item:canonical},
+      ]},
+      {'@type':'Organization','@id':origin+'#organization',name:'Raisuls Marketing Lab',url:origin,
+        ...(site.seo.favicon?{logo:new URL(site.seo.favicon,base).href}:{})},
+      {'@type':'WebSite','@id':origin+'#website',name:'Raisuls Marketing Lab',url:origin},
+    ],
   }:null;
   const enabled=page.sectionOrder.filter((section)=>section.enabled&&section.id!=='intro');
   return <SiteView site={normalizedSite} preview={preview} editing={editing} blogPage blogSlug={entry?.slug} routeVariant={JSON.stringify(filters)}>

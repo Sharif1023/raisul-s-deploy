@@ -8,14 +8,16 @@ export function blogMetadata(site:Site,base:string,post?:BlogPost):Metadata {
   const title=settings.title||(post?post.title:site.blog.title);
   const description=settings.description||(post?post.excerpt:site.blog.intro);
   const canonical=settings.canonical||new URL(post?blogPostPath(post):'/blog',base).href;
-  const image=settings.shareImage||post?.image||site.blog.seo.shareImage;
+  const image=settings.socialImage||settings.shareImage||post?.image||site.blog.seo.shareImage;
+  const shareTitle=settings.socialTitle||title;
+  const shareDescription=settings.socialDescription||description;
   const index=site.seo.index&&site.blog.seo.index&&settings.index&&!post?.sample;
   const author=post?(post.author||site.blog.articleLayout?.authorName||site.aboutPage.name):'';
   return {
-    metadataBase:new URL(base),title,description,alternates:{canonical},robots:{index,follow:index},
+    metadataBase:new URL(base),title,description,alternates:{canonical},robots:{index,follow:settings.follow??true},
     icons:{icon:site.seo.favicon||site.fields['shared.logo']||'/assets/images/logo.png'},
-    openGraph:{type:post?'article':'website',url:canonical,title,description,images:image?[image]:[],
+    openGraph:{type:post?'article':'website',url:canonical,title:shareTitle,description:shareDescription,images:image?[image]:[],
       ...(post?.publishedAt?{publishedTime:post.publishedAt}:{}),...(author?{authors:[author]}:{})},
-    twitter:{card:image?'summary_large_image':'summary',title,description,images:image?[image]:[]},
+    twitter:{card:image?'summary_large_image':'summary',title:shareTitle,description:shareDescription,images:image?[image]:[]},
   };
 }
