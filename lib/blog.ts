@@ -89,6 +89,9 @@ export const blogPostSchema=z.object({
   category:label(80).default(''),tags:z.array(label(70)).max(20).default([]),
   authorUrl:editableLink.default(''),imageTitle:label(180).default(''),imageCaption:label(500).default(''),
   imageWidth:z.number().int().min(0).max(8000).default(0),imageHeight:z.number().int().min(0).max(8000).default(0),
+  imageVariants:z.object({landscape:editableImage.optional(),square:editableImage.optional()}).default(()=>({})),
+  summary:z.array(z.string().trim().min(1).max(300)).max(5).default([]),
+  faqs:z.array(z.object({question:z.string().trim().max(250),answer:z.string().trim().max(1600)})).max(12).default([]),
   status:z.enum(['draft','published','scheduled','archived']).optional(),
   scheduledAt:z.union([z.iso.datetime({offset:true}),z.literal('')]).default(''),
   updatedAt:z.union([z.iso.date(),z.literal('')]).default(''),relatedIds:z.array(z.uuid()).max(4).refine((ids)=>new Set(ids).size===ids.length).default([]),
@@ -189,7 +192,7 @@ export const initialBlog=addBlogStarterContent({...previousBlog,starterInitializ
 
 export function newBlogPost():BlogPost {
   const id=crypto.randomUUID();
-  return {id,slug:'new-article-'+id.slice(0,8),title:'New article',excerpt:'',image:'',imageAlt:'',body:'',author:'',authorBio:'',authorUrl:'',authorPhoto:'',category:'',tags:[],imageTitle:'',imageCaption:'',imageWidth:0,imageHeight:0,relatedIds:[],published:false,scheduledAt:'',updatedAt:'',publishedAt:'',seo:{...defaultBlogSeo}};
+  return {id,slug:'new-article-'+id.slice(0,8),title:'New article',excerpt:'',image:'',imageAlt:'',body:'',author:'',authorBio:'',authorUrl:'',authorPhoto:'',category:'',tags:[],imageTitle:'',imageCaption:'',imageWidth:0,imageHeight:0,imageVariants:{},summary:[],faqs:[],relatedIds:[],published:false,scheduledAt:'',updatedAt:'',publishedAt:'',seo:{...defaultBlogSeo}};
 }
 export function withBlogDefaults(saved:Blog|undefined):Blog {
   if (!saved) return structuredClone(initialBlog);
@@ -200,7 +203,8 @@ export function withBlogDefaults(saved:Blog|undefined):Blog {
     sectionOrder:normalizeBlogSections(Array.isArray(sectionOrder)?sectionOrder:undefined),
     posts:blog.posts.map((post)=>({...post,authorBio:post.authorBio??'',authorPhoto:post.authorPhoto??'',
       authorUrl:post.authorUrl??'',category:post.category??'',tags:post.tags??[],imageTitle:post.imageTitle??'',imageCaption:post.imageCaption??'',
-      imageWidth:post.imageWidth??0,imageHeight:post.imageHeight??0,updatedAt:post.updatedAt??'',scheduledAt:post.scheduledAt??'',
+      imageWidth:post.imageWidth??0,imageHeight:post.imageHeight??0,imageVariants:post.imageVariants??{},
+      summary:post.summary??[],faqs:post.faqs??[],updatedAt:post.updatedAt??'',scheduledAt:post.scheduledAt??'',
       relatedIds:post.relatedIds??[],seo:{...defaultBlogSeo,...post.seo}})),
   };
 }
@@ -223,7 +227,7 @@ export function publishBlogState(next:Blog,previous:Blog,now=new Date()):Blog {
     const old=former.get(post.id);
     const live=blogPostLive(post,now.getTime());
     const wasLive=old&&blogPostLive(old,now.getTime());
-    const meaningful=!old||['title','excerpt','body','bodyRich','image','imageAlt'].some(key=>
+    const meaningful=!old||['title','excerpt','body','bodyRich','image','imageAlt','imageCaption','summary','faqs','seo','category','tags'].some(key=>
       JSON.stringify(post[key as keyof BlogPost])!==JSON.stringify(old[key as keyof BlogPost]));
     return {...post,publishedAt:post.publishedAt||(post.status==='scheduled'&&post.scheduledAt?post.scheduledAt.slice(0,10):live?date:''),
       updatedAt:live&&meaningful?(wasLive?date:post.publishedAt||date):post.updatedAt};

@@ -8,6 +8,7 @@ const paths={
   email:'M3 5h18v14H3zM3 7l9 6 9-6',
   leads:'M3 5h18v14H3zM3 7l9 6 9-6',
   analytics:'M4 4v16h16M7 16l4-5 3 2 5-6',
+  gsc:'M9 18a8 8 0 1 1 9-9M17 17l4 4M4 14h5l3-6 3 9 2-4',
   tracking:'M3 12h4l3-7 4 14 3-7h4',
   history:'M4 10a8 8 0 1 1 1 7M4 5v5h5m3-3v5l3 2',
   team:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8c0-4 3-6 7-6s7 2 7 6',

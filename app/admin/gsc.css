@@ -1,0 +1,50 @@
+.gsc-dashboard{max-width:1200px;gap:17px}
+.gsc-banner h2{margin-bottom:2px}
+.gsc-pill{display:inline-flex;align-items:center;border-radius:99px;padding:7px 11px;font-size:12px;font-weight:750;background:#f4f5f9;color:#526076;border:1px solid #d9e1ed}
+.gsc-pill-on{background:#e8f6ee;color:#23623c;border-color:#b8e6cb}
+.gsc-config{display:flex;flex-wrap:wrap;gap:12px;color:var(--rml-muted);font-size:13px}
+.gsc-config strong{color:var(--rml-ink)}
+.gsc-setup{border:1px solid #e0e6f0;background:#f8faff;border-radius:10px;padding:14px;display:grid;gap:8px}
+.gsc-small{font-size:12px;line-height:1.6}
+.gsc-setup code{overflow-wrap:anywhere;color:#242481}
+.gsc-setup a{color:var(--rml-blue);font-weight:700}
+.gsc-settings{display:grid;gap:12px}
+.gsc-settings label{max-width:680px}
+.gsc-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.gsc-actions small{flex-basis:100%;color:var(--rml-muted)}
+.gsc-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.gsc-stat{border-radius:12px;background:#f7f8fc;border:1px solid #e8ebf3;padding:15px 13px;display:grid;gap:5px;min-width:0}
+.gsc-stat>span{font-size:12px;color:var(--rml-muted);font-weight:700}
+.gsc-stat>strong{font-size:clamp(20px,2.6vw,28px);font-weight:780;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.gsc-delta{display:block;font-size:11px;color:#64748b;font-variant-numeric:tabular-nums;line-height:1.45}
+.gsc-positive{color:#167649}.gsc-negative{color:#ac2e43}
+.gsc-table td{vertical-align:middle!important}
+.gsc-table td:not(:first-child),.gsc-table th:not(:first-child){font-variant-numeric:tabular-nums;white-space:nowrap}
+.gsc-table tr.gsc-selected{background:#eef0ff}
+.gsc-blog-link{font-size:13px!important;font-weight:750!important;text-align:left!important;border:0!important;background:transparent!important;color:var(--rml-blue)!important;padding:4px 0!important;min-height:auto!important;line-height:1.35!important}
+.gsc-blog-link:hover{text-decoration:underline}
+.gsc-table td small{font-size:11px;display:block;margin-top:3px}
+.gsc-table td small a{text-decoration:none}
+.gsc-section{padding-top:14px;border-top:1px solid var(--rml-line)}
+.gsc-section h3{margin-top:0;margin-bottom:12px}
+.gsc-trend svg{display:block;width:100%;height:160px;color:var(--rml-muted)}
+.gsc-trend-ends{display:flex;justify-content:space-between;color:var(--rml-muted);font-size:11px;padding:0 13px}
+.gsc-inspection{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.gsc-inspection>div{border:1px solid var(--rml-line);border-radius:9px;padding:11px;display:grid;gap:4px;min-width:0}
+.gsc-inspection span{font-size:11px;color:var(--rml-muted)}
+.gsc-inspection strong{font-size:12px;overflow-wrap:anywhere}
+.gsc-inspection .gsc-full{grid-column:1/-1}
+.gsc-empty{background:#f8f9fd;border:1px dashed #ccd6e7;border-radius:9px;padding:14px;font-size:13px;color:var(--rml-muted)}
+.gsc-footnote{font-size:12px;line-height:1.65}
+@media(max-width:1050px){.gsc-stats{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:540px){.gsc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.gsc-stat{padding:11px 9px}.gsc-stat>strong{font-size:20px}.gsc-inspection{grid-template-columns:1fr}.gsc-inspection .gsc-full{grid-column:auto}}
+.gsc-admin-credentials{display:grid;gap:14px;background:#f8faff;border:1px solid #e0e6f0;border-radius:12px;padding:18px}
+.gsc-settings-heading{display:grid;gap:4px}
+.gsc-settings-heading p{margin:0}
+.gsc-settings-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.gsc-settings-fields label{display:grid;gap:7px;font-size:12px;font-weight:700;min-width:0}
+.gsc-settings-fields label:last-child{grid-column:1/-1}
+.gsc-settings-fields input{width:100%;min-width:0;max-width:100%;font-size:13px;font-weight:500}
+.gsc-redirect-note{display:grid;gap:7px;border:1px dashed #cad6e8;padding:10px 12px;border-radius:9px;font-size:12px}
+.gsc-redirect-note code{font-size:12px;overflow-wrap:anywhere}
+@media(max-width:700px){.gsc-settings-fields{grid-template-columns:1fr}.gsc-settings-fields label:last-child{grid-column:auto}.gsc-admin-credentials{padding:13px}}

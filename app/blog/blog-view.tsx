@@ -194,7 +194,14 @@ function ArticleView({site,post,posts,links,preview,canonical}:{
     <div className="rml-blog-reading rml-page-container" data-author={layout.showAuthor||undefined} data-sidebar={Boolean(recent.length||archive.length)||undefined}>
       <article className="rml-blog-article" aria-label={post.title}>
         {layout.showCover&&post.image&&<BlogImage post={post} cover/>}
+        {Boolean(post.summary?.length)&&<section className="rml-blog-takeaways" aria-label="Key takeaways">
+          <h2>Key takeaways</h2><ul>{post.summary.map((point,i)=><li key={i}>{point}</li>)}</ul>
+        </section>}
         {post.body?<BlogBody body={post.body} document={post.bodyRich}/>:<p className="rml-blog-empty-copy">This draft has no article text yet.</p>}
+        {Boolean(post.faqs?.length)&&<section className="rml-blog-faqs" aria-label="Frequently asked questions">
+          <h2>Frequently asked questions</h2>
+          {post.faqs.map((faq,i)=><div className="rml-blog-faq-item" key={i}><h3>{faq.question}</h3><p>{faq.answer}</p></div>)}
+        </section>}
         {Boolean(post.tags?.length)&&<div className="rml-blog-tags" aria-label="Article tags">{post.tags.map(tag=><span key={tag}>{tag}</span>)}</div>}
         {layout.showShare&&fullUrl&&<section className="rml-blog-share" aria-label={layout.shareTitle||'Share this article'}>
           <h2>{layout.shareTitle}</h2><ul>
@@ -256,7 +263,8 @@ export function BlogView({site,post,preview=false,editing=false,base='',filters=
         ...(entry.category?{articleSection:entry.category}:{}),
         ...(entry.publishedAt?{datePublished:entry.publishedAt}:{}),
         ...((entry.updatedAt||entry.publishedAt)?{dateModified:entry.updatedAt||entry.publishedAt}:{}),
-        ...(entry.image?{image:[new URL(entry.image,base).href]}:{})},
+        ...(entry.image?{image:[entry.image,entry.imageVariants?.landscape,entry.imageVariants?.square]
+          .filter((value):value is string=>Boolean(value)).map(value=>new URL(value,base).href)}:{})},
       {'@type':'BreadcrumbList','@id':canonical+'#breadcrumb','itemListElement':[
         {'@type':'ListItem',position:1,name:'Home',item:origin},
         {'@type':'ListItem',position:2,name:'Blog',item:new URL('/blog',base).href},
@@ -265,6 +273,9 @@ export function BlogView({site,post,preview=false,editing=false,base='',filters=
       {'@type':'Organization','@id':origin+'#organization',name:'Raisuls Marketing Lab',url:origin,
         ...(site.seo.favicon?{logo:new URL(site.seo.favicon,base).href}:{})},
       {'@type':'WebSite','@id':origin+'#website',name:'Raisuls Marketing Lab',url:origin},
+      ...(entry.faqs?.length?[{'@type':'FAQPage','@id':canonical+'#faq',mainEntity:entry.faqs.map(faq=>({
+        '@type':'Question',name:faq.question,acceptedAnswer:{'@type':'Answer',text:faq.answer},
+      }))}]:[]),
     ],
   }:null;
   const enabled=page.sectionOrder.filter((section)=>section.enabled&&section.id!=='intro');

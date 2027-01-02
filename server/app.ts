@@ -42,6 +42,7 @@ import { accessFor, allow, auth, limit, requirePermission, sameOrigin, signOut, 
 import { adminEmailSchema, mountAdminLogin, mountAdminProtection } from './admin-auth';
 import { clientIp } from './client-address';
 import { securityOperationsStatus } from './security-operations';
+import { mountGscOAuthCallback, gscRouter } from './gsc-router';
 import { emitSecurityEvent, enforceBlockedIp, recordDatabaseFailure, securityRequestMonitor, securityRouter } from './security-monitor';
 
 type State = { draft: Site | string; published: Site | string; version: number; published_at: Date | null };
@@ -329,7 +330,9 @@ export function createApp({verifyGmail=verifyGmailConnection,bookingSmtp}:{
   app.get(['/api/media/:id','/api/media/:id/:filename'],serveMedia);
 
   mountAdminLogin(app);
+  mountGscOAuthCallback(app);
   app.use('/api/admin', auth);
+  app.use('/api/admin/gsc',requirePermission('analytics'),gscRouter());
   app.get('/api/admin/security/locations',administrator,async (request,response)=>{
     response.json(await customerLocationListing(request.query));
   });

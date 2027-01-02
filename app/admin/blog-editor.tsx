@@ -116,9 +116,10 @@ export function BlogEditor({site,change,section,canEditContent,canEditSeo,disabl
           change={(title,titleRich)=>editPost({title,titleRich,...(post.slug.startsWith('new-article-')||post.slug===blogSlug(post.title)?{slug:blogSlug(title)}:{})})}/>
         <label>Article slug<input value={post.slug} maxLength={100} aria-invalid={!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(post.slug)||page.posts.some((item)=>item.id!==post.id&&item.slug===post.slug)} onChange={(event)=>editPost({slug:event.target.value.toLowerCase().replace(/\s+/g,'-')})}/></label>
         <small className="rml-muted">Article address: {blogPostPath(post)}. Use a unique slug with lower-case letters, numbers and hyphens.</small>
+        {post.published&&post.status!=='archived'&&<a className="rml-button" href={'/admin?gscview='+encodeURIComponent(post.slug)+'#gsc'} target="_blank" rel="noopener noreferrer">View this blog in Search Console</a>}
         <ArticleTextField label="Excerpt" plain={post.excerpt} document={post.excerptRich} inline disabled={disabled} maxLength={600}
           change={(excerpt,excerptRich)=>editPost({excerpt,excerptRich})}/>
-        <ImageInput label="Article cover (auto WebP)" fileName={post.slug} value={post.image} onChange={(image,width,height)=>editPost({image,
+        <ImageInput label="Article cover (auto WebP)" fileName={post.slug} value={post.image} onChange={(image,width,height)=>editPost({image,imageVariants:{},
           ...(width&&height?{imageWidth:width,imageHeight:height}:{imageWidth:0,imageHeight:0})})}/>
         <p className="rml-muted">Recommended image: 1200 × 675 pixels (16:9). Upload a relevant image, then describe its actual content.</p>
         <div className="rml-grid"><label>Image title<input value={post.imageTitle||''} maxLength={180} onChange={e=>editPost({imageTitle:e.target.value})}/></label>
@@ -127,6 +128,26 @@ export function BlogEditor({site,change,section,canEditContent,canEditSeo,disabl
         <label>Cover image description<input value={post.imageAlt} maxLength={240} onChange={(event)=>editPost({imageAlt:event.target.value})}/></label>
         <ArticleTextField label="Article text" plain={post.body} document={post.bodyRich} disabled={disabled} maxLength={40000}
           change={(body,bodyRich)=>editPost({body,bodyRich})}/>
+        <section className="rml-blog-editor-extra rml-stack" aria-label="Key takeaways">
+          <h3>Key takeaways (TL;DR)</h3>
+          <p className="rml-muted">Optional: write 3-5 short takeaways, one per line, for readers and answer engines.</p>
+          <textarea rows={5} value={(post.summary||[]).join('\n')}
+            onChange={e=>editPost({summary:e.target.value.split(/\r?\n/).map(value=>value.trim()).filter(Boolean).slice(0,5)})}/>
+        </section>
+        <section className="rml-blog-editor-extra rml-stack" aria-label="Article FAQs">
+          <div className="rml-head"><h3>Frequently asked questions</h3>
+            <button type="button" disabled={(post.faqs||[]).length>=12}
+              onClick={()=>editPost({faqs:[...(post.faqs||[]),{question:'',answer:''}]})}>Add FAQ</button>
+          </div>
+          <p className="rml-muted">FAQs appear on the article and automatically produce matching FAQPage structured data. This does not guarantee Google FAQ rich results.</p>
+          {(post.faqs||[]).map((faq,i)=><div key={i} className="rml-blog-faq-edit rml-stack">
+            <label>Question {i+1}<input value={faq.question} maxLength={250}
+              onChange={e=>editPost({faqs:post.faqs.map((v,j)=>j===i?{...v,question:e.target.value}:v)})}/></label>
+            <label>Answer<textarea rows={3} value={faq.answer} maxLength={1600}
+              onChange={e=>editPost({faqs:post.faqs.map((v,j)=>j===i?{...v,answer:e.target.value}:v)})}/></label>
+            <button className="rml-danger" type="button" onClick={()=>editPost({faqs:post.faqs.filter((_,j)=>j!==i)})}>Remove FAQ</button>
+          </div>)}
+        </section>
         <div>
           <button type="button" aria-expanded={livePreview} aria-controls={previewId} onClick={()=>setLivePreview(open=>!open)}>
             {livePreview?'Hide live preview':'Show live preview'}

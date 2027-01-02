@@ -22,11 +22,17 @@ export function BlogLivePreview({post,layout,appearance}:{post:BlogPost;layout:B
       <h3>Article preview</h3>
       <p className="rml-page-title">{title}</p>
       {layout.showExcerpt&&post.excerpt&&<p className="rml-page-lede">{excerpt}</p>}
-      {layout.showCover&&post.image&&<img className="rml-blog-cover" src={post.image} alt={post.imageAlt} width="1200" height="750" loading="lazy"/>}
+      {layout.showCover&&post.image&&<img className="rml-blog-cover" src={post.image} alt={post.imageAlt}
+        width={post.imageWidth||1200} height={post.imageHeight||675} loading="lazy"/>}
+      {Boolean(post.summary?.length)&&<section className="rml-blog-takeaways"><h2>Key takeaways</h2>
+        <ul>{post.summary.map((point,i)=><li key={i}>{point}</li>)}</ul></section>}
       {post.body?<div className="rml-blog-body" onClick={event=>{
         if(event.target instanceof Element&&event.target.closest('a'))event.preventDefault();
       }}><BlogRichText document={post.bodyRich??legacyBlogDocument(post.body)}/></div>:
         <p className="rml-muted">This draft has no article text yet.</p>}
+      {Boolean(post.faqs?.length)&&<section className="rml-blog-faqs"><h2>Frequently asked questions</h2>
+        {post.faqs.map((faq,i)=><div key={i} className="rml-blog-faq-item"><h3>{faq.question}</h3><p>{faq.answer}</p></div>)}
+      </section>}
     </div>
     <div className="rml-blog-live-card" style={values}>
       <h3>Blog card preview</h3>

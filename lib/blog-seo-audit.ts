@@ -26,6 +26,8 @@ export function reviewBlogSeo(post:BlogPost,blog:Blog){
   add('Content & quality','body','Article content',9,post.body.trim().length>450,'Publish detailed and helpful original content.',true);
   add('Content & quality','heading','Logical H2 sections',6,h2,'Use H2 for main sections and H3 for subsections.');
   add('Content & quality','author','Visible author name',4,Boolean(post.author||blog.articleLayout.authorName),'Identify the article author.');
+  add('Content & quality','summary','Useful key takeaways',3,(post.summary||[]).length>=3,'Add 3-5 factual takeaways for quick reading.');
+  add('Content & quality','faqs','Complete visible FAQ answers',2,(post.faqs||[]).every(faq=>faq.question.length>=5&&faq.answer.length>=20),'Finish or remove incomplete FAQs before publishing so visible answers match FAQPage data.',true);
   add('Content & quality','links','Contextual internal links',5,internal,'Link to a relevant published service or article.');
   add('Content & quality','references','Relevant external references',3,link,'Where useful, cite authoritative sources.');
   add('Images & sharing','image','Featured image uploaded',10,Boolean(post.image),'Upload a relevant 16:9 featured image.',true);

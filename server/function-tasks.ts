@@ -4,6 +4,7 @@ import { runEnquiryEmailBatch } from './enquiry-email';
 import { runContactConfirmationBatch } from './contact-confirmation';
 import { runSecurityTasks } from './security-operations';
 import { pruneExpired } from './retention';
+import { syncGscIfConnected } from './gsc-service';
 
 export function validTaskAuthorization(authorization:string|undefined) {
   const secret=process.env.CRON_SECRET;
@@ -25,6 +26,9 @@ export async function drainFunctionEmail() {
 export async function runFunctionTasks(maintenance:boolean) {
   const jobs=[drainFunctionEmail(),runSecurityTasks(maintenance)];
   if (maintenance) jobs.push(pruneExpired().then(()=>{}));
+  if (maintenance) jobs.push(syncGscIfConnected().then(()=>{}).catch(error=>{
+    console.error('Search Console scheduled sync was skipped:',(error as Error).name);
+  }));
   const results=await Promise.allSettled(jobs);
   if (results.some(({status})=>status==='rejected')) throw new Error('One or more scheduled tasks failed.');
 }

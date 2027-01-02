@@ -219,3 +219,13 @@
 .rml-blog-cover-wrap>img{display:block;width:100%;height:auto;border-radius:12px;}
 .rml-blog-cover-wrap figcaption{padding-top:8px;color:rgb(var(--muted-rgb));font-size:13px;line-height:1.5;}
 .rml-blog-card-image>img{display:block;width:100%;height:100%;object-fit:cover;}
+
+/* Article TL;DR and editorial FAQs follow the existing brand tokens. */
+.rml-blog-takeaways {margin:0 0 32px;padding:clamp(20px,3vw,28px);border:1px solid rgb(var(--line-rgb));border-radius:16px;background:rgb(var(--tint-rgb));}
+.rml-blog-takeaways h2,.rml-blog-faqs h2 {color:rgb(var(--ink-rgb));font-size:clamp(22px,2.2vw,29px);line-height:1.3;margin:0 0 12px;}
+.rml-blog-takeaways ul {display:grid;gap:10px;padding-left:23px;list-style:disc;color:rgb(var(--body-rgb));line-height:1.65;}
+.rml-blog-faqs {margin:40px 0 32px;padding-top:28px;border-top:1px solid rgb(var(--line-rgb));}
+.rml-blog-faq-item {padding:18px 0;border-bottom:1px solid rgb(var(--line-rgb));}
+.rml-blog-faq-item h3 {font-size:clamp(17px,1.7vw,21px);font-weight:700;line-height:1.45;margin:0 0 9px;color:rgb(var(--ink-rgb));}
+.rml-blog-faq-item p {color:rgb(var(--body-rgb));line-height:1.75;white-space:pre-wrap;}
+.rml-blog-editor-extra,.rml-blog-faq-edit {padding:16px;border:1px solid rgb(var(--line-rgb));border-radius:12px;}

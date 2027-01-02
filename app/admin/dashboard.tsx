@@ -11,6 +11,7 @@ import { contentHash, contentHashParts, contentPagePaths, contentPageLabel, cont
 import { AdminIcon } from './icons';
 import { LockKeyhole, Mail } from 'lucide-react';
 import { Overview } from './overview';
+import { GscDashboard } from './gsc-dashboard';
 import { Leads } from './enquiries';
 import { SecurityAccount, VerificationCodeField } from './security-account';
 
@@ -26,6 +27,7 @@ const navigation=[
   { id:'seo',label:'SEO & forms',group:'Workspace',access:['seo'] },
   { id:'leads',label:'Enquiries',group:'Activity',access:['enquiries'] },
   { id:'analytics',label:'Analytics',group:'Activity',access:['analytics'] },
+  { id:'gsc',label:'Blog Search Console',group:'Activity',access:['analytics'] },
   { id:'email',label:'Email Settings',group:'Settings',access:[] },
   { id:'tracking',label:'Tracking',group:'Settings',access:['tracking'] },
   { id:'history',label:'Revisions',group:'Settings',access:['revisions'] },
@@ -267,6 +269,7 @@ export default function Dashboard({checkSession}:{checkSession:boolean}) {
       {tab==='overview'&&<Overview user={user} publishedAt={draft?.publishedAt} changed={draft?.changed} dirty={dirty}
         openContent={()=>navigate('content')} openEnquiries={()=>navigate('leads')} openAnalytics={()=>navigate('analytics')}/>}
       {tab==='analytics'&&<Analytics/>}
+      {tab==='gsc'&&<GscDashboard admin={user.role==='admin'}/>}
       {tab==='history'&&<History restore={(id)=>act('restore',id)}/>}
       {tab==='team'&&<TeamManager user={user}/>}
       {tab==='audit'&&<Audit/>}
