@@ -679,3 +679,11 @@
   .rml-top .rml-actions { gap:6px; }
   .rml-top .rml-actions :is(a,button) { font-size:12px; padding:7px 9px; }
 }
+
+/* Rich social preview and human SEO verification (optional CMS tools). */
+.rml-blog-social-preview{max-width:620px;border:1px solid var(--border, #d8e0eb);border-radius:14px;overflow:hidden;background:var(--surface, #fff);display:grid;}
+.rml-blog-social-preview>img{width:100%;aspect-ratio:16/9;object-fit:cover;height:auto;max-height:360px;}
+.rml-blog-social-preview>div{padding:18px;display:grid;gap:8px;}
+.rml-blog-social-preview strong{font-size:clamp(16px,2vw,20px);overflow-wrap:anywhere;}
+.rml-blog-social-preview p{margin:0;font-size:14px;color:inherit;opacity:.78;}
+.rml-blog-social-preview small{font-size:12px;opacity:.62;}

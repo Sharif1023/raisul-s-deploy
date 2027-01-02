@@ -13,6 +13,10 @@ type Overview={dates:{start:string;end:string;previousStart:string;previousEnd:s
   property:string;publicOrigin:string;fetchedAt:string;rowLimitReached:boolean;caveat:string;
   total:GscMetric;previous:GscMetric;blogs:GscBlogReport[]};
 type Keywords={queries:{query:string;clicks:number;impressions:number;ctr:number;position:number}[];fetchedAt:string};
+type DimensionMetric={name:string;clicks:number;impressions:number;ctr:number;position:number};
+type Dimensions={rows:{country:DimensionMetric[];device:DimensionMetric[]};fetchedAt:string;rowLimitReached:boolean;caveat:string};
+type SitemapEntry={path:string;lastSubmitted:string|null;lastDownloaded:string|null;isPending:boolean;errors:number;warnings:number;isSitemapsIndex:boolean};
+type Sitemaps={sitemaps:SitemapEntry[];fetchedAt:string};
 type Inspection={verdict?:string;coverageState?:string;indexingState?:string;pageFetchState?:string;
   robotsTxtState?:string;googleCanonical?:string;userCanonical?:string;lastCrawlTime?:string|null};
 type InspectionResult={inspection:Inspection|null;fetchedAt:string|null};
@@ -58,6 +62,9 @@ export function GscDashboard({admin}:{admin:boolean}){
   const [selected,setSelected]=useState('');
   const [keywords,setKeywords]=useState<Keywords|null>(null);
   const [inspection,setInspection]=useState<InspectionResult|null>(null);
+  const [dimensions,setDimensions]=useState<Dimensions|null>(null);
+  const [sitemaps,setSitemaps]=useState<Sitemaps|null>(null);
+  const [detailsError,setDetailsError]=useState('');
   const [loading,setLoading]=useState(true);
   const [loadingMetrics,setLoadingMetrics]=useState(false);
   const [loadingPost,setLoadingPost]=useState(false);
@@ -87,6 +94,16 @@ export function GscDashboard({admin}:{admin:boolean}){
     }catch(e){setError((e as Error).message);throw e;}
     finally{setLoadingMetrics(false);}
   },[]);
+  const loadSeoDetails=useCallback(async(force=false)=>{
+    const result=force?await api<{dimensions:Dimensions;sitemaps:Sitemaps}>('/gsc/details/sync','POST'):
+      await Promise.allSettled([api<Dimensions>('/gsc/dimensions'),api<Sitemaps>('/gsc/sitemaps')]);
+    if(!Array.isArray(result)){setDimensions(result.dimensions);setSitemaps(result.sitemaps);setDetailsError('');return;}
+    const [d,s]=result;
+    if(d.status==='fulfilled')setDimensions(d.value);
+    if(s.status==='fulfilled')setSitemaps(s.value);
+    setDetailsError([d,s].filter(item=>item.status==='rejected').map(item=>item.status==='rejected'?
+      (item.reason instanceof Error?item.reason.message:'Search Console details could not load'):'').join(' · '));
+  },[]);
   const loadProperties=useCallback(async()=>{
     const response=await api<{properties:Property[]}>('/gsc/properties');
     setProperties(response.properties);
@@ -101,12 +118,12 @@ export function GscDashboard({admin}:{admin:boolean}){
     void loadStatus().then(async s=>{
       if(!active)return;
       if(s.connected&&s.ready){
-        if(s.property)await loadOverview().catch(()=>undefined);
+        if(s.property){await loadOverview().catch(()=>undefined);void loadSeoDetails().catch(()=>undefined);}
         if(admin)await loadProperties().catch(e=>{if(active)setError((e as Error).message);});
       }
     }).catch(e=>{if(active)setError((e as Error).message);}).finally(()=>{if(active)setLoading(false);});
     return()=>{active=false;};
-  },[admin,loadOverview,loadProperties,loadStatus,loadSettings]);
+  },[admin,loadOverview,loadProperties,loadStatus,loadSettings,loadSeoDetails]);
   useEffect(()=>{
     if(!overview?.blogs.length){setSelected('');return;}
     const fromQuery=new URLSearchParams(window.location.search).get('gscview');
@@ -222,7 +239,7 @@ export function GscDashboard({admin}:{admin:boolean}){
         <div className="rml-head"><div><h2>Organic search performance</h2><p className="rml-muted">
           {overview?'Comparing '+day(overview.dates.start)+' – '+day(overview.dates.end)+' with the previous 28 days.':'Loading your real Google data…'}
         </p></div>{admin&&<button type="button" disabled={busy||loadingMetrics}
-          onClick={()=>void run(async()=>{await loadOverview(true);},'Updated metrics directly from Google Search Console.')}>{loadingMetrics?'Syncing…':'Sync Google data'}</button>}</div>
+          onClick={()=>void run(async()=>{await loadOverview(true);await loadSeoDetails(true);},'Updated metrics and search insights directly from Google Search Console.')}>{loadingMetrics?'Syncing…':'Sync Google data'}</button>}</div>
         {loadingMetrics&&!overview&&<p role="status">Retrieving Search Console metrics…</p>}
         {overview&&<>
           <div className="gsc-stats">
@@ -235,6 +252,24 @@ export function GscDashboard({admin}:{admin:boolean}){
           {overview.rowLimitReached&&<p className="rml-error">Google returned its maximum row count. Some long-tail blog page data might not be included in this report.</p>}
           {!overview.total.impressions&&<p className="gsc-empty">No Google Search performance data for these published blog URLs in this period. New pages may need time to be indexed and receive search impressions.</p>}
         </>}
+      </section>
+      <section className="rml-panel rml-stack" aria-label="Geographic and device search performance">
+        <div className="rml-head"><h2>Country & device performance</h2><small className="rml-muted">Last 28 finalized days · current published blogs only</small></div>
+        {detailsError&&<p role="alert" className="rml-error">{detailsError}</p>}
+        {dimensions?.rowLimitReached&&<p className="rml-muted">Google row limit reached. Long-tail data may be incomplete.</p>}
+        {(['country','device'] as const).map(name=><div className="gsc-section" key={name}><h3>{name==='country'?'Countries':'Devices'}</h3>
+          {dimensions?.rows[name].length?<div className="rml-table-wrap"><table><thead><tr><th>{name==='country'?'Country code':'Device'}</th><th>Clicks</th><th>Impressions</th><th>CTR</th><th>Position</th></tr></thead>
+            <tbody>{dimensions.rows[name].map(item=><tr key={item.name}><td>{item.name}</td><td>{numeral.format(item.clicks)}</td><td>{numeral.format(item.impressions)}</td><td>{pct(item.ctr)}</td><td>{metric(item.position,'position')}</td></tr>)}</tbody>
+          </table></div>:<p className="gsc-empty">No reported {name} data yet.</p>}</div>)}
+      </section>
+      <section className="rml-panel rml-stack" aria-label="Submitted XML sitemaps">
+        <h2>Submitted sitemap status</h2>
+        <p className="rml-muted">Read-only status from Google Search Console. Sitemap generation is automatic, but Google submission is not automatic.</p>
+        {sitemaps?.sitemaps.length?<div className="rml-table-wrap"><table><thead><tr><th>Sitemap</th><th>Submitted</th><th>Last downloaded</th><th>Status</th><th>Errors</th><th>Warnings</th></tr></thead><tbody>
+          {sitemaps.sitemaps.map(item=><tr key={item.path}><td><a href={item.path} target="_blank" rel="noopener noreferrer">{item.path}</a></td>
+            <td>{day(item.lastSubmitted)}</td><td>{day(item.lastDownloaded)}</td><td>{item.isPending?'Pending':'Processed / awaiting updates'}</td>
+            <td>{item.errors}</td><td>{item.warnings}</td></tr>)}
+        </tbody></table></div>:<p className="gsc-empty">No submitted sitemap is currently returned by Google. If needed, submit the live /sitemap.xml URL in Search Console.</p>}
       </section>
       {overview&&<section className="rml-panel rml-stack">
         <div className="rml-head"><h2>Performance by blog</h2><small className="rml-muted">Select an article to see trends, keywords and indexing.</small></div>
@@ -270,6 +305,8 @@ export function GscDashboard({admin}:{admin:boolean}){
             <div><span>Verdict</span><strong>{inspection.inspection.verdict||'Unknown'}</strong></div>
             <div><span>Coverage</span><strong>{inspection.inspection.coverageState||'Not reported'}</strong></div>
             <div><span>Page fetch</span><strong>{inspection.inspection.pageFetchState||'Not reported'}</strong></div>
+            <div><span>Robots.txt status</span><strong>{inspection.inspection.robotsTxtState||'Not reported'}</strong></div>
+            <div><span>Indexing state</span><strong>{inspection.inspection.indexingState||'Not reported'}</strong></div>
             <div><span>Last crawl</span><strong>{day(inspection.inspection.lastCrawlTime)}</strong></div>
             {inspection.inspection.googleCanonical&&<div className="gsc-full"><span>Google-selected canonical</span><strong>{inspection.inspection.googleCanonical}</strong></div>}
             {inspection.inspection.userCanonical&&<div className="gsc-full"><span>Declared canonical</span><strong>{inspection.inspection.userCanonical}</strong></div>}

@@ -1,5 +1,14 @@
 import type { NextConfig } from 'next';
-import { secureSite } from './lib/deployment';
+import { secureSite,siteOrigin } from './lib/deployment';
+
+const preferred=new URL(siteOrigin());
+const hostname=preferred.hostname.toLowerCase();
+const alternate=hostname.startsWith('www.')?hostname.slice(4):'www.'+hostname;
+const redirectOtherHost=preferred.protocol==='https:' && !preferred.port && /^[a-z0-9.-]+$/.test(hostname)
+  && hostname.includes('.') && !hostname.endsWith('.vercel.app') && !/^\d+\.\d+\.\d+\.\d+$/.test(hostname);
+const preferredDomainRedirects:NonNullable<Awaited<ReturnType<NonNullable<NextConfig['redirects']>>>>=
+  redirectOtherHost?[{source:'/:path*',has:[{type:'host',value:alternate.replaceAll('.','\\.')}],
+    destination:'https://'+hostname+'/:path*',permanent:true}]:[];
 
 const config: NextConfig = {
   poweredByHeader: false,
@@ -15,6 +24,7 @@ const config: NextConfig = {
   },
   async redirects() {
     return [
+      ...preferredDomainRedirects,
       {source:'/admin/security-center',destination:'/admin#account/2fa',permanent:false},
       {source:'/admin/security',destination:'/admin#account/2fa',permanent:false},
       {source:'/facebook-ads',destination:'/facebook-ads-2',permanent:true},

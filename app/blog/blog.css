@@ -229,3 +229,15 @@
 .rml-blog-faq-item h3 {font-size:clamp(17px,1.7vw,21px);font-weight:700;line-height:1.45;margin:0 0 9px;color:rgb(var(--ink-rgb));}
 .rml-blog-faq-item p {color:rgb(var(--body-rgb));line-height:1.75;white-space:pre-wrap;}
 .rml-blog-editor-extra,.rml-blog-faq-edit {padding:16px;border:1px solid rgb(var(--line-rgb));border-radius:12px;}
+
+/* Article media: protect layout, keep descriptive captions readable. */
+.rml-blog-inline-image img{max-width:100%;height:auto;object-fit:contain}
+.rml-blog-inline-image figcaption,.rml-blog-variants figcaption{font-size:.86rem;line-height:1.5;opacity:.75;margin:.45rem 0 0;text-align:center}
+.rml-blog-variants{display:flex;gap:1rem;align-items:flex-start;flex-wrap:wrap}
+.rml-blog-variants figure{margin:0;max-width:160px}
+.rml-blog-variants img{max-width:100%;object-fit:cover;border-radius:8px}
+
+.rml-blog-speed-panel{padding:1rem;border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:12px;margin-top:.5rem}
+.rml-blog-speed-panel h4{font-size:1.05rem;margin:0}
+.rml-blog-speed-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:.75rem}
+.rml-blog-speed-metrics span{display:flex;flex-direction:column;gap:.2rem;font-size:.85rem}

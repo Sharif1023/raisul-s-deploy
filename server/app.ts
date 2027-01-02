@@ -7,7 +7,8 @@ import helmet from 'helmet';
 import { z, ZodError } from 'zod';
 import { eventSchema, leadSchema, leadStates, roles, siteSchema, withSiteDefaults, type Site, type User } from '../lib/site';
 import { blogContent, blogSeo, publishedBlogPosts, publishBlogState, blogPostLive } from '../lib/blog';
-import { reviewBlogSeo } from '../lib/blog-seo-audit';
+import { reviewBlogSeo,shouldValidateBlogPublishing,invalidBlogSchedule } from '../lib/blog-seo-audit';
+import {buildBlogStructuredData,inspectBlogStructuredData} from '../lib/blog-structured-data';
 import { serviceSlugs } from '../lib/service-model';
 import { calculatorKinds, calculatorPath } from '../lib/marketing-calculator';
 import { caseStudiesKey } from '../lib/case-studies';
@@ -17,7 +18,7 @@ import { adminEntrySchema, resolveAdminEntry } from '../lib/admin-entry';
 import { bookingAnswersSchema, bookingTimeZone, snapshotBookingAnswers, validBookingPhone, visitorTimeZoneSchema, type BookingAnswer } from '../lib/contact';
 import { mediaUploadRouter,serveMedia } from './media';
 import { HttpError } from './http-error';
-import { functionRuntime, secureSite, vercelRuntime } from '../lib/deployment';
+import { functionRuntime, secureSite, vercelRuntime,siteOrigin } from '../lib/deployment';
 import { readState,published,invalidatePublished } from './site-state';
 import { consultationSlots, mysqlSlot } from './booking';
 import { bookingEmailRouter, bookingEmailRouting, managedEmailStatus } from './booking-email-settings';
@@ -43,6 +44,8 @@ import { adminEmailSchema, mountAdminLogin, mountAdminProtection } from './admin
 import { clientIp } from './client-address';
 import { securityOperationsStatus } from './security-operations';
 import { mountGscOAuthCallback, gscRouter } from './gsc-router';
+import {seoAiReady,suggestSeoWithAi} from './seo-assistant';
+import {blogPerformance,refreshBlogPerformance} from './blog-pagespeed';
 import { emitSecurityEvent, enforceBlockedIp, recordDatabaseFailure, securityRequestMonitor, securityRouter } from './security-monitor';
 
 type State = { draft: Site | string; published: Site | string; version: number; published_at: Date | null };
@@ -333,6 +336,19 @@ export function createApp({verifyGmail=verifyGmailConnection,bookingSmtp}:{
   mountGscOAuthCallback(app);
   app.use('/api/admin', auth);
   app.use('/api/admin/gsc',requirePermission('analytics'),gscRouter());
+  app.get('/api/admin/seo/performance/:slug',requirePermission('seo','analytics'),limit(40,60*1000),async(req,res)=>{
+    const slug=z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(100).parse(req.params.slug);
+    res.json(await blogPerformance(slug));
+  });
+  app.post('/api/admin/seo/performance/:slug',requirePermission('seo','analytics'),limit(4,60*60*1000),async(req,res)=>{
+    const slug=z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(100).parse(req.params.slug);
+    res.json(await refreshBlogPerformance(slug));
+  });
+  app.get('/api/admin/seo/ai/status',requirePermission('seo'),(_req,res)=>res.json({available:seoAiReady()}));
+  app.post('/api/admin/seo/ai/suggest',requirePermission('seo'),limit(8,10*60*1000),async(req,res)=>{
+    // No CMS writes here. Human review, separate draft save and publish remain mandatory.
+    res.set('Cache-Control','private, no-store').json(await suggestSeoWithAi(req.body));
+  });
   app.get('/api/admin/security/locations',administrator,async (request,response)=>{
     response.json(await customerLocationListing(request.query));
   });
@@ -407,8 +423,13 @@ export function createApp({verifyGmail=verifyGmailConnection,bookingSmtp}:{
       const [state] = await rows<State>('SELECT version,draft,published,published_at FROM site_state WHERE id=1 FOR UPDATE', [], db);
       if (state?.version !== version) throw new HttpError(409, 'The draft was changed. Reload it before saving.');
       assertContentAccess(site, state.draft, actor(req));
+      const beforeDraft=withSiteDefaults(jsonFromDb<Site>(state.draft));
       await execute('UPDATE site_state SET draft = ?, version = version + 1 WHERE id = 1', [JSON.stringify(site)], db);
       await audit(actor(req).id, 'draft_saved', String(version + 1), db);
+      if(JSON.stringify(blogSeo(beforeDraft.blog))!==JSON.stringify(blogSeo(site.blog)))
+        await audit(actor(req).id,'blog_seo_draft_changed','v'+String(version + 1),db);
+      if(JSON.stringify(blogContent(beforeDraft.blog))!==JSON.stringify(blogContent(site.blog)))
+        await audit(actor(req).id,'blog_content_draft_changed','v'+String(version + 1),db);
       return { site, version: version + 1, publishedAt: state.published_at,
         changed: !isDeepStrictEqual(site, withSiteDefaults(jsonFromDb<Site>(state.published))) };
     });
@@ -429,9 +450,16 @@ export function createApp({verifyGmail=verifyGmailConnection,bookingSmtp}:{
       for(const post of revised.posts){
         if(post.sample||(!blogPostLive(post,date.getTime())&&post.status!=='scheduled'))continue;
         const old=before.get(post.id);
-        if(old&&blogPostLive(old,date.getTime()))continue; // Legacy published articles are unaffected.
+        if(invalidBlogSchedule(post,old,date))throw new HttpError(422,
+          'Article schedule must be a future timestamp: '+post.title);
+        // Skip only unchanged legacy posts; a modified existing post must pass
+        // the same mandatory SEO checks as a new publication.
+        if(!shouldValidateBlogPublishing(post,old))continue;
         const report=reviewBlogSeo(post,revised);
         if(report.critical.length)throw new HttpError(422,'Blog "'+post.title+'" has missing publishing requirements: '+report.critical.map(item=>item.label).join(', '));
+        const jsonLd=buildBlogStructuredData(finalSite,post,siteOrigin());
+        const schemaIssues=inspectBlogStructuredData(jsonLd,post);
+        if(schemaIssues.length)throw new HttpError(422,'Blog schema validation failed: '+schemaIssues.join(' '));
       }
       const data = JSON.stringify(finalSite);
       const snapshot = await execute('INSERT INTO site_revisions (snapshot,user_id) VALUES (?,?)', [data, actor(req).id], db);
@@ -439,6 +467,8 @@ export function createApp({verifyGmail=verifyGmailConnection,bookingSmtp}:{
       await audit(actor(req).id, 'published', String(snapshot.insertId), db);
       if(JSON.stringify(previous.blog.redirects)!==JSON.stringify(revised.redirects))
         await audit(actor(req).id,'blog_redirects_published',String(revised.redirects.length),db);
+      if(JSON.stringify(previous.blog.gone??[])!==JSON.stringify(revised.gone??[]))
+        await audit(actor(req).id,'blog_gone_rules_published',String(revised.gone.length),db);
       const [updated] = await rows<Pick<State, 'published_at'>>('SELECT published_at FROM site_state WHERE id=1', [], db);
       return { site: finalSite, version: version + 1, publishedAt: updated.published_at, changed: false };
     });

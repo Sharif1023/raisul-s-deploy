@@ -210,7 +210,7 @@ test('Blog metadata uses article fallbacks, canonical, social images and index c
   assert.deepEqual(metadata.alternates,{canonical:'https://example.com/blog/article-for-testing'});
   assert.ok(metadata.openGraph&&'type' in metadata.openGraph);
   assert.equal(metadata.openGraph.type,'article');
-  assert.deepEqual(metadata.openGraph?.images,['/cover.webp']);
+  assert.deepEqual(metadata.openGraph?.images,[{url:'/cover.webp',alt:post.imageAlt||post.title}]);
   post.seo={...post.seo,title:'SEO title',description:'SEO description',canonical:'https://canonical.example/article',index:false};
   metadata=blogMetadata(site,'https://example.com',post);
   assert.equal(metadata.title,'SEO title');

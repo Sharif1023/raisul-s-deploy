@@ -164,8 +164,18 @@ export async function serveMedia(req:Request,res:Response) {
   const [asset]=await rows<Asset>(`SELECT mime_type,size_bytes,OCTET_LENGTH(image) AS inline_size
     FROM media_files WHERE id=? AND upload_pending=FALSE`,[id]);
   if (!asset) throw new HttpError(404,'Media item not found.');
-  const etag=`"media-${id}"`;
   const video=asset.mime_type.startsWith('video/');
+  // Derivatives are generated from the normalized WebP image and cached at a
+  // stable, immutable URL. This works for old DB media without a destructive
+  // backfill and supports 16:9, 4:3, 1:1 and responsive original-width images.
+  const variant=typeof req.query.variant==='string'?req.query.variant:'original';
+  const outputWidth=req.query.width===undefined?undefined:Number(req.query.width);
+  if(!['wide','landscape','square','original'].includes(variant)||
+    (outputWidth!==undefined&&![320,480,640,768,960,1200,1600].includes(outputWidth)))
+    throw new HttpError(400,'Unsupported image variant or responsive width.');
+  if(video&&(variant!=='original'||outputWidth!==undefined))throw new HttpError(400,'Videos do not support image variants.');
+  const derived=!video&&(variant!=='original'||outputWidth!==undefined);
+  const etag=`"media-${id}-${variant}-${outputWidth??'auto'}"`;
   res.set({'Cache-Control':'public, max-age=31536000, immutable','Content-Type':asset.mime_type,
     'Cross-Origin-Resource-Policy':'same-origin',ETag:etag});
   if (video) res.set('Accept-Ranges','bytes');
@@ -180,6 +190,22 @@ export async function serveMedia(req:Request,res:Response) {
       [{start,end}]=range;
       res.status(206).set('Content-Range',`bytes ${start}-${end}/${asset.size_bytes}`);
     }
+  }
+  if(derived){
+    // Avoid large intermediate copies for normal playback: only the image
+    // derivative path decodes the source bytes into memory.
+    const chunks:Buffer[]=[];
+    for await(const chunk of mediaBytes(asset,id,0,asset.size_bytes-1))chunks.push(chunk);
+    const source=sharp(Buffer.concat(chunks),{limitInputPixels:32_000_000});
+    const ratio=variant==='wide'?16/9:variant==='landscape'?4/3:variant==='square'?1:null;
+    const width=outputWidth??(variant==='square'?960:1200);
+    const transformed=ratio?source.resize({width,height:Math.round(width/ratio),fit:'cover',position:'attention'})
+      :source.resize({width,withoutEnlargement:true});
+    const bytes=await transformed.webp({quality:82,effort:4}).toBuffer();
+    res.set({'Content-Type':'image/webp','Content-Length':String(bytes.length),Vary:'Accept'});
+    if(req.method==='HEAD'){res.end();return;}
+    res.end(bytes);
+    return;
   }
   const length=end-start+1;
   if (req.method==='HEAD'||!length) {res.set('Content-Length',String(length)).end();return;}

@@ -80,3 +80,22 @@ export function assembleGscReport(blogs:readonly GscBlog[],rows:readonly GscApiR
   }
   return {dates,blogs:blogReports,total:finish(total),previous:finish(oldTotal),rowLimitReached:rows.length>=25000};
 }
+
+/** Filter historical GSC rows to the CURRENT published blog URL set before
+ * showing country/device aggregates, avoiding deleted/foreign pages. */
+export function summarizeGscDimension(rows:readonly GscApiRow[], urls:readonly string[]) {
+  const allowed=new Set(urls);
+  const totals=new Map<string,{clicks:number;impressions:number;weightedPosition:number}>();
+  for(const row of rows){
+    const [url,name]=row.keys??[];
+    if(!url||!name||!allowed.has(url))continue;
+    const clicks=row.clicks??0,impressions=row.impressions??0,position=row.position??0;
+    const current=totals.get(name)??{clicks:0,impressions:0,weightedPosition:0};
+    current.clicks+=clicks;current.impressions+=impressions;current.weightedPosition+=position*impressions;
+    totals.set(name,current);
+  }
+  return [...totals].map(([name,value])=>({name,clicks:value.clicks,impressions:value.impressions,
+    ctr:value.impressions?value.clicks/value.impressions:0,
+    position:value.impressions?value.weightedPosition/value.impressions:0}))
+    .sort((a,b)=>b.clicks-a.clicks||b.impressions-a.impressions).slice(0,30);
+}

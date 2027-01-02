@@ -9,6 +9,8 @@ node_modules/
 .env.*
 !.env.example
 .raisul-backups/
+*.rmlbak
+*.rmlbak.partial
 .raisul-private/
 
 # Test output

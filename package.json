@@ -17,6 +17,8 @@
     "test": "node --import tsx --import ./tests/register-css.mjs --test tests/*.test.ts",
     "test:integration": "node --env-file-if-exists=.env --import tsx --test tests/integration/*.test.ts",
     "test:browser": "node --env-file-if-exists=.env --import tsx tests/integration/browser-server.ts",
+    "db:backup": "node --env-file-if-exists=.env scripts/blog-backup.mjs",
+    "db:restore": "node --env-file-if-exists=.env scripts/blog-restore.mjs",
     "db:split-media": "node --env-file-if-exists=.env --import tsx server/split-media.ts",
     "test:serverless": "node --env-file-if-exists=.env --import tsx tests/integration/serverless-smoke.ts"
   },

@@ -98,3 +98,7 @@ Time-zone search uses public-domain [IANA time zone data](https://www.iana.org/t
 Existing locally stored Unsplash photos: [Meta Ads](https://images.unsplash.com/photo-1516321318423-f06f85e504b3), [Google Ads](https://images.unsplash.com/photo-1460925895917-afdab827c52f), [Web Analytics](https://images.unsplash.com/photo-1551288049-bebda4e38f71). Component source retains its applicable licence notices.
 
 For migration authoring and interrupted-migration recovery, see [server/migrations/README.md](server/migrations/README.md). This content update does not alter previously applied migration definitions.
+
+## SEO Blog CMS upgrade (2027-01-02)
+
+See [SEO-BLOG-UPGRADE.md](SEO-BLOG-UPGRADE.md) for the requirement-by-requirement source additions, environment keys, safe migration/deployment sequence and [SEO_BLOG_TEST_REPORT.md](SEO_BLOG_TEST_REPORT.md) for verified vs. unverified tests. The upgrade preserves existing published CMS data and adds migration 019 for PageSpeed cache.

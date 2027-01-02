@@ -258,6 +258,14 @@ test('database-backed API regressions in a disposable schema', { timeout: 90000 
     const response = await request(media.url); assert.equal(response.status, 200);
     const metadata = await sharp(Buffer.from(await response.arrayBuffer())).metadata();
     assert.equal(metadata.format, 'webp'); assert.equal(metadata.width, 8);
+    const wide=await request(media.url+'?variant=wide&width=320');
+    assert.equal(wide.status,200);
+    const wideSize=await sharp(Buffer.from(await wide.arrayBuffer())).metadata();
+    assert.equal(wideSize.width,320);assert.equal(wideSize.height,180);
+    const square=await request(media.url+'?variant=square&width=320');
+    assert.equal(square.status,200);
+    const squareSize=await sharp(Buffer.from(await square.arrayBuffer())).metadata();
+    assert.equal(squareSize.width,320);assert.equal(squareSize.height,320);
     assert.equal((await request(`/api/admin/media/${media.id}`, 'PATCH', { archived: true }, admin)).status, 204);
     assert.equal((await request(media.url)).status, 200);
     assert.equal((await request(`/api/admin/media/${media.id}`, 'PATCH', { archived: false }, admin)).status, 204);
@@ -270,8 +278,13 @@ test('database-backed API regressions in a disposable schema', { timeout: 90000 
     const site:Site=structuredClone(draft.site);
     assert.equal(site.blog.posts.filter((post)=>post.sample).length,6);
     const baselinePosts=site.blog.posts.length;
-    site.blog.posts.push({...newBlogPost(),slug:'analytics-regression',title:'Analytics regression',excerpt:'Test article.',body:'Full test article.',published:true,
-      bodyRich:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Full test article.',marks:[
+    site.blog.posts.push({...newBlogPost(),slug:'analytics-regression',title:'Analytics regression guide',
+      excerpt:'A complete test guide explaining how analytics measurement works for a small business.',
+      image:'/assets/optimized/work-analytics-760.webp',imageAlt:'Analytics charts on a marketing workstation',
+      author:'Test editorial team',published:true,
+      seo:{...newBlogPost().seo,focusKeyword:'analytics measurement'},
+      body:'Full test article with useful details. '.repeat(30),
+      bodyRich:{type:'doc',content:[{type:'paragraph',content:[{type:'text','text':'Full test article with useful details. '.repeat(30),marks:[
         {type:'bold'},{type:'textStyle',attrs:{color:'#d01752'}},
       ]}]}]}});
     const saved=await request('/api/admin/content','PUT',{version:draft.version,site},contentOnly);

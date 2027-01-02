@@ -3,7 +3,7 @@ import {z} from 'zod';
 import {allow,limit} from './security';
 import {gscAdminSettings,saveGscAdminSettings} from './gsc-admin-config';
 import {cachedInspection,disconnectGsc,finishGscOAuth,gscBlogKeywords,gscOverview,gscProperties,
-  gscStatus,inspectBlog,selectGscProperty,startGscOAuth} from './gsc-service';
+  gscStatus,gscDimensions,gscSitemaps,inspectBlog,selectGscProperty,startGscOAuth} from './gsc-service';
 
 const slugSchema=z.string().min(1).max(100).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const administrator=allow('admin');
@@ -72,6 +72,13 @@ export function gscRouter(){
   });
   router.post('/sync',administrator,limit(10,10*60*1000),async(_req,res)=>{
     res.json(await gscOverview(true));
+  });
+  router.get('/dimensions',limit(20,60*1000),async(_req,res)=>res.json(await gscDimensions()));
+  router.get('/sitemaps',limit(20,60*1000),async(_req,res)=>res.json(await gscSitemaps()));
+  router.post('/details/sync',administrator,limit(6,10*60*1000),async(_req,res)=>{
+    // One refresh fetches Search Analytics dimensions and submitted sitemaps.
+    const [dimensions,sitemaps]=await Promise.all([gscDimensions(true),gscSitemaps(true)]);
+    res.json({dimensions,sitemaps});
   });
   router.get('/post/:slug/queries',limit(45,60*1000),async(req,res)=>{
     const slug=slugSchema.parse(req.params.slug);

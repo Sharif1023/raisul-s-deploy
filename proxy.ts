@@ -2,16 +2,19 @@ import { randomBytes } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminEntrySchema, defaultAdminEntry, reservedEntryPaths } from './lib/admin-entry';
 import { adminEntryStatus } from './lib/server-admin-entry';
-import { resolveBlogRedirect } from './lib/blog';
+import { resolveBlogGone,resolveBlogRedirect } from './lib/blog';
 
 export async function proxy(request:NextRequest) {
   const slug=request.nextUrl.pathname.match(/^\/blog\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/)?.[1];
   if(slug){
     try {
       const {published}=await import('./server/site-state');
-      const to=resolveBlogRedirect((await published()).blog,slug);
+      const blog=(await published()).blog;
+      const to=resolveBlogRedirect(blog,slug);
       if(to){const destination=request.nextUrl.clone();destination.pathname='/blog/'+to;
         return NextResponse.redirect(destination,301);}
+      if(resolveBlogGone(blog,slug))return new NextResponse('This article has been permanently removed.',{status:410,
+        headers:{'Cache-Control':'public, max-age=300','X-Robots-Tag':'noindex'}});
     }catch(error){console.error('Blog redirect lookup failed:',error instanceof Error?error.name:'unknown');}
     return NextResponse.next();
   }

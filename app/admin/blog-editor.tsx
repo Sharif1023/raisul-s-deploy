@@ -1,7 +1,7 @@
 'use client';
 import dynamic from 'next/dynamic';
 import { useEffect,useId,useState } from 'react';
-import { activeBlogListingSectionIds,blogPostPath,blogSectionLabels,newBlogPost,type Blog,type BlogPost } from '../../lib/blog';
+import { activeBlogListingSectionIds,blogPostPath,blogSectionLabels,mediaImageVariants,newBlogPost,type Blog,type BlogPost } from '../../lib/blog';
 import type { BlogRichDocument } from '../../lib/blog-rich-text';
 import type { Site } from '../../lib/site';
 import { blogSlug } from '../../lib/blog';
@@ -9,6 +9,8 @@ import { reviewBlogSeo } from '../../lib/blog-seo-audit';
 import { ImageInput } from './image-input';
 import { PageSectionEditor } from './page-section-editor';
 import { BlogLayoutEditor,BlogPartnersEditor } from './blog-layout-editor';
+import {api} from './api';
+import {BlogPerformance} from './blog-performance';
 
 const loading=()=><div className="rml-blog-editor-loading" role="status">Loading formatting controls…</div>;
 const RichEditor=dynamic(()=>import('./blog-rich-editor').then(module=>module.BlogRichEditor),{ssr:false,loading});
@@ -28,6 +30,8 @@ function ArticleTextField({label,plain,document,inline,disabled,maxLength,change
 export const blogEditorSections={listing:'Blog listing',...blogSectionLabels,reading:'Article layout'} as const;
 export type BlogEditorSection=keyof typeof blogEditorSections;
 type Seo=Blog['seo'];
+type SeoSuggestion={seoTitle:string;metaDescription:string;focusKeyword:string;secondaryKeywords:string[];
+  slug:string;excerpt:string;category:string;tags:string[];imageAlt:string;internalLinks:string[];recommendations:string[]};
 function SeoFields({value,change,article=false}:{value:Seo;change:(patch:Partial<Seo>)=>void;article?:boolean}) {
   return <div className="rml-stack">
     {article&&<p className="rml-muted">Leave the title and description blank to use the article title and excerpt. The cover image is the default sharing image.</p>}
@@ -57,6 +61,14 @@ export function BlogEditor({site,change,section,canEditContent,canEditSeo,disabl
   const [activeTab,setTab]=useState<'content'|'posts'|'reading'|'sections'|'seo'>('content');
   const [postId,setPostId]=useState(page.posts[0]?.id||'');
   const [livePreview,setLivePreview]=useState(false);
+  const [aiAvailable,setAiAvailable]=useState(false);
+  const [previewHostname,setPreviewHostname]=useState('Your website');
+  const [aiBusy,setAiBusy]=useState(false);
+  const [aiError,setAiError]=useState('');
+  const [aiSuggestion,setAiSuggestion]=useState<{postId:string;value:SeoSuggestion;note:string}|null>(null);
+  useEffect(()=>{setPreviewHostname(window.location.hostname);},[]);
+  useEffect(()=>{if(canEditSeo)void api<{available:boolean}>('/seo/ai/status')
+    .then(result=>setAiAvailable(result.available)).catch(()=>setAiAvailable(false));},[canEditSeo]);
   const previewId=useId();
   const selectedIndex=selected.map((key)=>key.match(/^posts\.(\d+)\./)?.[1]).find((value)=>value!==undefined);
   const selectedId=selectedIndex===undefined?undefined:page.posts[Number(selectedIndex)]?.id;
@@ -66,11 +78,59 @@ export function BlogEditor({site,change,section,canEditContent,canEditSeo,disabl
   const index=post?page.posts.findIndex((item)=>item.id===post.id):-1;
   const update=(patch:Partial<Blog>)=>change({...site,blog:{...page,...patch}});
   const editListing=(patch:Partial<Blog['listing']>)=>update({listing:{...page.listing,...patch}});
-  const editPost=(patch:Partial<BlogPost>)=>post&&update({posts:page.posts.map((item)=>item.id===post.id?{...item,...patch}:item)});
+  const editPost=(patch:Partial<BlogPost>)=>post&&update({posts:page.posts.map((item)=>item.id===post.id?{...item,
+    ...(['title','titleRich','body','bodyRich','excerpt','excerptRich','faqs','summary','image','seo'].some(key=>
+      Object.hasOwn(patch,key))?{editorialReview:{searchIntent:false,original:false,factChecked:false,naturalKeywords:false}}:{}),...patch}:item)});
   const score=post?reviewBlogSeo(post,page):null;
   const displayStatus=post?.status||(post?.published?'published':'draft');
   const show=(area:BlogEditorSection)=>canEditContent&&(section?section===area:
     area==='posts'?tab==='posts':area==='reading'?tab==='reading':tab==='content');
+  async function generateSeoAi(){
+    if(!post||!aiAvailable)return;
+    setAiBusy(true);setAiError('');setAiSuggestion(null);
+    try{
+      const result=await api<{suggestions:SeoSuggestion;disclaimer:string}>('/seo/ai/suggest','POST',{post:{
+        title:post.title,body:post.body,excerpt:post.excerpt,category:post.category,tags:post.tags,imageAlt:post.imageAlt,
+      }});
+      setAiSuggestion({postId:post.id,value:result.suggestions,note:result.disclaimer});
+    }catch(error){setAiError(error instanceof Error?error.message:'AI suggestions could not be generated.');}
+    finally{setAiBusy(false);}
+  }
+  function applySeoAi(){
+    if(!post||!aiSuggestion||aiSuggestion.postId!==post.id)return;
+    const suggested=aiSuggestion.value;
+    editPost({seo:{...post.seo,title:suggested.seoTitle,description:suggested.metaDescription,
+      focusKeyword:suggested.focusKeyword,secondaryKeywords:suggested.secondaryKeywords},
+      excerpt:suggested.excerpt,excerptRich:undefined,category:suggested.category,tags:suggested.tags,
+      imageAlt:post.image?suggested.imageAlt:post.imageAlt,
+      // A slug is shown as a suggestion but never changed automatically: it
+      // may have existing backlinks and should be confirmed manually.
+    });
+    setAiSuggestion(null);
+  }
+  function removeArticle(){
+    if(!post)return;
+    const usedUrl='/blog/'+post.slug;
+    // Do not silently discard SEO history when a published article is removed.
+    // SEO editors may choose a redirect, 404 or explicit 410 Gone.
+    if(post.published||post.status==='scheduled'){
+      const answer=window.prompt('Remove '+usedUrl+'? Enter 404, 410, or the destination slug for a permanent 301 redirect.',
+        canEditSeo?'410':'404');
+      if(answer===null)return;
+      const choice=answer.trim().replace(/^\/blog\//,'');
+      if(!canEditSeo&&choice!=='404'){window.alert('SEO editing permission is required to configure 301 or 410.');return;}
+      if(choice!=='404'&&choice!=='410'&&(!page.posts.some(item=>item.id!==post.id&&item.slug===choice&&item.published)||choice===post.slug)){
+        window.alert('Choose an existing published article slug, 404 or 410.');return;
+      }
+      if(!window.confirm('Remove this article from the next publication? This cannot be undone without restoring a revision.'))return;
+      update({posts:page.posts.filter(item=>item.id!==post.id),
+        redirects:[...page.redirects.filter(item=>item.from!==post.slug),...(choice!=='404'&&choice!=='410'?[{from:post.slug,to:choice}]:[])],
+        gone:choice==='410'?[...(page.gone??[]).filter(item=>item!==post.slug),post.slug]:(page.gone??[]).filter(item=>item!==post.slug)});
+      return;
+    }
+    if(!window.confirm('Remove this draft article?'))return;
+    update({posts:page.posts.filter(item=>item.id!==post.id)});
+  }
   function move(delta:number) {
     if(index<0||index+delta<0||index+delta>=page.posts.length)return;
     const posts=[...page.posts];[posts[index],posts[index+delta]]=[posts[index+delta],posts[index]];
@@ -111,17 +171,29 @@ export function BlogEditor({site,change,section,canEditContent,canEditSeo,disabl
       {post?<div className="rml-stack" key={post.id}>
         <div className="rml-actions"><button type="button" disabled={index===0} onClick={()=>move(-1)}>Move article up</button>
           <button type="button" disabled={index===page.posts.length-1} onClick={()=>move(1)}>Move article down</button>
-          <button type="button" className="rml-danger" onClick={()=>update({posts:page.posts.filter((item)=>item.id!==post.id)})}>Remove article</button></div>
+          <button type="button" className="rml-danger" onClick={removeArticle}>Remove article</button></div>
         <ArticleTextField label="Article title" plain={post.title} document={post.titleRich} inline disabled={disabled} maxLength={180}
           change={(title,titleRich)=>editPost({title,titleRich,...(post.slug.startsWith('new-article-')||post.slug===blogSlug(post.title)?{slug:blogSlug(title)}:{})})}/>
         <label>Article slug<input value={post.slug} maxLength={100} aria-invalid={!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(post.slug)||page.posts.some((item)=>item.id!==post.id&&item.slug===post.slug)} onChange={(event)=>editPost({slug:event.target.value.toLowerCase().replace(/\s+/g,'-')})}/></label>
         <small className="rml-muted">Article address: {blogPostPath(post)}. Use a unique slug with lower-case letters, numbers and hyphens.</small>
+        {(page.redirects.some(item=>item.from===post.slug)||page.gone?.includes(post.slug))&&<p className="rml-error" role="alert">
+          This slug is reserved as a redirect or removed URL. Use another slug before saving.
+        </p>}
         {post.published&&post.status!=='archived'&&<a className="rml-button" href={'/admin?gscview='+encodeURIComponent(post.slug)+'#gsc'} target="_blank" rel="noopener noreferrer">View this blog in Search Console</a>}
         <ArticleTextField label="Excerpt" plain={post.excerpt} document={post.excerptRich} inline disabled={disabled} maxLength={600}
           change={(excerpt,excerptRich)=>editPost({excerpt,excerptRich})}/>
-        <ImageInput label="Article cover (auto WebP)" fileName={post.slug} value={post.image} onChange={(image,width,height)=>editPost({image,imageVariants:{},
+        <ImageInput label="Article cover (auto WebP)" fileName={post.slug} value={post.image} onChange={(image,width,height)=>editPost({image,imageVariants:mediaImageVariants(image),
           ...(width&&height?{imageWidth:width,imageHeight:height}:{imageWidth:0,imageHeight:0})})}/>
-        <p className="rml-muted">Recommended image: 1200 × 675 pixels (16:9). Upload a relevant image, then describe its actual content.</p>
+        <p className="rml-muted">Recommended image: 1200 × 675 pixels (16:9). Uploaded images are automatically converted to WebP; responsive 16:9, 4:3 and 1:1 variants are generated and cached by the server.</p>
+        {Boolean(post.image&&(post.imageVariants?.wide||post.imageVariants?.landscape||post.imageVariants?.square))&&
+          <div className="rml-blog-variants" role="group" aria-label="Image aspect ratio variants">
+          {([['wide','16:9'],['landscape','4:3'],['square','1:1']] as const).map(([variant,label])=>{
+            const src=post.imageVariants[variant]||(variant==='wide'?post.image:'');
+            return src?<figure key={variant}>
+              <img src={src} alt="" loading="lazy" width={160} height={variant==='square'?160:variant==='wide'?90:120}/>
+              <figcaption>{label}</figcaption></figure>:null;
+          })}
+        </div>}
         <div className="rml-grid"><label>Image title<input value={post.imageTitle||''} maxLength={180} onChange={e=>editPost({imageTitle:e.target.value})}/></label>
           <label>Image caption<input value={post.imageCaption||''} maxLength={500} onChange={e=>editPost({imageCaption:e.target.value})}/></label></div>
         {Boolean(post.imageWidth&&post.imageHeight)&&<small>Detected image dimensions: {post.imageWidth} × {post.imageHeight}</small>}
@@ -154,10 +226,21 @@ export function BlogEditor({site,change,section,canEditContent,canEditSeo,disabl
           </button>
         </div>
         <div id={previewId} hidden={!livePreview}>
-          {livePreview&&<LivePreview post={post} layout={page.articleLayout} appearance={site.appearance}/>}
+          {livePreview&&<>
+            <LivePreview post={post} layout={page.articleLayout} appearance={site.appearance}/>
+            <details className="rml-blog-editor-extra">
+              <summary>Mobile layout preview (390px viewport)</summary>
+              <p className="rml-muted">This mobile frame loads the last saved draft. Save the article first to inspect unsaved changes accurately.</p>
+              <iframe title="Mobile article preview" loading="lazy"
+                src={'/preview?page=blog&post='+encodeURIComponent(post.slug)}
+                width="390" height="650" style={{display:'block',maxWidth:'100%',border:'1px solid currentColor',borderRadius:12}}/>
+            </details>
+          </>}
         </div>
         <div className="rml-grid"><label>Author<input value={post.author} maxLength={120} onChange={(event)=>editPost({author:event.target.value})}/></label>
-          <label>Publication date<input type="date" value={post.publishedAt} onChange={(event)=>editPost({publishedAt:event.target.value})}/></label>
+          <label>Original publication date<input type="date" value={post.publishedAt} readOnly={Boolean(post.publishedAt&&post.published)}
+            onChange={(event)=>editPost({publishedAt:event.target.value})}/>
+            {post.publishedAt&&post.published&&<small className="rml-muted">The original publication date is preserved when editing live articles.</small>}</label>
           <label>Article category<input value={post.category} maxLength={80} onChange={(event)=>editPost({category:event.target.value})}/></label>
           <label>Author profile URL<input value={post.authorUrl||''} maxLength={1800} onChange={e=>editPost({authorUrl:e.target.value})}/></label>
           <ImageInput label="Article author photo" value={post.authorPhoto} onChange={(authorPhoto)=>editPost({authorPhoto})}/>
@@ -174,6 +257,17 @@ export function BlogEditor({site,change,section,canEditContent,canEditSeo,disabl
             onChange={e=>editPost({scheduledAt:e.target.value?new Date(e.target.value).toISOString():''})}/></label>}
           {post.updatedAt&&<small>Last meaningful update: {post.updatedAt}</small>}
         </div>
+        <section className="rml-blog-editor-extra rml-stack" aria-label="Human editorial review checklist">
+          <h3>Human content quality review</h3>
+          <p className="rml-muted">These answers are reviewed by a person, never inferred by an algorithm. Editing the article resets this review.</p>
+          {([['searchIntent','The content answers the intended reader question'],
+            ['original','Original, helpful content (not copied or mass-generated)'],
+            ['factChecked','Facts, claims, statistics and citations checked'],
+            ['naturalKeywords','No keyword stuffing or repetitive targeting']] as const).map(([field,label])=><label className="rml-inline" key={field}>
+              <input type="checkbox" checked={Boolean(post.editorialReview?.[field])}
+                onChange={e=>editPost({editorialReview:{...post.editorialReview,[field]:e.target.checked}})}/> {label}
+            </label>)}
+        </section>
         {canEditSeo&&score&&<section className="rml-blog-seo-report" aria-label="SEO readiness">
           <h3>SEO readiness: {score.score}% — {score.label}</h3>
           <progress max={100} value={score.score} aria-label="SEO checklist percentage"/>
@@ -209,8 +303,45 @@ export function BlogEditor({site,change,section,canEditContent,canEditSeo,disabl
       <section className="rml-panel rml-stack"><h2>Blog page SEO</h2><SeoFields value={page.seo} change={(patch)=>update({seo:{...page.seo,...patch}})}/></section>
       <section className="rml-panel rml-stack"><h2>Article SEO</h2>{chooser()}
         {post?<><h3>{post.title}</h3><SeoFields article value={post.seo} change={(patch)=>editPost({seo:{...post.seo,...patch}})}/>
+          <section className="rml-blog-editor-extra rml-stack" aria-label="Social media sharing preview">
+            <h3>Facebook and LinkedIn sharing preview</h3>
+            <p className="rml-muted">Both platforms read the same Open Graph tags. These are local simulations, not verified screenshots. A live public URL and each platform's crawler are required for a real check.</p>
+            {(['Facebook','LinkedIn'] as const).map(platform=><div key={platform} className="rml-stack">
+              <h4>{platform} (Open Graph)</h4>
+              <div className="rml-blog-social-preview">
+                {(post.seo.socialImage||post.seo.shareImage||post.image)&&<img src={post.seo.socialImage||post.seo.shareImage||post.image}
+                  alt={post.imageAlt||'Social preview image'} loading="lazy" width="640" height="360"/>}
+                <div><small>{previewHostname} · /blog/{post.slug}</small>
+                  <strong>{post.seo.socialTitle||post.seo.title||post.title}</strong>
+                  <p>{post.seo.socialDescription||post.seo.description||post.excerpt}</p></div>
+              </div>
+            </div>)}
+            <p className="rml-muted">After publishing, verify the real article URL in
+              {' '}<a href="https://developers.facebook.com/tools/debug/" target="_blank" rel="noopener noreferrer">Facebook Sharing Debugger</a> and
+              {' '}<a href="https://www.linkedin.com/post-inspector/" target="_blank" rel="noopener noreferrer">LinkedIn Post Inspector</a>.
+              LinkedIn-specific metadata overrides are not supported by standard Open Graph tags; change shared social fields if necessary.</p>
+          </section>
+          <section className="rml-blog-editor-extra rml-stack" aria-label="AI SEO suggestions">
+            <div className="rml-head"><h3>AI-assisted SEO (optional)</h3><button type="button" disabled={!aiAvailable||aiBusy||!post.body||post.body.length<80}
+              onClick={()=>void generateSeoAi()}>{aiBusy?'Generating…':'Generate SEO Settings with AI'}</button></div>
+            <p className="rml-muted">{aiAvailable?'Clicking sends this article to your configured AI provider for editable suggestions. Nothing is automatically saved or published.':
+              'Unavailable until an administrator adds SEO_AI_API_KEY to server environment settings. Manual SEO works independently.'}</p>
+            {aiError&&<p role="alert" className="rml-error">{aiError}</p>}
+            {aiSuggestion?.postId===post.id&&<div className="rml-stack">
+              <p><strong>Suggested SEO title:</strong> {aiSuggestion.value.seoTitle}</p>
+              <p><strong>Meta description:</strong> {aiSuggestion.value.metaDescription}</p>
+              <p><strong>Focus keyword:</strong> {aiSuggestion.value.focusKeyword}</p>
+              <p><strong>Suggested slug (review manually):</strong> /blog/{aiSuggestion.value.slug}</p>
+              <p><strong>Suggested internal links:</strong> {aiSuggestion.value.internalLinks.join(', ')||'None'}</p>
+              <ul>{aiSuggestion.value.recommendations.map((tip,i)=><li key={i}>{tip}</li>)}</ul>
+              <small className="rml-muted">{aiSuggestion.note}</small>
+              <div className="rml-actions"><button type="button" onClick={applySeoAi}>Apply suggestions to unsaved draft</button>
+                <button type="button" onClick={()=>setAiSuggestion(null)}>Discard suggestions</button></div>
+            </div>}
+          </section>
           <div className="rml-blog-social-preview"><strong>Social share preview</strong><p>{post.seo.socialTitle||post.seo.title||post.title}</p>
             <small>{post.seo.socialDescription||post.seo.description||post.excerpt}</small></div>
+          <BlogPerformance slug={post.slug} published={Boolean(post.published&&post.status!=='archived'&&post.status!=='draft')}/>
           {score&&<section className="rml-blog-seo-report"><h3>SEO checklist — {score.score}% ({score.label})</h3><progress value={score.score} max={100}/>
             <p className="rml-muted">{score.note}</p>
             {(['Technical SEO','Content & quality','Images & sharing'] as const).map(group=><details key={group} open><summary>{group}</summary>
@@ -218,7 +349,7 @@ export function BlogEditor({site,change,section,canEditContent,canEditSeo,disabl
                 {check.ok?'✓':'○'} {check.label} {!check.ok&&<small> — {check.tip}</small>}</li>)}</ul>
             </details>)}</section>}</>:<p className="rml-muted">Article SEO settings appear after an article is added.</p>}
       </section>
-      <section className="rml-panel rml-stack"><h2>301 blog redirects</h2>
+      <section className="rml-panel rml-stack"><h2>301 blog redirects & 410 Gone URLs</h2>
         <p className="rml-muted">Changing a published article slug creates a redirect on site publish. Manage existing redirects here. Sources must not be active article slugs.</p>
         {(page.redirects||[]).map((item,index)=><div className="rml-grid" key={index}>
           <label>Old slug<input value={item.from} onChange={e=>update({redirects:page.redirects.map((x,i)=>i===index?{...x,from:blogSlug(e.target.value)}:x)})}/></label>
@@ -226,6 +357,19 @@ export function BlogEditor({site,change,section,canEditContent,canEditSeo,disabl
           <button type="button" onClick={()=>update({redirects:page.redirects.filter((_,i)=>i!==index)})}>Remove redirect</button>
         </div>)}
         <button type="button" disabled={(page.redirects||[]).length>=250||!post} onClick={()=>post&&update({redirects:[...page.redirects,{from:'old-'+crypto.randomUUID().slice(0,8),to:post.slug}]})}>Add manual redirect</button>
+        <h3>410 Gone (permanently removed articles)</h3>
+        <p className="rml-muted">These paths return HTTP 410. Choose 301 instead when there is a relevant published replacement; use 404 when a URL should simply not exist.</p>
+        {(page.gone??[]).map(slug=><div className="rml-grid" key={slug}><code>/blog/{slug}</code><button type="button"
+          onClick={()=>update({gone:(page.gone??[]).filter(item=>item!==slug)})}>Remove 410 rule</button></div>)}
+        <button type="button" disabled={(page.gone??[]).length>=250} onClick={()=>{
+          const value=window.prompt('Blog slug to return 410 Gone (not a published post or redirect source):','');
+          if(!value)return;
+          const slug=blogSlug(value.trim().replace(/^\/blog\//,''));
+          if(page.posts.some(post=>post.slug===slug)||page.redirects.some(rule=>rule.from===slug)||page.gone?.includes(slug)){
+            window.alert('This URL is already reserved for another post or redirect.');return;
+          }
+          update({gone:[...(page.gone??[]),slug]});
+        }}>Add 410 Gone rule</button>
       </section>
     </>}
   </div>;

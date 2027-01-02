@@ -25,7 +25,7 @@ const linkAttributes=Extension.create({name:'blogLinkOptions',addGlobalAttribute
   target:{default:null,parseHTML:element=>element.getAttribute('target'),renderHTML:attrs=>attrs.target?{target:attrs.target}:{}},
 }}];}});
 const editorImage=Node.create({name:'image',group:'block',atom:true,draggable:true,
-  addAttributes(){return {src:{default:''},alt:{default:''},title:{default:''},width:{default:null},height:{default:null}};},
+  addAttributes(){return {src:{default:''},alt:{default:''},title:{default:''},caption:{default:''},width:{default:null},height:{default:null}};},
   parseHTML(){return [{tag:'img[src]'}];},renderHTML({HTMLAttributes}){return ['img',HTMLAttributes];},
 });
 const editorTable=Node.create({name:'table',group:'block',content:'tableRow+',parseHTML(){return [{tag:'table'}];},
@@ -224,7 +224,9 @@ function EditingToolbar({editor,inline,label}:{editor:Editor;inline:boolean;labe
     setMediaError('');
     try {const result=await uploadImage(file); const alt=window.prompt('Image ALT text (describe the actual image)',file.name.replace(/\.[^.]+$/,'').replace(/[-_]/g,' '));
       if(alt===null)return;
-      editor.chain().focus().insertContent({type:'image',attrs:{src:result.url,alt:alt.slice(0,240),title:'',width:result.width||undefined,height:result.height||undefined}}).run();
+      const caption=window.prompt('Optional image caption (shown below the image)','');
+      if(caption===null)return;
+      editor.chain().focus().insertContent({type:'image',attrs:{src:result.url,alt:alt.slice(0,240),title:'',caption:caption.slice(0,500),width:result.width||undefined,height:result.height||undefined}}).run();
     }catch(error){setMediaError((error as Error).message);}
   }
   function insertTable(){
@@ -235,6 +237,11 @@ function EditingToolbar({editor,inline,label}:{editor:Editor;inline:boolean;labe
     const attrs=editor.getAttributes('image');
     const next=window.prompt('Image ALT text',String(attrs.alt||''));
     if(next!==null)editor.chain().focus().updateAttributes('image',{alt:next.slice(0,240)}).run();
+  }
+  function editCaption(){
+    const attrs=editor.getAttributes('image');
+    const next=window.prompt('Image caption (optional)',String(attrs.caption||''));
+    if(next!==null)editor.chain().focus().updateAttributes('image',{caption:next.slice(0,500)}).run();
   }
   const colorPanel=panel==='color'||panel==='highlight';
   const panelLabel=panel==='color'?'Text color':panel==='highlight'?'Highlight':panel==='blur'?'Blur':'Link';
@@ -291,6 +298,7 @@ function EditingToolbar({editor,inline,label}:{editor:Editor;inline:boolean;labe
             }}/></>}
           <FormatButton label="Insert 3-column table" action={insertTable}><Table2/></FormatButton>
           <FormatButton label="Edit selected image ALT text" disabled={!editor.isActive('image')} action={editAlt}><ImagePlus/></FormatButton>
+          <FormatButton label="Edit selected image caption" disabled={!editor.isActive('image')} action={editCaption}><TextQuote/></FormatButton>
         </div>
       </>}
       <div className="rml-blog-toolbar-group">

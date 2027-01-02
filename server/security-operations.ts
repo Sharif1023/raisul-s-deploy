@@ -22,7 +22,7 @@ export async function inspectBackupDirectory(directory:string|undefined,maxAgeHo
   }
   try {
     const entries=await readdir(directory,{withFileTypes:true});
-    const candidates=entries.filter((entry)=>entry.isFile()&&/\.(?:sql(?:\.gz|\.zst)?|dump(?:\.gz|\.zst)?|xbstream)$/i.test(entry.name));
+    const candidates=entries.filter((entry)=>entry.isFile()&&/\.(?:sql(?:\.gz|\.zst)?|dump(?:\.gz|\.zst)?|xbstream|rmlbak)$/i.test(entry.name));
     let newest=0;
     for(const entry of candidates) {
       const file=await lstat(join(directory,entry.name)).catch(()=>null);

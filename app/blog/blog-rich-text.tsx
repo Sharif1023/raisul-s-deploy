@@ -1,5 +1,6 @@
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import { legacyBlogDocument, sanitizeBlogDocument, type BlogRichDocument } from '../../lib/blog-rich-text';
+import {mediaImageVariants} from '../../lib/blog';
 
 const headingTags = ['h1','h2','h3','h4'] as const;
 
@@ -36,9 +37,18 @@ function renderNode(node: BlogRichDocument, key: number, allowLinks: boolean): R
     case 'bulletList': return <ul key={key}>{children}</ul>;
     case 'orderedList': return <ol key={key} start={attrs.start as number|undefined}>{children}</ol>;
     case 'listItem': return <li key={key}>{children}</li>;
-    case 'image': return <figure key={key} className="rml-blog-inline-image"><img
-      src={String(attrs.src)} alt={String(attrs.alt??'')} title={String(attrs.title??'')||undefined}
-      width={Number(attrs.width)||1200} height={Number(attrs.height)||675} loading="lazy" decoding="async"/></figure>;
+    case 'image': {
+      const source=String(attrs.src);
+      const base=source.split('?')[0];
+      const hosted=Boolean(Object.keys(mediaImageVariants(source)).length);
+      const responsive=hosted?[320,640,960,1200].map(width=>base+'?width='+width+' '+width+'w').join(', '):undefined;
+      return <figure key={key} className="rml-blog-inline-image"><img
+        src={source} srcSet={responsive} sizes="(max-width: 760px) 100vw, 760px"
+        alt={String(attrs.alt??'')} title={String(attrs.title??'')||undefined}
+        width={Number(attrs.width)||1200} height={Number(attrs.height)||675} loading="lazy" decoding="async"/>
+        {Boolean(attrs.caption)&&<figcaption>{String(attrs.caption)}</figcaption>}
+      </figure>;
+    }
     case 'table': return <div key={key} className="rml-blog-table-scroll"><table><tbody>{children}</tbody></table></div>;
     case 'tableRow': return <tr key={key}>{children}</tr>;
     case 'tableCell': return <td key={key}>{children}</td>;

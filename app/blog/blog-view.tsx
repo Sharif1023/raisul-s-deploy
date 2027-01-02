@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import Image from 'next/image';
 import type { BlogPost } from '../../lib/blog';
-import { blogArchive,blogFilters,blogPostPath,publishedBlogPosts,recentBlogPosts,relatedBlogPosts,withBlogDefaults } from '../../lib/blog';
+import { blogArchive,blogFilters,blogPostPath,mediaImageVariants,publishedBlogPosts,recentBlogPosts,relatedBlogPosts,withBlogDefaults } from '../../lib/blog';
 import type { BlogRichDocument } from '../../lib/blog-rich-text';
+import {buildBlogStructuredData} from '../../lib/blog-structured-data';
 import type { Site } from '../../lib/site';
 import { SiteView,safeJson } from '../site-view';
 import { PageArrow,PageBackdrop } from '../detail-page';
@@ -60,7 +61,16 @@ function BlogImage({post,cover=false}:{post:BlogPost;cover?:boolean}){
   const alt=cover?post.imageAlt:'';
   const internal=post.image.startsWith('/api/media/')||post.image.startsWith('/assets/');
   const width=post.imageWidth||1200,height=post.imageHeight||675;
-  const photo=internal?<OptimizedBlogImage src={post.image} alt={alt} width={width} height={height}
+  const hosted=post.image.startsWith('/api/media/');
+  const variants={...mediaImageVariants(post.image),...post.imageVariants};
+  const variant=cover?variants.wide:variants.landscape;
+  const root=post.image.split('?')[0];
+  const widths=[320,480,640,768,960,1200];
+  const responsive=hosted&&variant?widths.map(w=>root+'?variant='+(cover?'wide':'landscape')+'&width='+w+' '+w+'w').join(', '):undefined;
+  const photo=hosted&&variant?<img src={variant} srcSet={responsive}
+    sizes={cover?'(max-width: 900px) 100vw, 760px':'(max-width: 680px) 100vw, (max-width: 980px) 50vw, 33vw'}
+    alt={alt} title={post.imageTitle||undefined} width={cover?1200:1200} height={cover?675:900}
+    loading={cover?'eager':'lazy'} fetchPriority={cover?'high':undefined} decoding="async"/>:internal?<OptimizedBlogImage src={post.image} alt={alt} width={width} height={height}
     sizes={cover?'(max-width: 900px) 100vw, 760px':'(max-width: 680px) 100vw, (max-width: 980px) 50vw, 33vw'}
     loading={cover?'eager':'lazy'} fetchPriority={cover?'high':undefined} title={post.imageTitle||undefined}/>:
     <img src={post.image} alt={alt} width={width} height={height} loading={cover?'eager':'lazy'}
@@ -179,7 +189,7 @@ function ArticleView({site,post,posts,links,preview,canonical}:{
     <header className="rml-blog-article-hero">
       <div className="rml-page-container">
         {post.sample&&<p className="rml-page-kicker">Sample article</p>}
-        <nav className="rml-blog-breadcrumb" aria-label="Breadcrumb"><a href={links.list()}>{navLabel}</a><PageArrow/><span aria-current="page">{post.title}</span></nav>
+        <nav className="rml-blog-breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><PageArrow/><a href={links.list()}>{navLabel}</a><PageArrow/><span aria-current="page">{post.title}</span></nav>
         {preview&&!post.published&&<p className="rml-blog-draft">Unpublished article · draft preview</p>}
         <h1 className="rml-page-title"><ArticleTitle post={post}/></h1>
         <div className="rml-blog-byline">
@@ -251,33 +261,7 @@ export function BlogView({site,post,preview=false,editing=false,base='',filters=
   };
   const entry=post?page.posts.find((item)=>item.id===post.id)??post:undefined;
   const canonical=entry?(entry.seo.canonical||(base?new URL(blogPostPath(entry),base).href:blogPostPath(entry))):'';
-  const author=entry?.author||page.articleLayout.authorName||site.aboutPage.name;
-  const origin=base?new URL('/',base).href:'';
-  const schema=entry&&base&&!drafts?{
-    '@context':'https://schema.org','@graph':[
-      {'@type':'BlogPosting','@id':canonical+'#article',headline:entry.title,description:entry.excerpt,
-        mainEntityOfPage:{'@type':'WebPage','@id':canonical},url:canonical,
-        ...(author?{author:{'@type':'Person',name:author,
-          ...((entry.authorUrl||page.articleLayout.authorHref)?{url:new URL(entry.authorUrl||page.articleLayout.authorHref,base).href}:{})}}:{}),
-        publisher:{'@type':'Organization','@id':origin+'#organization',name:'Raisuls Marketing Lab',url:origin},
-        ...(entry.category?{articleSection:entry.category}:{}),
-        ...(entry.publishedAt?{datePublished:entry.publishedAt}:{}),
-        ...((entry.updatedAt||entry.publishedAt)?{dateModified:entry.updatedAt||entry.publishedAt}:{}),
-        ...(entry.image?{image:[entry.image,entry.imageVariants?.landscape,entry.imageVariants?.square]
-          .filter((value):value is string=>Boolean(value)).map(value=>new URL(value,base).href)}:{})},
-      {'@type':'BreadcrumbList','@id':canonical+'#breadcrumb','itemListElement':[
-        {'@type':'ListItem',position:1,name:'Home',item:origin},
-        {'@type':'ListItem',position:2,name:'Blog',item:new URL('/blog',base).href},
-        {'@type':'ListItem',position:3,name:entry.title,item:canonical},
-      ]},
-      {'@type':'Organization','@id':origin+'#organization',name:'Raisuls Marketing Lab',url:origin,
-        ...(site.seo.favicon?{logo:new URL(site.seo.favicon,base).href}:{})},
-      {'@type':'WebSite','@id':origin+'#website',name:'Raisuls Marketing Lab',url:origin},
-      ...(entry.faqs?.length?[{'@type':'FAQPage','@id':canonical+'#faq',mainEntity:entry.faqs.map(faq=>({
-        '@type':'Question',name:faq.question,acceptedAnswer:{'@type':'Answer',text:faq.answer},
-      }))}]:[]),
-    ],
-  }:null;
+  const schema=entry&&base&&!drafts?buildBlogStructuredData(normalizedSite,entry,base):null;
   const enabled=page.sectionOrder.filter((section)=>section.enabled&&section.id!=='intro');
   return <SiteView site={normalizedSite} preview={preview} editing={editing} blogPage blogSlug={entry?.slug} routeVariant={JSON.stringify(filters)}>
     {schema&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJson(schema)}}/>}

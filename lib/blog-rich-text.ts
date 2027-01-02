@@ -94,10 +94,10 @@ export function sanitizeBlogDocument(input: unknown, inline = false): BlogRichDo
       return {type,text:inline?text.replace(/[\r\n]+/g,' '):text,...(cleaned.size&&{marks:[...cleaned.values()]})};
     }
     if(!inline && type==='image' && parent==='doc'){
-      const {src,alt,title,width,height}=record(attrs);
+      const {src,alt,title,caption,width,height}=record(attrs);
       if(typeof src!=='string'||!editableImage.safeParse(src).success||!src)return undefined;
       return {type:'image',attrs:{src,alt:typeof alt==='string'?alt.slice(0,240):'',
-        title:typeof title==='string'?title.slice(0,180):'',width:typeof width==='number'&&width>0&&width<=8000?width:undefined,
+        title:typeof title==='string'?title.slice(0,180):'',caption:typeof caption==='string'?caption.slice(0,500):'',width:typeof width==='number'&&width>0&&width<=8000?width:undefined,
         height:typeof height==='number'&&height>0&&height<=8000?height:undefined}};
     }
     if (inlineParent) return undefined;

@@ -1,5 +1,5 @@
 import {createHash,randomBytes} from 'node:crypto';
-import {assembleGscReport,blogUrl,propertyMatchesOrigin,reportDates,type GscApiRow} from '../lib/gsc-metrics';
+import {assembleGscReport,blogUrl,propertyMatchesOrigin,reportDates,summarizeGscDimension,type GscApiRow} from '../lib/gsc-metrics';
 import {blogPostLive} from '../lib/blog';
 import {audit,execute,jsonFromDb,rows,transaction} from './db';
 import {HttpError} from './http-error';
@@ -171,6 +171,41 @@ export async function gscOverview(force=false){
   const {rows:reportRows,fetchedAt}=await overviewRows(property,force);
   return {...assembleGscReport(blogs,reportRows,dates),property,publicOrigin:c.publicOrigin,fetchedAt,
     caveat:'Google Search Console reports finalized search data, which may arrive with a delay. No data does not imply a URL is not indexed.'};
+}
+export async function gscDimensions(force=false){
+  const [property,site,c]=await Promise.all([currentProperty(),published(),config()]);
+  const dates=reportDates();
+  const urls=site.blog.posts.filter(blogPostLive).filter(post=>!post.sample).map(post=>blogUrl(c.publicOrigin,post.slug));
+  const result:Record<'country'|'device',{name:string;clicks:number;impressions:number;ctr:number;position:number}[]>={country:[],device:[]};
+  let rowLimitReached=false;
+  for(const dimension of ['country','device'] as const){
+    const key='dimension:'+dimension+':'+urlHash(property)+':'+dates.end;
+    const cached=!force?await cacheGet<{rows:GscApiRow[]}>(key,12*60*60*1000):null;
+    const rows=cached?.data.rows??(await searchAnalytics(property,{
+      startDate:dates.start,endDate:dates.end,dimensions:['page',dimension],type:'web',dataState:'final',rowLimit:25000,
+      dimensionFilterGroups:[{filters:[{dimension:'page',operator:'contains',expression:'/blog/'}]}],
+    })).rows??[];
+    if(!cached)await cacheSave(key,{rows});
+    if(rows.length>=25000)rowLimitReached=true;
+    result[dimension]=summarizeGscDimension(rows,urls);
+  }
+  return {property,dates,rows:result,rowLimitReached,fetchedAt:new Date().toISOString(),
+    caveat:'Search Console may omit anonymized or low-volume search data. Only current published blogs are included.'};
+}
+export async function gscSitemaps(force=false){
+  const property=await currentProperty();
+  const key='sitemaps:'+urlHash(property);
+  const cached=!force?await cacheGet<{sitemaps:unknown[]}>(key,6*60*60*1000):null;
+  if(cached)return {property,...cached.data,fetchedAt:cached.fetchedAt};
+  type Sitemap={path:string;lastSubmitted?:string;lastDownloaded?:string;isPending?:boolean;errors?:string|number;warnings?:string|number;isSitemapsIndex?:boolean};
+  const data=await googleJson<{sitemap?:Sitemap[]}>(
+    'https://www.googleapis.com/webmasters/v3/sites/'+encodeURIComponent(property)+'/sitemaps');
+  const sitemaps=(data.sitemap??[]).slice(0,100).map(({path,lastSubmitted,lastDownloaded,isPending,errors,warnings,isSitemapsIndex})=>({
+    path,lastSubmitted:lastSubmitted??null,lastDownloaded:lastDownloaded??null,isPending:Boolean(isPending),
+    errors:Number(errors??0),warnings:Number(warnings??0),isSitemapsIndex:Boolean(isSitemapsIndex),
+  }));
+  await cacheSave(key,{sitemaps});
+  return {property,sitemaps,fetchedAt:new Date().toISOString()};
 }
 export async function findLiveBlog(slug:string){
   const [site,c]=await Promise.all([published(),config()]);

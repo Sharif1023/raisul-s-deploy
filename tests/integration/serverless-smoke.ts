@@ -116,7 +116,10 @@ try {
   const site=original.site;
   const slug='serverless-smoke-article';
   assert.ok(site.blog.posts.length);
-  site.blog.posts.push({...site.blog.posts[0],id:randomUUID(),slug,title:'Serverless smoke article',sample:false,status:'published'});
+  site.blog.posts.push({...site.blog.posts[0],id:randomUUID(),slug,title:'Serverless smoke article',sample:false,status:'published',
+    excerpt:'A complete demonstration of an automatically validated blog article in the serverless environment.',
+    author:'Integration test editor',body:'Useful serverless smoke testing guidance. '.repeat(30),
+    seo:{...site.blog.posts[0].seo,focusKeyword:'serverless smoke testing',title:'Serverless smoke article SEO metadata'}});
   site.servicePages['google-ads'].offerings[0].title='Serverless smoke offering';
   const published=await (await expected('/api/admin/publish',200,'POST',{version:original.version,site})).json();
   assert.equal(published.site.servicePages['google-ads'].offerings[0].title,'Serverless smoke offering');
